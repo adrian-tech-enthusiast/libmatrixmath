@@ -7,9 +7,9 @@
 # analyzer, -fanalyzer. The build flags already carry -Werror, so every
 # analyzer report turns into a build error and the script fails while any
 # report stands: a library ships with the analyzer reporting nothing.
-# The analyzer build runs at -O1, the level the family's audits use: gcc's
-# analyzer follows the code paths deeper there, and at -O3 it misses reports
-# it finds at -O1.
+# The analyzer build runs at -O1: on gcc 15.2 it reports the NULL
+# dereference at src/matrix/matrix.c:64 at -O0 and -O1, and misses it at
+# -O2 and -O3.
 #
 # @usage
 # Run this script from the root of your project:
@@ -32,7 +32,7 @@ PROJECT_PATH=$(dirname "$SCRIPT_DIR");
 # Global settings.
 BASE_NAME='libmatrixmath';   # Base name for the project.
 MARCH=${MARCH:-x86-64-v2};   # The gcc -march target; portable, so the run does not depend on the machine's CPU. Set before sourcing helper.sh, whose default is native.
-OPTIMIZATION_LEVEL='-O1';   # The analyzer's optimization level; the family's audits use it, and at -O3 gcc's analyzer misses reports it finds at -O1.
+OPTIMIZATION_LEVEL='-O1';   # The analyzer's optimization level; on gcc 15.2 it reports the NULL dereference at src/matrix/matrix.c:64 at -O0 and -O1 and misses it at -O2 and -O3.
 ANALYZER_FLAGS='-fanalyzer';   # The static analyzer to build with.
 
 # Search paths for library and test code.
