@@ -808,8 +808,13 @@ struct matrix *vector_to_matrix(struct vector *a);
  *
  * The strictly upper triangle of dest is set to zero, so dest holds the full
  * factor and the product of dest with its transpose is A again. Only the lower
- * triangle of a is read; the factorization fails when a computed pivot is not
- * positive, which marks a matrix that is not positive-definite.
+ * triangle of a is read; the factorization fails when a computed pivot is not a
+ * finite positive number, which marks a matrix that is not positive-definite,
+ * or an input that holds a NaN or an infinity.
+ *
+ * When the factorization fails because a is not positive-definite, the contents
+ * of dest are unspecified: the rows before the failing pivot hold values. Every
+ * other failure is found before anything is written and leaves dest as it was.
  *
  * @param struct matrix *a
  *   The symmetric positive-definite matrix to factorize.
@@ -819,7 +824,9 @@ struct matrix *vector_to_matrix(struct vector *a);
  *
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1 when a or dest is NULL,
- *   a is not square, the dimensions do not match, or a is not positive-definite.
+ *   a is not square, the dimensions do not match, or a computed pivot is not a
+ *   finite positive number, which marks a that is not positive-definite or that
+ *   holds a NaN or an infinity.
  */
 int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
 
@@ -833,6 +840,9 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
  * Formula: L y = b, then L^T x = y, the Cholesky solve
  * (https://en.wikipedia.org/wiki/Cholesky_decomposition#Solving_linear_equations).
  *
+ * A failed solve writes nothing: every failure is found before anything is
+ * written and leaves dest as it was.
+ *
  * @param struct matrix *l
  *   The lower-triangular Cholesky factor of A, as matrix_cholesky_dest writes
  *   it; it must be square.
@@ -844,8 +854,8 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
  *
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1 when l, b or dest is
- *   NULL, a dimension does not match, l is not square, or l has a zero diagonal
- *   value.
+ *   NULL, a dimension does not match, l is not square, or l has a diagonal
+ *   value that is zero, NaN or infinite.
  */
 int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector *dest);
 

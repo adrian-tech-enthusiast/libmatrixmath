@@ -22,8 +22,9 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest) {
   // lower-triangular entries L(i, j) of the factor from the entries of A.
   // L(i, j) is A(i, j) minus the sum of L(i, k) * L(j, k) for k < j, divided
   // by L(j, j); the diagonal L(i, i) is the square root of A(i, i) minus the
-  // sum of L(i, k) * L(i, k) for k < i. A pivot that is not positive marks a
-  // matrix that is not positive-definite, so the factorization fails.
+  // sum of L(i, k) * L(i, k) for k < i. A pivot that is not a finite positive
+  // number marks a matrix that is not positive-definite, or an input that holds
+  // a NaN or an infinity, so the factorization fails.
   for (int i = 0; i < a->rows; i++) {
     for (int j = 0; j <= i; j++) {
       int item_index = (i * a->columns) + j;
@@ -37,9 +38,11 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest) {
         sum = sum - term;
       }
       if (i == j) {
-        // The diagonal entry is the square root of the pivot; a pivot that is
-        // not positive means the matrix is not positive-definite, so fail.
-        if (sum <= 0.0) {
+        // The diagonal entry is the square root of the pivot; the pivot must be
+        // a finite positive number, so a NaN, an infinity or a value of 0 or
+        // less marks a matrix that is not positive-definite, or an input that
+        // holds a NaN or an infinity, and the factorization fails.
+        if (!isfinite(sum) || sum <= 0.0) {
           return 1;
         }
         double diagonal = sqrt(sum);
@@ -82,12 +85,13 @@ int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector
   if (b->capacity != l->rows || dest->capacity != l->rows) {
     return 1;
   }
-  // A zero diagonal value would divide by zero; check the whole diagonal
-  // before writing anything, so a failing solve leaves the destination alone.
+  // A diagonal value that is zero would divide by zero, and a NaN or an
+  // infinity would give a wrong solution; check the whole diagonal before
+  // writing anything, so a failing solve leaves the destination alone.
   for (int i = 0; i < l->rows; i++) {
     int diagonal_index = (i * l->columns) + i;
     double pivot = l->items[diagonal_index];
-    if (pivot == 0.0) {
+    if (!isfinite(pivot) || pivot == 0.0) {
       return 1;
     }
   }
