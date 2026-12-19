@@ -401,6 +401,120 @@ static int vector_tests_clone(struct vector *a) {
 }
 
 /**
+ * Check that the two-operand vector operations return NULL on unfilled
+ * vectors: a vector built with vector_create holds its capacity but no
+ * values, so the first read of an operand fails. This runs the operations'
+ * failure paths, so the leak checks verify that the results the operations
+ * built are released there (#14).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_binary_operations_unfilled_operands(void) {
+  printf("------------ Vector binary operations on unfilled vectors. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Created vectors hold their capacity but no values, so the operations fail
+  // on their first read and must release the results they built.
+  int capacity = 2;
+  struct vector *unfilled_vector_a = vector_create(capacity);
+  int create_status = unit_test_check_not_null(unfilled_vector_a, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct vector *unfilled_vector_b = vector_create(capacity);
+  create_status = unit_test_check_not_null(unfilled_vector_b, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (unfilled_vector_a == NULL || unfilled_vector_b == NULL) {
+    // A creation failed; free what exists and fail the suite.
+    vector_destroy(unfilled_vector_a);
+    vector_destroy(unfilled_vector_b);
+    return exit_status;
+  }
+  // The add must fail on the first unread value and return NULL.
+  struct vector *sum = vector_add(unfilled_vector_a, unfilled_vector_b);
+  if (sum != NULL) {
+    printf("[Failed] vector_add(unfilled_vector_a, unfilled_vector_b) returned a vector instead of NULL.\n");
+    vector_destroy(sum);
+    vector_destroy(unfilled_vector_a);
+    vector_destroy(unfilled_vector_b);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] vector_add(unfilled_vector_a, unfilled_vector_b) is NULL on unfilled vectors.\n");
+  // The subtraction must fail on the first unread value and return NULL.
+  struct vector *difference = vector_sub(unfilled_vector_a, unfilled_vector_b);
+  if (difference != NULL) {
+    printf("[Failed] vector_sub(unfilled_vector_a, unfilled_vector_b) returned a vector instead of NULL.\n");
+    vector_destroy(difference);
+    vector_destroy(unfilled_vector_a);
+    vector_destroy(unfilled_vector_b);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] vector_sub(unfilled_vector_a, unfilled_vector_b) is NULL on unfilled vectors.\n");
+  // The Hadamard product must fail on the first unread value and return NULL.
+  struct vector *product = vector_hadamard_product(unfilled_vector_a, unfilled_vector_b);
+  if (product != NULL) {
+    printf("[Failed] vector_hadamard_product(unfilled_vector_a, unfilled_vector_b) returned a vector instead of NULL.\n");
+    vector_destroy(product);
+    vector_destroy(unfilled_vector_a);
+    vector_destroy(unfilled_vector_b);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] vector_hadamard_product(unfilled_vector_a, unfilled_vector_b) is NULL on unfilled vectors.\n");
+  // Clear the used memory.
+  vector_destroy(unfilled_vector_a);
+  vector_destroy(unfilled_vector_b);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that the scalar vector operations return NULL on an unfilled vector:
+ * a vector built with vector_create holds its capacity but no values, so the
+ * first read of the source fails. This runs the operations' failure paths, so
+ * the leak checks verify that the results the operations built are released
+ * there (#14).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_scalar_operations_unfilled_source(void) {
+  printf("------------ Vector scalar operations on an unfilled vector. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // A created vector holds its capacity but no values, so the operations fail
+  // on their first read and must release the result they built.
+  int capacity = 2;
+  struct vector *unfilled_vector = vector_create(capacity);
+  int create_status = unit_test_check_not_null(unfilled_vector, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (unfilled_vector == NULL) {
+    // The creation failed; fail the suite.
+    return exit_status;
+  }
+  // The scalar multiply must fail on the first unread value and return NULL.
+  struct vector *scaled = vector_scalar_mul(4.5, unfilled_vector);
+  if (scaled != NULL) {
+    printf("[Failed] vector_scalar_mul(4.5, unfilled_vector) returned a vector instead of NULL.\n");
+    vector_destroy(scaled);
+    vector_destroy(unfilled_vector);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] vector_scalar_mul(4.5, unfilled_vector) is NULL on an unfilled vector.\n");
+  // The scalar subtraction must fail on the first unread value and return NULL.
+  struct vector *subtracted = vector_scalar_sub(4.5, unfilled_vector);
+  if (subtracted != NULL) {
+    printf("[Failed] vector_scalar_sub(4.5, unfilled_vector) returned a vector instead of NULL.\n");
+    vector_destroy(subtracted);
+    vector_destroy(unfilled_vector);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] vector_scalar_sub(4.5, unfilled_vector) is NULL on an unfilled vector.\n");
+  // Clear the used memory.
+  vector_destroy(unfilled_vector);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check the random vectors: three vectors of random values in [RANDOM_MIN, RANDOM_MAX].
  *
  * @return int
@@ -499,6 +613,10 @@ int vector_tests(void) {
   section_status = vector_tests_hadamard_product(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_clone(a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_binary_operations_unfilled_operands();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_scalar_operations_unfilled_source();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_create_random();
   exit_status = unit_test_keep_status(exit_status, section_status);
