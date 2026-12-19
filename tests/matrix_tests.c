@@ -705,17 +705,12 @@ static int matrix_tests_copy(void) {
 }
 
 /**
- * Check the casting between matrices and vectors: matrix_to_vector gives the
- * values of a one-row or one-column matrix and fails with NULL on a missing
- * matrix or one with more than one row and more than one column;
- * vector_to_matrix gives a one-column matrix and fails with NULL on a missing
- * vector (#16).
+ * Check that a missing object fails the casts with NULL (#16).
  *
  * @return int
  *   The constant that represent the exit status.
  */
-static int matrix_tests_casting(void) {
-  printf("------------ Matrix and vector casting. ------------\n");
+static int matrix_tests_cast_missing_objects(void) {
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
   // A missing object fails the cast with NULL.
@@ -725,27 +720,53 @@ static int matrix_tests_casting(void) {
   struct matrix *null_matrix = vector_to_matrix(NULL);
   check_status = unit_test_check_null(null_matrix, "vector_to_matrix(NULL)");
   exit_status = unit_test_keep_status(exit_status, check_status);
-  // A matrix with more than one row and more than one column has no single
-  // vector that holds it; the cast fails.
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that a matrix with more than one row and more than one column has no
+ * single vector that holds it, so the cast fails with NULL (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cast_wide_matrix(void) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
   double array_square[] = {1.0, 2.0, 3.0, 4.0};
   struct matrix *square = matrix_from_array(array_square, 2, 2);
   int create_status = unit_test_check_not_null(square, "matrix_from_array(array_square, 2, 2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  if (square == NULL) {
-    // Nothing to cast or to free.
-    return exit_status;
+  if (square != NULL) {
+    struct vector *wide_vector = matrix_to_vector(square);
+    int check_status = unit_test_check_null(wide_vector, "matrix_to_vector(2x2 matrix)");
+    exit_status = unit_test_keep_status(exit_status, check_status);
   }
-  struct vector *wide_vector = matrix_to_vector(square);
-  check_status = unit_test_check_null(wide_vector, "matrix_to_vector(2x2 matrix)");
-  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Clear the used memory.
+  matrix_destroy(square);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that a one-row matrix gives its values through matrix_to_vector: the
+ * 1x3 matrix [12, 20, 3] casts to the vector holding 12, 20 and 3 (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cast_row_matrix(void) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
   // A one-row matrix gives its values: [12, 20, 3].
   double array_row[] = {12.0, 20.0, 3.0};
   struct matrix *row = matrix_from_array(array_row, 1, 3);
-  create_status = unit_test_check_not_null(row, "matrix_from_array(array_row, 1, 3)");
+  int create_status = unit_test_check_not_null(row, "matrix_from_array(array_row, 1, 3)");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (row != NULL) {
     struct vector *row_vector = matrix_to_vector(row);
-    check_status = unit_test_check_not_null(row_vector, "matrix_to_vector(1x3 matrix)");
+    int check_status = unit_test_check_not_null(row_vector, "matrix_to_vector(1x3 matrix)");
     exit_status = unit_test_keep_status(exit_status, check_status);
     if (row_vector != NULL) {
       double expected_values[] = {12.0, 20.0, 3.0};
@@ -758,14 +779,28 @@ static int matrix_tests_casting(void) {
     }
     matrix_destroy(row);
   }
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that a one-column matrix gives its values through matrix_to_vector:
+ * the 3x1 matrix [9, 5, 11] casts to the vector holding 9, 5 and 11 (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cast_column_matrix(void) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
   // A one-column matrix gives its values: [9, 5, 11].
   double array_column[] = {9.0, 5.0, 11.0};
   struct matrix *column = matrix_from_array(array_column, 3, 1);
-  create_status = unit_test_check_not_null(column, "matrix_from_array(array_column, 3, 1)");
+  int create_status = unit_test_check_not_null(column, "matrix_from_array(array_column, 3, 1)");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (column != NULL) {
     struct vector *column_vector = matrix_to_vector(column);
-    check_status = unit_test_check_not_null(column_vector, "matrix_to_vector(3x1 matrix)");
+    int check_status = unit_test_check_not_null(column_vector, "matrix_to_vector(3x1 matrix)");
     exit_status = unit_test_keep_status(exit_status, check_status);
     if (column_vector != NULL) {
       double expected_values[] = {9.0, 5.0, 11.0};
@@ -778,15 +813,29 @@ static int matrix_tests_casting(void) {
     }
     matrix_destroy(column);
   }
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that a vector casts to a one-column matrix: the vector [4, 3] gives a
+ * matrix holding 4 and 3 in its only column (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cast_vector(void) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
   // The vector [4, 3] casts to a one-column matrix holding 4 and 3.
   struct vector *pair = vector_create(2);
-  create_status = unit_test_check_not_null(pair, "vector_create(2)");
+  int create_status = unit_test_check_not_null(pair, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (pair != NULL) {
     vector_set(pair, 0, 4);
     vector_set(pair, 1, 3);
     struct matrix *pair_matrix = vector_to_matrix(pair);
-    check_status = unit_test_check_not_null(pair_matrix, "vector_to_matrix(pair)");
+    int check_status = unit_test_check_not_null(pair_matrix, "vector_to_matrix(pair)");
     exit_status = unit_test_keep_status(exit_status, check_status);
     if (pair_matrix != NULL) {
       int item_status = unit_test_check_matrix_item(pair_matrix, 0, 0, 4.0, "vector_to_matrix(pair)");
@@ -801,8 +850,38 @@ static int matrix_tests_casting(void) {
     }
     vector_destroy(pair);
   }
-  // Clear the used memory.
-  matrix_destroy(square);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the casting between matrices and vectors: matrix_to_vector gives the
+ * values of a one-row or one-column matrix and fails with NULL on a missing
+ * matrix or one with more than one row and more than one column;
+ * vector_to_matrix gives a one-column matrix and fails with NULL on a missing
+ * vector (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_casting(void) {
+  printf("------------ Matrix and vector casting. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Check the casts with missing objects.
+  int section_status = matrix_tests_cast_missing_objects();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  // Check that a wide matrix fails the cast.
+  section_status = matrix_tests_cast_wide_matrix();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  // Check the one-row and one-column matrices.
+  section_status = matrix_tests_cast_row_matrix();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cast_column_matrix();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  // Check the vector to matrix cast.
+  section_status = matrix_tests_cast_vector();
+  exit_status = unit_test_keep_status(exit_status, section_status);
   // Return the exit status.
   return exit_status;
 }
@@ -1012,6 +1091,63 @@ static int matrix_tests_missing_operand_status(struct matrix *matrix_a, struct m
 }
 
 /**
+ * Run every matrix test section on the two 3 * 3 matrices and keep the exit
+ * status of every section.
+ *
+ * @param struct matrix *matrix_a
+ *   The first 3 * 3 matrix of the sections.
+ * @param struct matrix *matrix_b
+ *   The second 3 * 3 matrix of the sections.
+ * @param double *array_a
+ *   Pointer to the first value of the array that holds the matrix_a values.
+ * @param double *array_b
+ *   Pointer to the first value of the array that holds the matrix_b values.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *matrix_b, double *array_a, double *array_b) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Run the sections. The scalar multiplication section scales matrix_a in
+  // place, so the sections after it see the scaled matrix_a.
+  int section_status = matrix_tests_setters_and_getters(matrix_a, matrix_b, array_a, array_b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_scalar_multiplication(matrix_a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_scalar_multiplication_on_zero_matrix();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_addition_and_subtraction(matrix_a, matrix_b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_addition_and_subtraction_on_zero_matrices();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_multiplication();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_square_multiplication(matrix_a, matrix_b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_matrix_by_vector();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_nested_operations();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_fills();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_copy();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_casting();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_create_random();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_fill_random();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_missing_operand_results(matrix_a, matrix_b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_missing_operand_status(matrix_a, matrix_b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Main controller function.
  *
  * @return int
@@ -1046,39 +1182,8 @@ int matrix_tests(void) {
     return EXIT_FAILURE;
   }
 
-  // Run the sections. The scalar multiplication section scales matrix_a in
-  // place, so the sections after it see the scaled matrix_a.
-  int section_status = matrix_tests_setters_and_getters(matrix_a, matrix_b, &array_a[0][0], &array_b[0][0]);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_scalar_multiplication(matrix_a);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_scalar_multiplication_on_zero_matrix();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_addition_and_subtraction(matrix_a, matrix_b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_addition_and_subtraction_on_zero_matrices();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_multiplication();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_square_multiplication(matrix_a, matrix_b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_matrix_by_vector();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_nested_operations();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_fills();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_copy();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_casting();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_create_random();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_fill_random();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_missing_operand_results(matrix_a, matrix_b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_missing_operand_status(matrix_a, matrix_b);
+  // Run the sections and keep the exit status of every check.
+  int section_status = matrix_tests_run_sections(matrix_a, matrix_b, &array_a[0][0], &array_b[0][0]);
   exit_status = unit_test_keep_status(exit_status, section_status);
 
   // Clear the used memory.

@@ -853,38 +853,22 @@ static int vector_tests_missing_operand_status(struct vector *a, struct vector *
 }
 
 /**
- * Main controller function.
+ * Run the vector operation sections on the two vectors and keep the exit
+ * status of every section.
+ *
+ * @param struct vector *a
+ *   The first vector of the operation sections.
+ * @param struct vector *b
+ *   The second vector of the operation sections.
  *
  * @return int
  *   The constant that represent the exit status.
  */
-int vector_tests(void) {
+static int vector_tests_run_sections(struct vector *a, struct vector *b) {
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // Run the setters and getters section.
-  int section_status = vector_tests_setters_and_getters();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  // Create the two vectors the operation sections use: a = [4, 3] and b = [1, 2].
-  int capacity = 2;
-  struct vector *a = vector_create(capacity);
-  int create_status = unit_test_check_not_null(a, "vector_create(2)");
-  exit_status = unit_test_keep_status(exit_status, create_status);
-  // Fill in the vectors.
-  vector_set(a, 0, 4);
-  vector_set(a, 1, 3);
-  struct vector *b = vector_create(capacity);
-  create_status = unit_test_check_not_null(b, "vector_create(2)");
-  exit_status = unit_test_keep_status(exit_status, create_status);
-  vector_set(b, 0, 1);
-  vector_set(b, 1, 2);
-  if (a == NULL || b == NULL) {
-    // Every operation section needs both vectors; free what exists and fail.
-    vector_destroy(a);
-    vector_destroy(b);
-    return EXIT_FAILURE;
-  }
   // Run the operation sections.
-  section_status = vector_tests_addition(a, b);
+  int section_status = vector_tests_addition(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_subtraction(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
@@ -915,6 +899,44 @@ int vector_tests(void) {
   section_status = vector_tests_missing_operand_results(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_missing_operand_status(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Main controller function.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+int vector_tests(void) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Run the setters and getters section.
+  int section_status = vector_tests_setters_and_getters();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  // Create the two vectors the operation sections use: a = [4, 3] and b = [1, 2].
+  int capacity = 2;
+  struct vector *a = vector_create(capacity);
+  int create_status = unit_test_check_not_null(a, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // Fill in the vectors.
+  vector_set(a, 0, 4);
+  vector_set(a, 1, 3);
+  struct vector *b = vector_create(capacity);
+  create_status = unit_test_check_not_null(b, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  vector_set(b, 0, 1);
+  vector_set(b, 1, 2);
+  if (a == NULL || b == NULL) {
+    // Every operation section needs both vectors; free what exists and fail.
+    vector_destroy(a);
+    vector_destroy(b);
+    return EXIT_FAILURE;
+  }
+  // Run the operation sections and keep the exit status of every check.
+  section_status = vector_tests_run_sections(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   // Clear the used memory.
   vector_destroy(a);
