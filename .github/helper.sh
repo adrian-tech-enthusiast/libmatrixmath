@@ -382,6 +382,10 @@ build_project() {
   # Clean precompiled header files from the project directories.
   clean_project_precompiled_headers "$project_path" > /dev/null;
 
-  # Test the APP execution.
+  # Test the APP execution; a failed test fails the build.
   "$bin_path/$app_name";
+  if [ $? -ne 0 ]; then
+    echo "Tests Failed!";
+    exit 1;
+  fi
 }
