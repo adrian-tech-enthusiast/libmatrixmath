@@ -5,7 +5,7 @@
  * Vectors tests function.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when every check passes, otherwise EXIT_FAILURE.
  */
 int vector_tests();
 
