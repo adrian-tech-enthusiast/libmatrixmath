@@ -24,7 +24,9 @@ struct matrix *matrix_add(struct matrix *a, struct matrix *b) {
       val1 = matrix_getl(a, j, k);
       val2 = matrix_getl(b, j, k);
       if (val1 == NULL || val2 == NULL) {
-        free(result);
+        // Release the result before returning: destroying it frees the rows
+        // and the structure, so the failure path leaks nothing (#14).
+        matrix_destroy(result);
         return NULL;
       }
       sum = *val1 + *val2;
@@ -88,7 +90,9 @@ struct matrix *matrix_sub(struct matrix *a, struct matrix *b) {
       val1 = matrix_getl(a, j, k);
       val2 = matrix_getl(b, j, k);
       if (val1 == NULL || val2 == NULL) {
-        free(result);
+        // Release the result before returning: destroying it frees the rows
+        // and the structure, so the failure path leaks nothing (#14).
+        matrix_destroy(result);
         return NULL;
       }
       sub = *val1 - *val2;
