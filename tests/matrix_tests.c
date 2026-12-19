@@ -77,6 +77,63 @@ static void matrix_tests_nested_destroy(struct vector *vector_a, struct matrix *
 }
 
 /**
+ * Fill the nested-section vector with the values 1 to 6; the set function
+ * ignores a missing vector.
+ *
+ * @param struct vector *vector
+ *   The vector of the nested section.
+ */
+static void matrix_tests_nested_fill(struct vector *vector) {
+  for (int i = 0; i < 6; i++) {
+    vector_setl(vector, i, (i + 1));
+  }
+}
+
+/**
+ * Print the nested-section objects and check the product and the sum against
+ * the known answers: matrix_l holds matrix_i times matrix_j and matrix_m
+ * holds matrix_l plus matrix_k.
+ *
+ * @param struct matrix *matrix_i
+ *   The first factor matrix.
+ * @param struct matrix *matrix_j
+ *   The second factor matrix.
+ * @param struct matrix *matrix_k
+ *   The addend matrix.
+ * @param struct matrix *matrix_l
+ *   The product matrix to check.
+ * @param struct matrix *matrix_m
+ *   The sum matrix to check.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_nested_check(struct matrix *matrix_i, struct matrix *matrix_j, struct matrix *matrix_k, struct matrix *matrix_l, struct matrix *matrix_m) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  matrix_print(matrix_i);
+  matrix_print(matrix_j);
+  matrix_print(matrix_k);
+  matrix_print(matrix_l);
+  matrix_print(matrix_m);
+  // matrix_l is matrix_i times matrix_j, a column vector: row 0 is
+  // 0 * 1 + 0 * 2 + 0 * 3 + 0 * 4 + 0 * 5 + (-1) * 6 = -6, row 1 is
+  // 5 * 1 + 6 * 2 + 7 * 3 + 8 * 4 + 9 * 5 + 10 * 6 = 175 and row 2 is
+  // 3 * 1 + 4 * 2 + 5 * 3 + 6 * 4 + 7 * 5 + 8 * 6 = 133.
+  long double expected_products[] = {-6.0L, 175.0L, 133.0L};
+  // matrix_m is matrix_l plus matrix_k: [-6 + 1, 175 + 2, 133 + 3].
+  long double expected_sums[] = {-5.0L, 177.0L, 136.0L};
+  for (int j = 0; j < 3; j++) {
+    int product_status_item = unit_test_check_matrix_item(matrix_l, j, 0, expected_products[j], "matrix_mul(matrix_i, matrix_j)");
+    exit_status = matrix_tests_keep_status(exit_status, product_status_item);
+    int sum_status_item = unit_test_check_matrix_item(matrix_m, j, 0, expected_sums[j], "matrix_add(matrix_l, matrix_k)");
+    exit_status = matrix_tests_keep_status(exit_status, sum_status_item);
+  }
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check the matrix setters and getters: two matrices built from arrays.
  *
  * @param struct matrix *matrix_a
@@ -398,9 +455,7 @@ static int matrix_tests_nested_operations(void) {
   vector_a = vector_create(6);
   int create_status = unit_test_check_not_null(vector_a, "vector_create(6)");
   exit_status = matrix_tests_keep_status(exit_status, create_status);
-  for (int i = 0; i < 6; i++) {
-    vector_setl(vector_a, i, (i + 1));
-  }
+  matrix_tests_nested_fill(vector_a);
   long double array_i[3][6] = {
       {0, 0, 0, 0, 0, -1},
       {5, 6, 7, 8, 9, 10},
@@ -429,24 +484,9 @@ static int matrix_tests_nested_operations(void) {
     matrix_tests_nested_destroy(vector_a, matrix_i, matrix_j, matrix_k, matrix_l, matrix_m);
     return exit_status;
   }
-  matrix_print(matrix_i);
-  matrix_print(matrix_j);
-  matrix_print(matrix_k);
-  matrix_print(matrix_l);
-  matrix_print(matrix_m);
-  // matrix_l is matrix_i times matrix_j, a column vector: row 0 is
-  // 0 * 1 + 0 * 2 + 0 * 3 + 0 * 4 + 0 * 5 + (-1) * 6 = -6, row 1 is
-  // 5 * 1 + 6 * 2 + 7 * 3 + 8 * 4 + 9 * 5 + 10 * 6 = 175 and row 2 is
-  // 3 * 1 + 4 * 2 + 5 * 3 + 6 * 4 + 7 * 5 + 8 * 6 = 133.
-  long double expected_products[] = {-6.0L, 175.0L, 133.0L};
-  // matrix_m is matrix_l plus matrix_k: [-6 + 1, 175 + 2, 133 + 3].
-  long double expected_sums[] = {-5.0L, 177.0L, 136.0L};
-  for (int j = 0; j < 3; j++) {
-    int product_status_item = unit_test_check_matrix_item(matrix_l, j, 0, expected_products[j], "matrix_mul(matrix_i, matrix_j)");
-    exit_status = matrix_tests_keep_status(exit_status, product_status_item);
-    int sum_status_item = unit_test_check_matrix_item(matrix_m, j, 0, expected_sums[j], "matrix_add(matrix_l, matrix_k)");
-    exit_status = matrix_tests_keep_status(exit_status, sum_status_item);
-  }
+  // Check the results against the known answers.
+  int check_status = matrix_tests_nested_check(matrix_i, matrix_j, matrix_k, matrix_l, matrix_m);
+  exit_status = matrix_tests_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_tests_nested_destroy(vector_a, matrix_i, matrix_j, matrix_k, matrix_l, matrix_m);
   // Return the exit status.
