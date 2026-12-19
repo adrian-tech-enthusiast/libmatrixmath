@@ -78,11 +78,14 @@ struct vector *vector_create_random(const int capacity, const long double min, c
 /**
  * Creates multiple vectors.
  *
+ * The items of the list are NULL-initialized, so destroying a half-filled
+ * list is safe: every item is a vector or NULL.
+ *
  * @param int size
  *   This represents the number of vectors to allocate space for.
  *
  * @return struct vector**
- *   The list of vector items.
+ *   The list of vector items; otherwise NULL.
  */
 struct vector **vector_create_multiple(int size);
 

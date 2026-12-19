@@ -2,13 +2,15 @@
 #define MALLOC_WRAPPER_H
 
 /**
- * Reset the call counter and stop failing calls.
+ * Reset the call counter and disarm the failed call and the block fill.
  *
  * The wrapper (tests/malloc_wrapper.c) counts every malloc call of the test
  * app since the last reset and fails one of them on request, so a test can
- * run an allocation failure path of a function. These functions exist only in
- * a build that defines MATRIXMATH_TEST_MALLOC_WRAPPER and links the test app
- * with -Wl,--wrap=malloc; every other build compiles the wrapper away.
+ * run an allocation failure path of a function. It also fills every new block
+ * with a nonzero byte on request, so a test can check that an operation
+ * initializes what it allocates. These functions exist only in a build that
+ * defines MATRIXMATH_TEST_MALLOC_WRAPPER and links the test app with
+ * -Wl,--wrap=malloc; every other build compiles the wrapper away.
  */
 void malloc_wrapper_reset(void);
 
@@ -27,5 +29,19 @@ void malloc_wrapper_fail_call_number(int call_number);
  *   The number of calls the wrapper has seen.
  */
 int malloc_wrapper_call_count(void);
+
+/**
+ * Fill every new block with a byte, so a missed initialization crashes.
+ *
+ * From this call on, the wrapper fills every block it allocates with
+ * fill_byte, so a pointer the code under test did not initialize holds a
+ * value no code chose, and reading it crashes instead of passing by luck. A
+ * fill_byte of 0 turns the fill off; the fill is off by default, and
+ * malloc_wrapper_reset() turns it off again.
+ *
+ * @param unsigned char fill_byte
+ *   The byte every new block gets; 0 turns the fill off.
+ */
+void malloc_wrapper_fill_blocks(unsigned char fill_byte);
 
 #endif

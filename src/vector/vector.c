@@ -82,6 +82,15 @@ struct vector **vector_create_multiple(int size) {
   // Try to set the requested the items memory.
   size_t items_size = sizeof(struct vector *) * (size_t)size;
   struct vector **items = malloc(items_size);
+  if (items == NULL) {
+    return NULL;
+  }
+  // NULL initialize the items, so destroying a half-filled list never reads
+  // an uninitialized pointer (#12).
+  for (int i = 0; i < size; i++) {
+    items[i] = NULL;
+  }
+  // Return the list of vectors.
   return items;
 }
 
