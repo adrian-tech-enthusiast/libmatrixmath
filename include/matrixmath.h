@@ -14,8 +14,8 @@ struct vector {
   /**
    * Pointer to the contiguous block of values.
    *
-   * One block of capacity doubles in row-major order; vector_create zeroes it,
-   * so a vector that was never filled reads as zeros.
+   * One block of capacity doubles; vector_create zeroes it, so a vector that
+   * was never filled reads as zeros.
    *
    * @var double *items.
    */
