@@ -20,4 +20,12 @@ void malloc_wrapper_reset(void);
  */
 void malloc_wrapper_fail_call_number(int call_number);
 
+/**
+ * The number of allocation calls seen since the last reset.
+ *
+ * @return int
+ *   The number of calls the wrapper has seen.
+ */
+int malloc_wrapper_call_count(void);
+
 #endif

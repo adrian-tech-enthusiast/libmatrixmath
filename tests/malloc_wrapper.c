@@ -36,6 +36,13 @@ void malloc_wrapper_fail_call_number(int call_number) {
 }
 
 /**
+ * {@inheritdoc}
+ */
+int malloc_wrapper_call_count(void) {
+  return call_count;
+}
+
+/**
  * Serve one malloc call of the test app.
  *
  * The linker redirects every malloc call in the app here

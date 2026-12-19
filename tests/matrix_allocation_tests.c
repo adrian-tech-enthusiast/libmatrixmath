@@ -11,43 +11,47 @@
 #ifdef MATRIXMATH_TEST_MALLOC_WRAPPER
 
 /**
- * The number of matrix_create()'s allocation calls that its items array uses.
+ * Check that matrix_create() returns NULL without crashing when each of its
+ * allocations fails in turn.
  *
- * matrix_create() allocates in a fixed order: the first call allocates the
- * matrix structure, the second call allocates its items array, and the
- * remaining calls allocate the row vectors. The check below fails the second
- * call, the items array (#11).
- */
-#define MATRIX_CREATE_ITEMS_ALLOCATION 2
-
-/**
- * Check that matrix_create() returns NULL without crashing when its items
- * allocation fails.
- *
- * The check fails matrix_create()'s items allocation (#11): the create then
- * destroys the half-built matrix, and matrix_destroy() read the NULL items
- * array. The test app crashes on that path before the fix, and the check
- * passes after it. The wrapper is disarmed before reporting, so nothing else
- * runs failed.
+ * The check counts the allocations of one successful matrix_create(3, 3) with
+ * the wrapper's call count: the matrix structure, its items array, and two
+ * allocations per row vector, eight in all. It then fails each of those calls
+ * in turn and requires NULL back, so every allocation failure path of the
+ * create runs (#11). The wrapper is disarmed before reporting, so nothing
+ * else runs failed.
  *
  * @return int
  *   The constant that represent the exit status.
  */
-static int matrix_allocation_tests_items_allocation_failure(void) {
-  // Fail the items allocation of matrix_create().
+static int matrix_allocation_tests_create_allocation_failures(void) {
+  // Count the allocations of one successful create, no failing call armed.
   malloc_wrapper_reset();
-  malloc_wrapper_fail_call_number(MATRIX_CREATE_ITEMS_ALLOCATION);
-  struct matrix *failed_matrix = matrix_create(3, 3);
-  // Disarm the wrapper before reporting, so nothing else runs failed.
-  malloc_wrapper_reset();
-  // matrix_create() must return NULL: the failed allocation is checked, and
-  // the half-built matrix is destroyed without reading its NULL items array.
-  if (failed_matrix != NULL) {
-    printf("[Failed] matrix_create(3, 3) returned a matrix with its items allocation failing.\n");
-    matrix_destroy(failed_matrix);
+  struct matrix *counted_matrix = matrix_create(3, 3);
+  int allocation_count = malloc_wrapper_call_count();
+  if (counted_matrix == NULL) {
+    printf("[Failed] matrix_create(3, 3) returned NULL with no failing call.\n");
     return EXIT_FAILURE;
   }
-  printf("[Passed] matrix_create(3, 3) returned NULL with its items allocation failing.\n");
+  // Free the matrix the successful create built.
+  matrix_destroy(counted_matrix);
+
+  // Fail each allocation in turn; matrix_create must return NULL every time.
+  for (int call_to_fail = 1; call_to_fail <= allocation_count; call_to_fail++) {
+    malloc_wrapper_reset();
+    malloc_wrapper_fail_call_number(call_to_fail);
+    struct matrix *failed_matrix = matrix_create(3, 3);
+    // Disarm the wrapper before reporting, so nothing else runs failed.
+    malloc_wrapper_reset();
+    // matrix_create() must return NULL: the failed allocation is checked, and
+    // the half-built matrix is destroyed without reading what it never set.
+    if (failed_matrix != NULL) {
+      printf("[Failed] matrix_create(3, 3) returned a matrix with its %d-th allocation failing.\n", call_to_fail);
+      matrix_destroy(failed_matrix);
+      return EXIT_FAILURE;
+    }
+  }
+  printf("[Passed] matrix_create(3, 3) returned NULL for each of its %d allocations failing in turn.\n", allocation_count);
   return EXIT_SUCCESS;
 }
 
@@ -58,7 +62,7 @@ int matrix_allocation_tests(void) {
   printf("------------ Matrix allocation failures. ------------\n");
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  int check_status = matrix_allocation_tests_items_allocation_failure();
+  int check_status = matrix_allocation_tests_create_allocation_failures();
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Return the exit status.
   return exit_status;
