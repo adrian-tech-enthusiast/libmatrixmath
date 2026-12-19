@@ -490,7 +490,8 @@ static int matrix_tests_create_random(void) {
   int rows = 3;
   int columns = 3;
   // Seed the random number generator with the current time.
-  srandom(time(NULL));
+  time_t current_time = time(NULL);
+  srand((unsigned int)current_time);
   // Create the three random matrices.
   struct matrix *matrix_p = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX);
   int create_status = unit_test_check_not_null(matrix_p, "matrix_create_random(3, 3, 0.1, 1.0)");
@@ -536,7 +537,7 @@ static int matrix_tests_create_random(void) {
  * @return int
  *   The constant that represent the exit status.
  */
-int matrix_tests() {
+int matrix_tests(void) {
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
   // Create two matrixes of 3 * 3 elements from arrays.

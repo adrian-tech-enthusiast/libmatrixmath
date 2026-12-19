@@ -32,7 +32,7 @@
  * @return long double
  *   The normalized value.
  */
-long double normalize_minmaxl(long double x, long double min, long double max) {
+static long double normalize_minmaxl(long double x, long double min, long double max) {
   return (RANGE_MAX - RANGE_MIN) * ((x - min) / (max - min)) + RANGE_MIN;
 }
 
@@ -45,7 +45,7 @@ long double normalize_minmaxl(long double x, long double min, long double max) {
  * @return long double
  *   The value cubed.
  */
-long double cube(long double x) {
+static long double cube(long double x) {
   return (x * x * x);
 }
 
@@ -413,7 +413,8 @@ static int vector_tests_create_random(void) {
   // The three vectors hold five items each.
   int capacity = 5;
   // Seed the random number generator with the current time.
-  srandom(time(NULL));
+  time_t current_time = time(NULL);
+  srand((unsigned int)current_time);
   // Create the three random vectors.
   struct vector *vector_p = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX);
   int create_status = unit_test_check_not_null(vector_p, "vector_create_random(5, 0.1, 1.0)");
@@ -457,7 +458,7 @@ static int vector_tests_create_random(void) {
  * @return int
  *   The constant that represent the exit status.
  */
-int vector_tests() {
+int vector_tests(void) {
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
   // Run the setters and getters section.
