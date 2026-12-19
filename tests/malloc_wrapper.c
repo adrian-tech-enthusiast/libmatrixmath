@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <string.h>
 #include "malloc_wrapper.h"
 
 // The wrapper serves the build that links the test app with -Wl,--wrap=malloc
@@ -52,25 +53,6 @@ void malloc_wrapper_fill_blocks(unsigned char fill_byte) {
 }
 
 /**
- * Fill one allocated block with the fill byte.
- *
- * The wrapper calls this for every new block while the block fill is on, so a
- * pointer the code under test did not initialize holds the fill byte instead
- * of NULL, and reading it crashes instead of passing by luck.
- *
- * @param void *block
- *   The allocated block to fill.
- * @param size_t size
- *   The number of bytes of the block.
- */
-static void malloc_wrapper_fill_block(void *block, size_t size) {
-  unsigned char *bytes = block;
-  for (size_t i = 0; i < size; i++) {
-    bytes[i] = block_fill_byte;
-  }
-}
-
-/**
  * Serve one malloc call of the test app.
  *
  * The linker redirects every malloc call in the app here
@@ -95,7 +77,7 @@ void *__wrap_malloc(size_t size) {
   void *block = __real_malloc(size);
   // Fill the new block when the test asked for a fill.
   if (block != NULL && block_fill_byte != 0) {
-    malloc_wrapper_fill_block(block, size);
+    memset(block, block_fill_byte, size);
   }
   // Return the allocated block.
   return block;
