@@ -13,6 +13,13 @@
 #define RANDOM_MAX 4.0
 
 /**
+ * The size of the buffer that holds a boundary case's check label, built with
+ * snprintf from the positions of the case; the longest label of the cases
+ * below fits with room to spare.
+ */
+#define BOUNDARY_CASE_LABEL_SIZE 64
+
+/**
  * Check that the matrix holds the expected values, row after row.
  *
  * @param struct matrix *object
@@ -1134,8 +1141,12 @@ static int matrix_tests_check_boundaries(void) {
     int row_position = boundary_cases[i][0];
     int column_position = boundary_cases[i][1];
     int expected_answer = boundary_cases[i][2];
+    // The label names the positions of the case, so a failure says which
+    // position failed.
+    char case_label[BOUNDARY_CASE_LABEL_SIZE];
+    snprintf(case_label, sizeof(case_label), "matrix_check_boundaries(object, %d, %d)", row_position, column_position);
     int actual_answer = matrix_check_boundaries(object, row_position, column_position);
-    int check_status = unit_test_check_int(actual_answer, expected_answer, "matrix_check_boundaries on the 2x3 matrix");
+    int check_status = unit_test_check_int(actual_answer, expected_answer, case_label);
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
   // A missing matrix fails the check with 0.
