@@ -216,6 +216,9 @@ struct matrix *matrix_scalar_mul(long double scalar, struct matrix *a) {
     for (int k = 0; k < a->columns; k++) {
       val = matrix_getl(a, j, k);
       if (val == NULL) {
+        // Release the result before returning: destroying it frees the rows
+        // and the structure, so the failure path leaks nothing (#13).
+        matrix_destroy(result);
         return NULL;
       }
       mul = scalar * (*val);
@@ -223,7 +226,7 @@ struct matrix *matrix_scalar_mul(long double scalar, struct matrix *a) {
     }
   }
   // Return the result of the operation.
-  return NULL;
+  return result;
 }
 
 /**
