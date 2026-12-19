@@ -54,7 +54,7 @@ cd "$BUILD_PATH" || exit;
 # malloc and calloc (-Wl,--wrap=malloc -Wl,--wrap=calloc) and defines
 # MATRIXMATH_TEST_MALLOC_WRAPPER, so the allocation failure tests run under
 # Valgrind too (issue #11); see tests/malloc_wrapper.c.
-gcc -O3 -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -DMATRIXMATH_TEST_MALLOC_WRAPPER -Wl,--wrap=malloc -Wl,--wrap=calloc -o "$BASE_NAME.app" $files_to_compile -lm;
+gcc -O3 -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors -std=c11 $FAMILY_WARNING_FLAGS -DMATRIXMATH_TEST_MALLOC_WRAPPER -Wl,--wrap=malloc -Wl,--wrap=calloc -o "$BASE_NAME.app" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Valgrind Compile Failed!";
   exit 1;
