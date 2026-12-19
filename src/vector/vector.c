@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <stdint.h>
+#include <limits.h>
 #include "../../include/matrixmath.h"
 
 /**
@@ -172,6 +173,11 @@ double *vector_get(struct vector *object, int index) {
 struct vector *vector_concatenate(struct vector *a, struct vector *b) {
   // Ensure both vectors are valid.
   if (a == NULL || b == NULL) {
+    return NULL;
+  }
+  // Keep the sum of the capacities inside int: the result's indices are ints,
+  // and a sum past INT_MAX would overflow them.
+  if (a->capacity > INT_MAX - b->capacity) {
     return NULL;
   }
   int capacity = a->capacity + b->capacity;

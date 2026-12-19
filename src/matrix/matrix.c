@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <stdint.h>
+#include <limits.h>
 #include "../../include/matrixmath.h"
 
 /**
@@ -8,6 +9,14 @@
 struct matrix *matrix_create(const int rows, const int columns) {
   if (rows <= 0 || columns <= 0) {
     // Matrix with no capacity not allowed.
+    return NULL;
+  }
+  // Check the value count against INT_MAX before any allocation: every index
+  // into the values block is an int, so a block holding more than INT_MAX
+  // values would overflow its indices. Both dimensions are positive here, so
+  // the product fits a long long.
+  long long value_count = (long long)rows * (long long)columns;
+  if (value_count > INT_MAX) {
     return NULL;
   }
   // Allocate memory for the matrix structure.

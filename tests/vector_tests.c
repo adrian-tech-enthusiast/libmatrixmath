@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "../include/matrixmath.h"
@@ -270,7 +271,9 @@ static int vector_tests_scalar_multiplication(struct vector *a) {
 }
 
 /**
- * Check the concatenation of a = [4, 3] and b = [1, 2].
+ * Check the concatenation of a = [4, 3] and b = [1, 2], and that two stack
+ * vectors whose capacities pass INT_MAX together fail the concatenation with
+ * NULL, so the sum of the capacities stays inside int (#16).
  *
  * @param struct vector *a
  *   The first vector to concatenate.
@@ -302,6 +305,18 @@ static int vector_tests_concatenation(struct vector *a, struct vector *b) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result4);
+  // The concatenation of a vector with capacity INT_MAX and one with capacity
+  // 1 must fail with NULL: the sum of the capacities would pass INT_MAX. The
+  // two vectors live on the stack and hold no storage.
+  struct vector wide_a;
+  wide_a.capacity = INT_MAX;
+  wide_a.items = NULL;
+  struct vector wide_b;
+  wide_b.capacity = 1;
+  wide_b.items = NULL;
+  struct vector *wide_result = vector_concatenate(&wide_a, &wide_b);
+  int wide_status = unit_test_check_null(wide_result, "vector_concatenate(capacity INT_MAX vector, capacity 1 vector)");
+  exit_status = unit_test_keep_status(exit_status, wide_status);
   // Return the exit status.
   return exit_status;
 }
