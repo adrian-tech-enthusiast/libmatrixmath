@@ -1,11 +1,15 @@
-#include <stdlib.h>
+#include <stddef.h>
 #include "../../include/matrixmath.h"
 
 /**
  * {@inheritdoc}
  */
 struct vector *vector_add(struct vector *a, struct vector *b) {
-  // Check the size of the two vector matches.
+  // Check the operands are present before reading them.
+  if (a == NULL || b == NULL) {
+    return NULL;
+  }
+  // Check the size of the two vectors matches.
   if (a->capacity != b->capacity) {
     return NULL;
   }
@@ -14,21 +18,12 @@ struct vector *vector_add(struct vector *a, struct vector *b) {
   if (result == NULL) {
     return NULL;
   }
-  // Sum the values.
-  long double *val1;
-  long double *val2;
-  long double sum = 0;
+  // Sum the values, reading the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val1 = vector_getl(a, i);
-    val2 = vector_getl(b, i);
-    if (val1 == NULL || val2 == NULL) {
-      // Release the result before returning: destroying it frees the items
-      // and the structure, so the failure path leaks nothing (#14).
-      vector_destroy(result);
-      return NULL;
-    }
-    sum = *val1 + *val2;
-    vector_setl(result, i, sum);
+    double value_a = a->items[i];
+    double value_b = b->items[i];
+    double sum = value_a + value_b;
+    result->items[i] = sum;
   }
   // Return the result of the operation.
   return result;
@@ -38,7 +33,11 @@ struct vector *vector_add(struct vector *a, struct vector *b) {
  * {@inheritdoc}
  */
 int vector_add_dest(struct vector *a, struct vector *b, struct vector *dest) {
-  // Check the size of the two vector matches.
+  // Check the operands and the destination are present before reading them.
+  if (a == NULL || b == NULL || dest == NULL) {
+    return 1;
+  }
+  // Check the size of the two vectors matches.
   if (a->capacity != b->capacity) {
     return 1;
   }
@@ -46,18 +45,12 @@ int vector_add_dest(struct vector *a, struct vector *b, struct vector *dest) {
   if (dest->capacity != a->capacity) {
     return 1;
   }
-  // Sum the values.
-  long double *val1;
-  long double *val2;
-  long double sum = 0;
+  // Sum the values, reading the storage directly and writing the destination.
   for (int i = 0; i < a->capacity; i++) {
-    val1 = vector_getl(a, i);
-    val2 = vector_getl(b, i);
-    if (val1 == NULL || val2 == NULL) {
-      return 1;
-    }
-    sum = *val1 + *val2;
-    vector_setl(dest, i, sum);
+    double value_a = a->items[i];
+    double value_b = b->items[i];
+    double sum = value_a + value_b;
+    dest->items[i] = sum;
   }
   // Return the result of the operation.
   return 0;
@@ -67,7 +60,11 @@ int vector_add_dest(struct vector *a, struct vector *b, struct vector *dest) {
  * {@inheritdoc}
  */
 struct vector *vector_sub(struct vector *a, struct vector *b) {
-  // Check the size of the two vector matches.
+  // Check the operands are present before reading them.
+  if (a == NULL || b == NULL) {
+    return NULL;
+  }
+  // Check the size of the two vectors matches.
   if (a->capacity != b->capacity) {
     return NULL;
   }
@@ -76,21 +73,12 @@ struct vector *vector_sub(struct vector *a, struct vector *b) {
   if (result == NULL) {
     return NULL;
   }
-  // Sum the values.
-  long double *val1;
-  long double *val2;
-  long double sub = 0;
+  // Subtract the values, reading the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val1 = vector_getl(a, i);
-    val2 = vector_getl(b, i);
-    if (val1 == NULL || val2 == NULL) {
-      // Release the result before returning: destroying it frees the items
-      // and the structure, so the failure path leaks nothing (#14).
-      vector_destroy(result);
-      return NULL;
-    }
-    sub = *val1 - *val2;
-    vector_setl(result, i, sub);
+    double value_a = a->items[i];
+    double value_b = b->items[i];
+    double difference = value_a - value_b;
+    result->items[i] = difference;
   }
   // Return the result of the operation.
   return result;
@@ -100,7 +88,11 @@ struct vector *vector_sub(struct vector *a, struct vector *b) {
  * {@inheritdoc}
  */
 int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest) {
-  // Check the size of the two vector matches.
+  // Check the operands and the destination are present before reading them.
+  if (a == NULL || b == NULL || dest == NULL) {
+    return 1;
+  }
+  // Check the size of the two vectors matches.
   if (a->capacity != b->capacity) {
     return 1;
   }
@@ -108,18 +100,12 @@ int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest) {
   if (dest->capacity != a->capacity) {
     return 1;
   }
-  // Sum the values.
-  long double *val1;
-  long double *val2;
-  long double sub = 0;
+  // Subtract the values, reading the storage directly and writing the destination.
   for (int i = 0; i < a->capacity; i++) {
-    val1 = vector_getl(a, i);
-    val2 = vector_getl(b, i);
-    if (val1 == NULL || val2 == NULL) {
-      return 1;
-    }
-    sub = *val1 - *val2;
-    vector_setl(dest, i, sub);
+    double value_a = a->items[i];
+    double value_b = b->items[i];
+    double difference = value_a - value_b;
+    dest->items[i] = difference;
   }
   // Return the result of the operation.
   return 0;
@@ -128,39 +114,38 @@ int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest) {
 /**
  * {@inheritdoc}
  */
-long double *vector_dot_product(struct vector *a, struct vector *b) {
-  // Check the size of the two vector matches.
+int vector_dot_product(struct vector *a, struct vector *b, double *result) {
+  // Check the operands and the result storage are present before reading them.
+  if (a == NULL || b == NULL || result == NULL) {
+    return 1;
+  }
+  // Check the size of the two vectors matches.
   if (a->capacity != b->capacity) {
-    return NULL;
+    return 1;
   }
-  // Create pointer to the result value.
-  size_t size = sizeof(long double);
-  long double *result = (long double *)malloc(size);
-  if (result == NULL) {
-    return NULL;
-  }
-  // Multiply values.
-  long double *val1;
-  long double *val2;
-  *result = 0;
+  // Multiply the values, reading the storage directly and accumulating.
+  double product = 0;
   for (int i = 0; i < a->capacity; i++) {
-    val1 = vector_getl(a, i);
-    val2 = vector_getl(b, i);
-    if (val1 == NULL || val2 == NULL) {
-      free(result);
-      return NULL;
-    }
-    *result = *result + (*val1) * (*val2);
+    double value_a = a->items[i];
+    double value_b = b->items[i];
+    double term = value_a * value_b;
+    product = product + term;
   }
-  // Return the result of the operation.
-  return result;
+  // Write the product into the storage the caller provided.
+  *result = product;
+  // The operation succeeded.
+  return 0;
 }
 
 /**
  * {@inheritdoc}
  */
 struct vector *vector_hadamard_product(struct vector *a, struct vector *b) {
-  // Check the size of the two vector matches.
+  // Check the operands are present before reading them.
+  if (a == NULL || b == NULL) {
+    return NULL;
+  }
+  // Check the size of the two vectors matches.
   if (a->capacity != b->capacity) {
     return NULL;
   }
@@ -169,21 +154,12 @@ struct vector *vector_hadamard_product(struct vector *a, struct vector *b) {
   if (result == NULL) {
     return NULL;
   }
-  // Multiply values.
-  long double *val1;
-  long double *val2;
-  long double mul;
+  // Multiply the values item by item, reading the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val1 = vector_getl(a, i);
-    val2 = vector_getl(b, i);
-    if (val1 == NULL || val2 == NULL) {
-      // Release the result before returning: destroying it frees the items
-      // and the structure, so the failure path leaks nothing (#14).
-      vector_destroy(result);
-      return NULL;
-    }
-    mul = (*val1) * (*val2);
-    vector_setl(result, i, mul);
+    double value_a = a->items[i];
+    double value_b = b->items[i];
+    double product = value_a * value_b;
+    result->items[i] = product;
   }
   // Return the result of the operation.
   return result;
@@ -192,25 +168,21 @@ struct vector *vector_hadamard_product(struct vector *a, struct vector *b) {
 /**
  * {@inheritdoc}
  */
-struct vector *vector_scalar_mul(long double scalar, struct vector *a) {
+struct vector *vector_scalar_mul(double scalar, struct vector *a) {
+  // Check the operand is present before reading it.
+  if (a == NULL) {
+    return NULL;
+  }
   // Create the new vector to store the result of the operation.
   struct vector *result = vector_create(a->capacity);
   if (result == NULL) {
     return NULL;
   }
-  // Mul the values.
-  long double *val;
-  long double mul;
+  // Multiply the values, reading the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val = vector_getl(a, i);
-    if (val == NULL) {
-      // Release the result before returning: destroying it frees the items
-      // and the structure, so the failure path leaks nothing (#14).
-      vector_destroy(result);
-      return NULL;
-    }
-    mul = scalar * (*val);
-    vector_setl(result, i, mul);
+    double value = a->items[i];
+    double product = scalar * value;
+    result->items[i] = product;
   }
   // Return the result of the operation.
   return result;
@@ -219,17 +191,20 @@ struct vector *vector_scalar_mul(long double scalar, struct vector *a) {
 /**
  * {@inheritdoc}
  */
-int vector_scalar_mul_dest(long double scalar, struct vector *a, struct vector *dest) {
-  // Mul the values.
-  long double *val;
-  long double mul;
+int vector_scalar_mul_dest(double scalar, struct vector *a, struct vector *dest) {
+  // Check the operand and the destination are present before reading them.
+  if (a == NULL || dest == NULL) {
+    return 1;
+  }
+  // Check if the destination vector matches the expected size.
+  if (dest->capacity != a->capacity) {
+    return 1;
+  }
+  // Multiply the values, reading the storage directly and writing the destination.
   for (int i = 0; i < a->capacity; i++) {
-    val = vector_getl(a, i);
-    if (val == NULL) {
-      return 1;
-    }
-    mul = scalar * (*val);
-    vector_setl(dest, i, mul);
+    double value = a->items[i];
+    double product = scalar * value;
+    dest->items[i] = product;
   }
   // Return the result of the operation.
   return 0;
@@ -238,25 +213,21 @@ int vector_scalar_mul_dest(long double scalar, struct vector *a, struct vector *
 /**
  * {@inheritdoc}
  */
-struct vector *vector_scalar_sub(long double scalar, struct vector *a) {
+struct vector *vector_scalar_sub(double scalar, struct vector *a) {
+  // Check the operand is present before reading it.
+  if (a == NULL) {
+    return NULL;
+  }
   // Create the new vector to store the result of the operation.
   struct vector *result = vector_create(a->capacity);
   if (result == NULL) {
     return NULL;
   }
-  // Sum the values.
-  long double *val;
-  long double sub;
+  // Subtract each value from the scalar, reading the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val = vector_getl(a, i);
-    if (val == NULL) {
-      // Release the result before returning: destroying it frees the items
-      // and the structure, so the failure path leaks nothing (#14).
-      vector_destroy(result);
-      return NULL;
-    }
-    sub = scalar - (*val);
-    vector_setl(result, i, sub);
+    double value = a->items[i];
+    double difference = scalar - value;
+    result->items[i] = difference;
   }
   // Return the result of the operation.
   return result;

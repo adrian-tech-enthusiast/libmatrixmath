@@ -1,7 +1,8 @@
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 #include "../include/matrixmath.h"
+#include "stub_generator.h"
 #include "unit_test_checks.h"
 #include "vector_tests.h"
 
@@ -10,50 +11,78 @@
  *
  * @todo: move this to the scaler and to the function params.
  */
-#define RANGE_MIN -1
-#define RANGE_MAX 1
+#define RANGE_MIN -1.0
+#define RANGE_MAX 1.0
 
 /**
- * The range the random vectors are created with.
+ * The range the random vectors are created with; with the stub generator the
+ * random fills have the known answers the checks below expect.
  */
-#define RANDOM_MIN 0.1L
-#define RANDOM_MAX 1.0L
+#define RANDOM_MIN 2.0
+#define RANDOM_MAX 4.0
 
 /**
- * Scale a long double value to a range.
+ * Scale a double value to a range.
  *
- * @param long double x
- *   The long double value.
- * @param long double min
+ * @param double x
+ *   The double value.
+ * @param double min
  *   The minimum value of the feature.
- * @param long double max
+ * @param double max
  *   The maximum value of the feature.
  *
- * @return long double
+ * @return double
  *   The normalized value.
  */
-static long double normalize_minmaxl(long double x, long double min, long double max) {
+static double normalize_minmax(double x, double min, double max) {
   return (RANGE_MAX - RANGE_MIN) * ((x - min) / (max - min)) + RANGE_MIN;
 }
 
 /**
  * Cube callback function.
  *
- * @param long double x
- *   The long double value.
+ * @param double x
+ *   The double value.
  *
- * @return long double
+ * @return double
  *   The value cubed.
  */
-static long double cube(long double x) {
+static double cube(double x) {
   return (x * x * x);
+}
+
+/**
+ * Check that the vector holds the expected values, one per position.
+ *
+ * @param struct vector *object
+ *   The vector to read the items from.
+ * @param const double *expected_values
+ *   The expected value of each position, in order.
+ * @param int expected_count
+ *   The number of expected values.
+ * @param const char *object_name
+ *   The name of the checked vector, for the report.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_check_items(struct vector *object, const double *expected_values, int expected_count, const char *object_name) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  for (int i = 0; i < expected_count; i++) {
+    int item_status = unit_test_check_vector_item(object, i, expected_values[i], object_name);
+    exit_status = unit_test_keep_status(exit_status, item_status);
+  }
+  // Return the exit status.
+  return exit_status;
 }
 
 /**
  * Check the vector setters and getters: fill a vector and read the values back.
  *
- * The fill value at position i is normalize_minmaxl(i, 0, 20), which is
- * 2 * (i / 20) - 1: position 2 holds -0.8 and position 10 holds 0.
+ * The fill value at position i is normalize_minmax(i, 0, 20), which is
+ * 2 * (i / 20) - 1: position 2 holds -0.8 and position 10 holds 0. The check
+ * also reads a position past the capacity, which must give no item.
  *
  * @return int
  *   The constant that represent the exit status.
@@ -62,7 +91,7 @@ static int vector_tests_setters_and_getters(void) {
   printf("------------ Vector setters and getters. ------------\n");
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // Create an vector of #20 elements.
+  // Create a vector of 20 elements.
   int capacity = 20;
   struct vector *VectorObject = vector_create(capacity);
   int create_status = unit_test_check_not_null(VectorObject, "vector_create(20)");
@@ -72,23 +101,27 @@ static int vector_tests_setters_and_getters(void) {
     return EXIT_FAILURE;
   }
   // Fill in the vector.
-  long double value = 0;
+  double value = 0;
   for (int i = 0; i < capacity; i++) {
-    value = normalize_minmaxl(i, 0, capacity);
-    vector_setl(VectorObject, i, value);
+    value = normalize_minmax(i, 0, capacity);
+    vector_set(VectorObject, i, value);
   }
   // Print the vector.
   vector_println(VectorObject);
   // Get value at a specific position.
-  long double *item_value = vector_getl(VectorObject, 2);
-  printf("The value at position 2 is: [%Lf]\n", *item_value);
-  item_value = vector_getl(VectorObject, 10);
-  printf("The value at position 10 is: [%Lf]\n", *item_value);
+  double *item_value = vector_get(VectorObject, 2);
+  printf("The value at position 2 is: [%f]\n", *item_value);
+  item_value = vector_get(VectorObject, 10);
+  printf("The value at position 10 is: [%f]\n", *item_value);
   // Check the two read-back values against the fill formula.
-  int item_status = unit_test_check_vector_item(VectorObject, 2, -0.8L, "VectorObject");
+  int item_status = unit_test_check_vector_item(VectorObject, 2, -0.8, "VectorObject");
   exit_status = unit_test_keep_status(exit_status, item_status);
-  item_status = unit_test_check_vector_item(VectorObject, 10, 0.0L, "VectorObject");
+  item_status = unit_test_check_vector_item(VectorObject, 10, 0.0, "VectorObject");
   exit_status = unit_test_keep_status(exit_status, item_status);
+  // A position past the capacity gives no item.
+  double *missing_item = vector_get(VectorObject, capacity);
+  int check_status = unit_test_check_null(missing_item, "vector_get(VectorObject, 20) past the capacity");
+  exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   vector_destroy(VectorObject);
   // Return the exit status.
@@ -122,12 +155,10 @@ static int vector_tests_addition(struct vector *a, struct vector *b) {
   vector_println(b);
   vector_println(result1);
   // The sum of a = [4, 3] and b = [1, 2] is [5, 5].
-  long double expected_values[] = {5.0L, 5.0L};
+  double expected_values[] = {5.0, 5.0};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
-  for (int i = 0; i < expected_count; i++) {
-    int item_status = unit_test_check_vector_item(result1, i, expected_values[i], "vector_add(a, b)");
-    exit_status = unit_test_keep_status(exit_status, item_status);
-  }
+  int item_status = vector_tests_check_items(result1, expected_values, expected_count, "vector_add(a, b)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result1);
   // Return the exit status.
@@ -161,12 +192,10 @@ static int vector_tests_subtraction(struct vector *a, struct vector *b) {
   vector_println(b);
   vector_println(result2);
   // The difference of a = [4, 3] and b = [1, 2] is [3, 1].
-  long double expected_values[] = {3.0L, 1.0L};
+  double expected_values[] = {3.0, 1.0};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
-  for (int i = 0; i < expected_count; i++) {
-    int item_status = unit_test_check_vector_item(result2, i, expected_values[i], "vector_sub(a, b)");
-    exit_status = unit_test_keep_status(exit_status, item_status);
-  }
+  int item_status = vector_tests_check_items(result2, expected_values, expected_count, "vector_sub(a, b)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result2);
   // Return the exit status.
@@ -175,6 +204,9 @@ static int vector_tests_subtraction(struct vector *a, struct vector *b) {
 
 /**
  * Check the vector dot product of a = [4, 3] and b = [1, 2].
+ *
+ * The product lands in the double the test provides; the buffer starts at a
+ * value no expected result holds, so a missing write fails the value check.
  *
  * @param struct vector *a
  *   The first vector to multiply.
@@ -188,27 +220,22 @@ static int vector_tests_dot_product(struct vector *a, struct vector *b) {
   printf("------------ Vector multiplication: dot product. ------------\n");
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // Multiply the two vectors.
-  long double *scalar_result = vector_dot_product(a, b);
-  int result_status = unit_test_check_not_null(scalar_result, "vector_dot_product(a, b)");
-  exit_status = unit_test_keep_status(exit_status, result_status);
-  if (scalar_result == NULL) {
-    // Nothing to print or to free.
-    return EXIT_FAILURE;
-  }
+  // The product buffer holds a value no expected result holds, so a write the
+  // operation misses leaves the check below failing.
+  double product = 99.0;
+  // Multiply the two vectors into the provided double.
+  int product_status = vector_dot_product(a, b, &product);
+  int status_check = unit_test_check_int(product_status, 0, "vector_dot_product(a, b, &product) return value");
+  exit_status = unit_test_keep_status(exit_status, status_check);
   vector_println(a);
   vector_println(b);
-  printf("Vector multiplication - Dot product result is: [%Lf]\n", *scalar_result);
+  printf("Vector multiplication - Dot product result is: [%f]\n", product);
   // The dot product of a = [4, 3] and b = [1, 2] is 4 * 1 + 3 * 2 = 10.
-  long double scalar_value = *scalar_result;
-  int value_status = unit_test_check_long_double(scalar_value, 10.0L, "vector_dot_product(a, b)");
+  int value_status = unit_test_check_double(product, 10.0, "vector_dot_product(a, b, &product)");
   exit_status = unit_test_keep_status(exit_status, value_status);
-  // Clear the used memory: the result is a malloc'ed value the test owns.
-  free(scalar_result);
   // Return the exit status.
   return exit_status;
 }
-
 /**
  * Check the multiplication of a = [4, 3] by the scalar 4.5.
  *
@@ -233,12 +260,10 @@ static int vector_tests_scalar_multiplication(struct vector *a) {
   vector_println(a);
   vector_println(result3);
   // a scaled by 4.5 is [4 * 4.5, 3 * 4.5] = [18, 13.5].
-  long double expected_values[] = {18.0L, 13.5L};
+  double expected_values[] = {18.0, 13.5};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
-  for (int i = 0; i < expected_count; i++) {
-    int item_status = unit_test_check_vector_item(result3, i, expected_values[i], "vector_scalar_mul(4.5, a)");
-    exit_status = unit_test_keep_status(exit_status, item_status);
-  }
+  int item_status = vector_tests_check_items(result3, expected_values, expected_count, "vector_scalar_mul(4.5, a)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result3);
   // Return the exit status.
@@ -246,7 +271,9 @@ static int vector_tests_scalar_multiplication(struct vector *a) {
 }
 
 /**
- * Check the concatenation of a = [4, 3] and b = [1, 2].
+ * Check the concatenation of a = [4, 3] and b = [1, 2], and that two stack
+ * vectors whose capacities pass INT_MAX together fail the concatenation with
+ * NULL, so the sum of the capacities stays inside int (#16).
  *
  * @param struct vector *a
  *   The first vector to concatenate.
@@ -272,20 +299,31 @@ static int vector_tests_concatenation(struct vector *a, struct vector *b) {
   vector_println(b);
   vector_println(result4);
   // a followed by b is [4, 3, 1, 2].
-  long double expected_values[] = {4.0L, 3.0L, 1.0L, 2.0L};
+  double expected_values[] = {4.0, 3.0, 1.0, 2.0};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
-  for (int i = 0; i < expected_count; i++) {
-    int item_status = unit_test_check_vector_item(result4, i, expected_values[i], "vector_concatenate(a, b)");
-    exit_status = unit_test_keep_status(exit_status, item_status);
-  }
+  int item_status = vector_tests_check_items(result4, expected_values, expected_count, "vector_concatenate(a, b)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result4);
+  // The concatenation of a vector with capacity INT_MAX and one with capacity
+  // 1 must fail with NULL: the sum of the capacities would pass INT_MAX. The
+  // two vectors live on the stack and hold no storage.
+  struct vector wide_a;
+  wide_a.capacity = INT_MAX;
+  wide_a.items = NULL;
+  struct vector wide_b;
+  wide_b.capacity = 1;
+  wide_b.items = NULL;
+  struct vector *wide_result = vector_concatenate(&wide_a, &wide_b);
+  int wide_status = unit_test_check_null(wide_result, "vector_concatenate(capacity INT_MAX vector, capacity 1 vector)");
+  exit_status = unit_test_keep_status(exit_status, wide_status);
   // Return the exit status.
   return exit_status;
 }
 
 /**
- * Check the vector walk: every item of [1, 2, 3, 4, 5] cubed.
+ * Check the vector walk: every item of [1, 2, 3, 4, 5] cubed. The walk
+ * returns 0 when it succeeded (#16 fixes the inverted return value).
  *
  * @return int
  *   The constant that represent the exit status.
@@ -304,21 +342,19 @@ static int vector_tests_walk(void) {
     return EXIT_FAILURE;
   }
   for (int i = 0; i < capacity; i++) {
-    vector_setl(result5, i, (i + 1));
+    vector_set(result5, i, (i + 1));
   }
   vector_println(result5);
   // Walk the vector with the cube callback.
   int walk_status = vector_walk(result5, &cube);
-  int walk_check = unit_test_check_int(walk_status, 1, "vector_walk(result5, &cube) return value");
+  int walk_check = unit_test_check_int(walk_status, 0, "vector_walk(result5, &cube) return value");
   exit_status = unit_test_keep_status(exit_status, walk_check);
   vector_println(result5);
   // The cube of [1, 2, 3, 4, 5] is [1, 8, 27, 64, 125].
-  long double expected_values[] = {1.0L, 8.0L, 27.0L, 64.0L, 125.0L};
+  double expected_values[] = {1.0, 8.0, 27.0, 64.0, 125.0};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
-  for (int i = 0; i < expected_count; i++) {
-    int item_status = unit_test_check_vector_item(result5, i, expected_values[i], "vector_walk(result5, &cube)");
-    exit_status = unit_test_keep_status(exit_status, item_status);
-  }
+  int item_status = vector_tests_check_items(result5, expected_values, expected_count, "vector_walk(result5, &cube)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result5);
   // Return the exit status.
@@ -352,12 +388,10 @@ static int vector_tests_hadamard_product(struct vector *a, struct vector *b) {
   }
   vector_println(result6);
   // The Hadamard product of a = [4, 3] and b = [1, 2] is [4 * 1, 3 * 2] = [4, 6].
-  long double expected_values[] = {4.0L, 6.0L};
+  double expected_values[] = {4.0, 6.0};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
-  for (int i = 0; i < expected_count; i++) {
-    int item_status = unit_test_check_vector_item(result6, i, expected_values[i], "vector_hadamard_product(a, b)");
-    exit_status = unit_test_keep_status(exit_status, item_status);
-  }
+  int item_status = vector_tests_check_items(result6, expected_values, expected_count, "vector_hadamard_product(a, b)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result6);
   // Return the exit status.
@@ -388,12 +422,10 @@ static int vector_tests_clone(struct vector *a) {
   }
   vector_println(result7);
   // The clone of a = [4, 3] holds the same values.
-  long double expected_values[] = {4.0L, 3.0L};
+  double expected_values[] = {4.0, 3.0};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
-  for (int i = 0; i < expected_count; i++) {
-    int item_status = unit_test_check_vector_item(result7, i, expected_values[i], "vector_clone(a)");
-    exit_status = unit_test_keep_status(exit_status, item_status);
-  }
+  int item_status = vector_tests_check_items(result7, expected_values, expected_count, "vector_clone(a)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(result7);
   // Return the exit status.
@@ -401,121 +433,286 @@ static int vector_tests_clone(struct vector *a) {
 }
 
 /**
- * Check that the two-operand vector operations return NULL on unfilled
- * vectors: a vector built with vector_create holds its capacity but no
- * values, so the first read of an operand fails. This runs the operations'
- * failure paths, so the leak checks verify that the results the operations
- * built are released there (#14).
+ * Check the two-operand vector operations on created but unfilled vectors:
+ * vector_create zeroes the values block (#16), so the vectors read as zeros
+ * and the operations have known answers: the sum, the difference and the
+ * Hadamard product of two zero vectors are all zeros.
  *
  * @return int
  *   The constant that represent the exit status.
  */
-static int vector_tests_binary_operations_unfilled_operands(void) {
-  printf("------------ Vector binary operations on unfilled vectors. ------------\n");
+static int vector_tests_binary_operations_on_zero_vectors(void) {
+  printf("------------ Vector binary operations on zero vectors. ------------\n");
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // Created vectors hold their capacity but no values, so the operations fail
-  // on their first read and must release the results they built.
+  // The two vectors were never filled; their storage reads as zeros.
   int capacity = 2;
-  struct vector *unfilled_vector_a = vector_create(capacity);
-  int create_status = unit_test_check_not_null(unfilled_vector_a, "vector_create(2)");
+  struct vector *zero_vector_a = vector_create(capacity);
+  int create_status = unit_test_check_not_null(zero_vector_a, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  struct vector *unfilled_vector_b = vector_create(capacity);
-  create_status = unit_test_check_not_null(unfilled_vector_b, "vector_create(2)");
+  struct vector *zero_vector_b = vector_create(capacity);
+  create_status = unit_test_check_not_null(zero_vector_b, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  if (unfilled_vector_a == NULL || unfilled_vector_b == NULL) {
+  if (zero_vector_a == NULL || zero_vector_b == NULL) {
     // A creation failed; free what exists and fail the suite.
-    vector_destroy(unfilled_vector_a);
-    vector_destroy(unfilled_vector_b);
+    vector_destroy(zero_vector_a);
+    vector_destroy(zero_vector_b);
     return exit_status;
   }
-  // The add must fail on the first unread value and return NULL.
-  struct vector *sum = vector_add(unfilled_vector_a, unfilled_vector_b);
+  // The sum of two zero vectors is [0, 0].
+  struct vector *sum = vector_add(zero_vector_a, zero_vector_b);
+  create_status = unit_test_check_not_null(sum, "vector_add(zero_vector_a, zero_vector_b)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (sum != NULL) {
-    printf("[Failed] vector_add(unfilled_vector_a, unfilled_vector_b) returned a vector instead of NULL.\n");
+    double expected_values[] = {0.0, 0.0};
+    int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+    int item_status = vector_tests_check_items(sum, expected_values, expected_count, "vector_add(zero_vector_a, zero_vector_b)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
     vector_destroy(sum);
-    vector_destroy(unfilled_vector_a);
-    vector_destroy(unfilled_vector_b);
-    return EXIT_FAILURE;
   }
-  printf("[Passed] vector_add(unfilled_vector_a, unfilled_vector_b) is NULL on unfilled vectors.\n");
-  // The subtraction must fail on the first unread value and return NULL.
-  struct vector *difference = vector_sub(unfilled_vector_a, unfilled_vector_b);
+  // The difference of two zero vectors is [0, 0].
+  struct vector *difference = vector_sub(zero_vector_a, zero_vector_b);
+  create_status = unit_test_check_not_null(difference, "vector_sub(zero_vector_a, zero_vector_b)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (difference != NULL) {
-    printf("[Failed] vector_sub(unfilled_vector_a, unfilled_vector_b) returned a vector instead of NULL.\n");
+    double expected_values[] = {0.0, 0.0};
+    int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+    int item_status = vector_tests_check_items(difference, expected_values, expected_count, "vector_sub(zero_vector_a, zero_vector_b)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
     vector_destroy(difference);
-    vector_destroy(unfilled_vector_a);
-    vector_destroy(unfilled_vector_b);
-    return EXIT_FAILURE;
   }
-  printf("[Passed] vector_sub(unfilled_vector_a, unfilled_vector_b) is NULL on unfilled vectors.\n");
-  // The Hadamard product must fail on the first unread value and return NULL.
-  struct vector *product = vector_hadamard_product(unfilled_vector_a, unfilled_vector_b);
+  // The Hadamard product of two zero vectors is [0, 0].
+  struct vector *product = vector_hadamard_product(zero_vector_a, zero_vector_b);
+  create_status = unit_test_check_not_null(product, "vector_hadamard_product(zero_vector_a, zero_vector_b)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (product != NULL) {
-    printf("[Failed] vector_hadamard_product(unfilled_vector_a, unfilled_vector_b) returned a vector instead of NULL.\n");
+    double expected_values[] = {0.0, 0.0};
+    int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+    int item_status = vector_tests_check_items(product, expected_values, expected_count, "vector_hadamard_product(zero_vector_a, zero_vector_b)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
     vector_destroy(product);
-    vector_destroy(unfilled_vector_a);
-    vector_destroy(unfilled_vector_b);
-    return EXIT_FAILURE;
   }
-  printf("[Passed] vector_hadamard_product(unfilled_vector_a, unfilled_vector_b) is NULL on unfilled vectors.\n");
   // Clear the used memory.
-  vector_destroy(unfilled_vector_a);
-  vector_destroy(unfilled_vector_b);
+  vector_destroy(zero_vector_a);
+  vector_destroy(zero_vector_b);
   // Return the exit status.
   return exit_status;
 }
 
 /**
- * Check that the scalar vector operations return NULL on an unfilled vector:
- * a vector built with vector_create holds its capacity but no values, so the
- * first read of the source fails. This runs the operations' failure paths, so
- * the leak checks verify that the results the operations built are released
- * there (#14).
+ * Check the scalar vector operations on a created but unfilled vector:
+ * vector_create zeroes the values block (#16), so the operations have known
+ * answers: scaling the zero vector keeps zeros, and subtracting it from a
+ * scalar leaves the scalar in every position.
  *
  * @return int
  *   The constant that represent the exit status.
  */
-static int vector_tests_scalar_operations_unfilled_source(void) {
-  printf("------------ Vector scalar operations on an unfilled vector. ------------\n");
+static int vector_tests_scalar_operations_on_zero_vector(void) {
+  printf("------------ Vector scalar operations on a zero vector. ------------\n");
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // A created vector holds its capacity but no values, so the operations fail
-  // on their first read and must release the result they built.
+  // The vector was never filled; its storage reads as zeros.
   int capacity = 2;
-  struct vector *unfilled_vector = vector_create(capacity);
-  int create_status = unit_test_check_not_null(unfilled_vector, "vector_create(2)");
+  struct vector *zero_vector = vector_create(capacity);
+  int create_status = unit_test_check_not_null(zero_vector, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  if (unfilled_vector == NULL) {
+  if (zero_vector == NULL) {
     // The creation failed; fail the suite.
     return exit_status;
   }
-  // The scalar multiply must fail on the first unread value and return NULL.
-  struct vector *scaled = vector_scalar_mul(4.5, unfilled_vector);
+  // The zero vector scaled by 4.5 is [0, 0].
+  struct vector *scaled = vector_scalar_mul(4.5, zero_vector);
+  create_status = unit_test_check_not_null(scaled, "vector_scalar_mul(4.5, zero_vector)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (scaled != NULL) {
-    printf("[Failed] vector_scalar_mul(4.5, unfilled_vector) returned a vector instead of NULL.\n");
+    double expected_values[] = {0.0, 0.0};
+    int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+    int item_status = vector_tests_check_items(scaled, expected_values, expected_count, "vector_scalar_mul(4.5, zero_vector)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
     vector_destroy(scaled);
-    vector_destroy(unfilled_vector);
-    return EXIT_FAILURE;
   }
-  printf("[Passed] vector_scalar_mul(4.5, unfilled_vector) is NULL on an unfilled vector.\n");
-  // The scalar subtraction must fail on the first unread value and return NULL.
-  struct vector *subtracted = vector_scalar_sub(4.5, unfilled_vector);
+  // 4.5 minus the zero vector is [4.5, 4.5].
+  struct vector *subtracted = vector_scalar_sub(4.5, zero_vector);
+  create_status = unit_test_check_not_null(subtracted, "vector_scalar_sub(4.5, zero_vector)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (subtracted != NULL) {
-    printf("[Failed] vector_scalar_sub(4.5, unfilled_vector) returned a vector instead of NULL.\n");
+    double expected_values[] = {4.5, 4.5};
+    int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+    int item_status = vector_tests_check_items(subtracted, expected_values, expected_count, "vector_scalar_sub(4.5, zero_vector)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
     vector_destroy(subtracted);
-    vector_destroy(unfilled_vector);
-    return EXIT_FAILURE;
   }
-  printf("[Passed] vector_scalar_sub(4.5, unfilled_vector) is NULL on an unfilled vector.\n");
   // Clear the used memory.
-  vector_destroy(unfilled_vector);
+  vector_destroy(zero_vector);
   // Return the exit status.
   return exit_status;
 }
 
 /**
- * Check the random vectors: three vectors of random values in [RANDOM_MIN, RANDOM_MAX].
+ * Check that printing a vector that was never filled is safe: vector_create
+ * zeroes the values block, so the print reads zeros. The sanitizer and the
+ * Valgrind job check the reads (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_print_never_filled(void) {
+  printf("------------ Vector print, never filled. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Create the vector that was never filled.
+  int capacity = 3;
+  struct vector *fresh_vector = vector_create(capacity);
+  int create_status = unit_test_check_not_null(fresh_vector, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (fresh_vector == NULL) {
+    // Nothing to print or to free.
+    return EXIT_FAILURE;
+  }
+  // Print the vector; the block was never written, so the print reads the
+  // zeros vector_create left in it.
+  vector_println(fresh_vector);
+  // Clear the used memory.
+  vector_destroy(fresh_vector);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the vector operations with destination: the destination starts filled
+ * with a value no expected result holds, so a write the operation misses
+ * fails the item checks.
+ *
+ * @param struct vector *a
+ *   The first operand, [4, 3].
+ * @param struct vector *b
+ *   The second operand, [1, 2].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_dest_operations(struct vector *a, struct vector *b) {
+  printf("------------ Vector operations with destination. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The destination starts filled with a value no expected result holds, so a
+  // write the operation misses leaves the checks below failing.
+  struct vector *dest = vector_create(2);
+  int create_status = unit_test_check_not_null(dest, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (dest == NULL) {
+    // Nothing to operate on or to free.
+    return exit_status;
+  }
+  vector_fill(dest, 99.0);
+  // The sum lands in the destination: [5, 5].
+  int sum_status = vector_add_dest(a, b, dest);
+  int check_status = unit_test_check_int(sum_status, 0, "vector_add_dest(a, b, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  double sum_expected[] = {5.0, 5.0};
+  int expected_count = sizeof(sum_expected) / sizeof(sum_expected[0]);
+  int item_status = vector_tests_check_items(dest, sum_expected, expected_count, "vector_add_dest(a, b, dest)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // The difference lands in the destination: [3, 1].
+  int sub_status = vector_sub_dest(a, b, dest);
+  check_status = unit_test_check_int(sub_status, 0, "vector_sub_dest(a, b, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  double difference_expected[] = {3.0, 1.0};
+  item_status = vector_tests_check_items(dest, difference_expected, expected_count, "vector_sub_dest(a, b, dest)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // The scaled values land in the destination: [18, 13.5].
+  int scale_status = vector_scalar_mul_dest(4.5, a, dest);
+  check_status = unit_test_check_int(scale_status, 0, "vector_scalar_mul_dest(4.5, a, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  double scaled_expected[] = {18.0, 13.5};
+  item_status = vector_tests_check_items(dest, scaled_expected, expected_count, "vector_scalar_mul_dest(4.5, a, dest)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // A destination of the wrong size fails the operation.
+  struct vector *small_dest = vector_create(1);
+  create_status = unit_test_check_not_null(small_dest, "vector_create(1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (small_dest != NULL) {
+    sum_status = vector_add_dest(a, b, small_dest);
+    check_status = unit_test_check_int(sum_status, 1, "vector_add_dest(a, b, small_dest) return value");
+    exit_status = unit_test_keep_status(exit_status, check_status);
+    vector_destroy(small_dest);
+  }
+  // Clear the used memory.
+  vector_destroy(dest);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the vector fill and copy: the fill returns 0 on success and 1 on a
+ * missing object, and the copy returns 0 on success and 1 on a missing object
+ * or a destination too small for the source.
+ *
+ * @param struct vector *a
+ *   The source vector, [4, 3].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_fill_and_copy(struct vector *a) {
+  printf("------------ Vector fill and copy. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // A missing object fails the fill with the error value.
+  int fill_status = vector_fill(NULL, 4.5);
+  int check_status = unit_test_check_int(fill_status, 1, "vector_fill(NULL, 4.5) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Fill a created vector with 4.5.
+  struct vector *filled = vector_create(2);
+  int create_status = unit_test_check_not_null(filled, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (filled == NULL) {
+    // Nothing to fill or to free.
+    return exit_status;
+  }
+  fill_status = vector_fill(filled, 4.5);
+  check_status = unit_test_check_int(fill_status, 0, "vector_fill(filled, 4.5) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  double expected_values[] = {4.5, 4.5};
+  int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  int item_status = vector_tests_check_items(filled, expected_values, expected_count, "vector_fill(filled, 4.5)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Copy a into a fresh destination of the same capacity: [4, 3].
+  struct vector *copy_dest = vector_create(2);
+  create_status = unit_test_check_not_null(copy_dest, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (copy_dest != NULL) {
+    int copy_status = vector_copy(a, copy_dest);
+    check_status = unit_test_check_int(copy_status, 0, "vector_copy(a, copy_dest) return value");
+    exit_status = unit_test_keep_status(exit_status, check_status);
+    double copy_expected[] = {4.0, 3.0};
+    item_status = vector_tests_check_items(copy_dest, copy_expected, expected_count, "vector_copy(a, copy_dest)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
+    vector_destroy(copy_dest);
+  }
+  // A destination too small for the source fails the copy.
+  struct vector *small_dest = vector_create(1);
+  create_status = unit_test_check_not_null(small_dest, "vector_create(1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (small_dest != NULL) {
+    int copy_status = vector_copy(a, small_dest);
+    check_status = unit_test_check_int(copy_status, 1, "vector_copy(a, small_dest) return value");
+    exit_status = unit_test_keep_status(exit_status, check_status);
+    vector_destroy(small_dest);
+  }
+  // Clear the used memory.
+  vector_destroy(filled);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the random vector creation: the caller's fixed-sequence stub generator
+ * gives the fill known answers. With min 2.0 and max 4.0 the library scales
+ * each stub value u into 2 + u * 2, and the stub returns 0.0, 0.25, 0.5 and
+ * 0.75 cycling, so five items are [2, 2.5, 3, 3.5, 2]. A missing generator
+ * fails the creation with NULL.
  *
  * @return int
  *   The constant that represent the exit status.
@@ -524,44 +721,232 @@ static int vector_tests_create_random(void) {
   printf("------------ Vector Create Random. ------------\n");
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // The three vectors hold five items each.
+  // The stub generator state starts at the first value of the fixed sequence.
+  struct stub_generator_state generator_state;
+  generator_state.index = 0;
+  // Create the random vector with the stub generator.
   int capacity = 5;
-  // Seed the random number generator with the current time.
-  time_t current_time = time(NULL);
-  srand((unsigned int)current_time);
-  // Create the three random vectors.
-  struct vector *vector_p = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX);
-  int create_status = unit_test_check_not_null(vector_p, "vector_create_random(5, 0.1, 1.0)");
+  struct vector *vector_p = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
+  int create_status = unit_test_check_not_null(vector_p, "vector_create_random(5, 2.0, 4.0, stub_uniform, &generator_state)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  struct vector *vector_q = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX);
-  create_status = unit_test_check_not_null(vector_q, "vector_create_random(5, 0.1, 1.0)");
-  exit_status = unit_test_keep_status(exit_status, create_status);
-  struct vector *vector_r = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX);
-  create_status = unit_test_check_not_null(vector_r, "vector_create_random(5, 0.1, 1.0)");
-  exit_status = unit_test_keep_status(exit_status, create_status);
-  if (vector_p == NULL || vector_q == NULL || vector_r == NULL) {
-    // Free the vectors that exist and stop.
-    vector_destroy(vector_p);
-    vector_destroy(vector_q);
-    vector_destroy(vector_r);
+  if (vector_p == NULL) {
+    // Nothing to print or to free.
     return exit_status;
   }
   vector_println(vector_p);
-  vector_println(vector_q);
-  vector_println(vector_r);
-  // Every item must hold the range the vectors were created with.
-  struct vector *random_vectors[] = {vector_p, vector_q, vector_r};
-  for (int n = 0; n < 3; n++) {
-    struct vector *random_vector = random_vectors[n];
-    for (int i = 0; i < capacity; i++) {
-      int item_status = unit_test_check_vector_item_in_range(random_vector, i, RANDOM_MIN, RANDOM_MAX, "vector_create_random(5, 0.1, 1.0)");
-      exit_status = unit_test_keep_status(exit_status, item_status);
-    }
-  }
+  // The five items are the scaled stub values: [2, 2.5, 3, 3.5, 2].
+  double expected_values[] = {2.0, 2.5, 3.0, 3.5, 2.0};
+  int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  int item_status = vector_tests_check_items(vector_p, expected_values, expected_count, "vector_create_random(5, 2.0, 4.0, stub_uniform, &generator_state)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // A missing generator fails the creation with NULL.
+  struct vector *vector_q = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
+  int check_status = unit_test_check_null(vector_q, "vector_create_random(5, 2.0, 4.0, NULL, NULL)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   vector_destroy(vector_p);
-  vector_destroy(vector_q);
-  vector_destroy(vector_r);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the random vector fill: the caller's fixed-sequence stub generator
+ * gives the fill known answers. With min 2.0 and max 4.0 the library scales
+ * each stub value u into 2 + u * 2, so four items are [2, 2.5, 3, 3.5]. A
+ * missing object or a missing generator fails the fill with the error value.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_fill_random(void) {
+  printf("------------ Vector Fill Random. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The stub generator state starts at the first value of the fixed sequence.
+  struct stub_generator_state generator_state;
+  generator_state.index = 0;
+  // Create the vector to fill.
+  int capacity = 4;
+  struct vector *vector_to_fill = vector_create(capacity);
+  int create_status = unit_test_check_not_null(vector_to_fill, "vector_create(4)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (vector_to_fill == NULL) {
+    // Nothing to fill or to free.
+    return exit_status;
+  }
+  // Fill the vector with the scaled stub values.
+  int fill_status = vector_fill_random(vector_to_fill, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
+  int check_status = unit_test_check_int(fill_status, 0, "vector_fill_random(vector_to_fill, 2.0, 4.0, stub_uniform, &generator_state) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  vector_println(vector_to_fill);
+  // The four items are the scaled stub values: [2, 2.5, 3, 3.5].
+  double expected_values[] = {2.0, 2.5, 3.0, 3.5};
+  int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  int item_status = vector_tests_check_items(vector_to_fill, expected_values, expected_count, "vector_fill_random(vector_to_fill, 2.0, 4.0, stub_uniform, &generator_state)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // A missing object fails the fill with the error value.
+  fill_status = vector_fill_random(NULL, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
+  check_status = unit_test_check_int(fill_status, 1, "vector_fill_random(NULL, 2.0, 4.0, stub_uniform, &generator_state) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // A missing generator fails the fill with the error value.
+  fill_status = vector_fill_random(vector_to_fill, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
+  check_status = unit_test_check_int(fill_status, 1, "vector_fill_random(vector_to_fill, 2.0, 4.0, NULL, NULL) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Clear the used memory.
+  vector_destroy(vector_to_fill);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that the pointer-returning vector operations return NULL when an
+ * operand is missing, instead of dereferencing it (#16).
+ *
+ * @param struct vector *a
+ *   The first vector, [4, 3].
+ * @param struct vector *b
+ *   The second vector, [1, 2].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_missing_operand_results(struct vector *a, struct vector *b) {
+  printf("------------ Vector operations with a missing operand. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Each missing-operand case below must return NULL.
+  struct vector *missing_add = vector_add(NULL, b);
+  int check_status = unit_test_check_null(missing_add, "vector_add(NULL, b)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  missing_add = vector_add(a, NULL);
+  check_status = unit_test_check_null(missing_add, "vector_add(a, NULL)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  struct vector *missing_sub = vector_sub(NULL, b);
+  check_status = unit_test_check_null(missing_sub, "vector_sub(NULL, b)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  missing_sub = vector_sub(a, NULL);
+  check_status = unit_test_check_null(missing_sub, "vector_sub(a, NULL)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  struct vector *missing_product = vector_hadamard_product(NULL, b);
+  check_status = unit_test_check_null(missing_product, "vector_hadamard_product(NULL, b)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  missing_product = vector_hadamard_product(a, NULL);
+  check_status = unit_test_check_null(missing_product, "vector_hadamard_product(a, NULL)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  struct vector *missing_scaled = vector_scalar_mul(4.5, NULL);
+  check_status = unit_test_check_null(missing_scaled, "vector_scalar_mul(4.5, NULL)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  missing_scaled = vector_scalar_sub(4.5, NULL);
+  check_status = unit_test_check_null(missing_scaled, "vector_scalar_sub(4.5, NULL)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that the status-returning vector operations return their error value
+ * when an operand is missing, instead of dereferencing it (#16).
+ *
+ * @param struct vector *a
+ *   The first vector, [4, 3].
+ * @param struct vector *b
+ *   The second vector, [1, 2].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_missing_operand_status(struct vector *a, struct vector *b) {
+  printf("------------ Vector operations with a missing operand: statuses. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The product buffer holds a value no expected result holds; the checks
+  // below read the status only, so the buffer value does not matter.
+  double product = 99.0;
+  // Each missing-operand case below must return the error value, 1.
+  int dot_status = vector_dot_product(NULL, b, &product);
+  int check_status = unit_test_check_int(dot_status, 1, "vector_dot_product(NULL, b, &product) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  dot_status = vector_dot_product(a, NULL, &product);
+  check_status = unit_test_check_int(dot_status, 1, "vector_dot_product(a, NULL, &product) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  dot_status = vector_dot_product(a, b, NULL);
+  check_status = unit_test_check_int(dot_status, 1, "vector_dot_product(a, b, NULL) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  int add_status = vector_add_dest(NULL, b, a);
+  check_status = unit_test_check_int(add_status, 1, "vector_add_dest(NULL, b, a) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  add_status = vector_add_dest(a, NULL, a);
+  check_status = unit_test_check_int(add_status, 1, "vector_add_dest(a, NULL, a) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  add_status = vector_add_dest(a, b, NULL);
+  check_status = unit_test_check_int(add_status, 1, "vector_add_dest(a, b, NULL) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  int sub_status = vector_sub_dest(NULL, b, a);
+  check_status = unit_test_check_int(sub_status, 1, "vector_sub_dest(NULL, b, a) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  sub_status = vector_sub_dest(a, NULL, a);
+  check_status = unit_test_check_int(sub_status, 1, "vector_sub_dest(a, NULL, a) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  int scale_status = vector_scalar_mul_dest(4.5, NULL, a);
+  check_status = unit_test_check_int(scale_status, 1, "vector_scalar_mul_dest(4.5, NULL, a) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  scale_status = vector_scalar_mul_dest(4.5, a, NULL);
+  check_status = unit_test_check_int(scale_status, 1, "vector_scalar_mul_dest(4.5, a, NULL) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Run the vector operation sections on the two vectors and keep the exit
+ * status of every section.
+ *
+ * @param struct vector *a
+ *   The first vector of the operation sections.
+ * @param struct vector *b
+ *   The second vector of the operation sections.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_run_sections(struct vector *a, struct vector *b) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Run the operation sections.
+  int section_status = vector_tests_addition(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_subtraction(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_dot_product(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_scalar_multiplication(a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_concatenation(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_walk();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_hadamard_product(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_clone(a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_binary_operations_on_zero_vectors();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_scalar_operations_on_zero_vector();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_print_never_filled();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_dest_operations(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_fill_and_copy(a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_create_random();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_fill_random();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_missing_operand_results(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_missing_operand_status(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   // Return the exit status.
   return exit_status;
 }
@@ -584,41 +969,21 @@ int vector_tests(void) {
   int create_status = unit_test_check_not_null(a, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // Fill in the vectors.
-  vector_setl(a, 0, 4);
-  vector_setl(a, 1, 3);
+  vector_set(a, 0, 4);
+  vector_set(a, 1, 3);
   struct vector *b = vector_create(capacity);
   create_status = unit_test_check_not_null(b, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  vector_setl(b, 0, 1);
-  vector_setl(b, 1, 2);
+  vector_set(b, 0, 1);
+  vector_set(b, 1, 2);
   if (a == NULL || b == NULL) {
     // Every operation section needs both vectors; free what exists and fail.
     vector_destroy(a);
     vector_destroy(b);
     return EXIT_FAILURE;
   }
-  // Run the operation sections.
-  section_status = vector_tests_addition(a, b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_subtraction(a, b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_dot_product(a, b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_scalar_multiplication(a);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_concatenation(a, b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_walk();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_hadamard_product(a, b);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_clone(a);
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_binary_operations_unfilled_operands();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_scalar_operations_unfilled_source();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = vector_tests_create_random();
+  // Run the operation sections and keep the exit status of every check.
+  section_status = vector_tests_run_sections(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   // Clear the used memory.
   vector_destroy(a);
