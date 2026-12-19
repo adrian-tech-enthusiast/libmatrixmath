@@ -50,24 +50,6 @@ long double cube(long double x) {
 }
 
 /**
- * Keep the exit status of every check.
- *
- * @param int exit_status
- *   The exit status kept so far.
- * @param int check_status
- *   The status of the check or of the section that just ran.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-static int vector_tests_keep_status(int exit_status, int check_status) {
-  if (check_status == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return exit_status;
-}
-
-/**
  * Check the vector setters and getters: fill a vector and read the values back.
  *
  * The fill value at position i is normalize_minmaxl(i, 0, 20), which is
@@ -84,7 +66,7 @@ static int vector_tests_setters_and_getters(void) {
   int capacity = 20;
   struct vector *VectorObject = vector_create(capacity);
   int create_status = unit_test_check_not_null(VectorObject, "vector_create(20)");
-  exit_status = vector_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (VectorObject == NULL) {
     // Nothing to fill or to free.
     return EXIT_FAILURE;
@@ -104,9 +86,9 @@ static int vector_tests_setters_and_getters(void) {
   printf("The value at position 10 is: [%Lf]\n", *item_value);
   // Check the two read-back values against the fill formula.
   int item_status = unit_test_check_vector_item(VectorObject, 2, -0.8L, "VectorObject");
-  exit_status = vector_tests_keep_status(exit_status, item_status);
+  exit_status = unit_test_keep_status(exit_status, item_status);
   item_status = unit_test_check_vector_item(VectorObject, 10, 0.0L, "VectorObject");
-  exit_status = vector_tests_keep_status(exit_status, item_status);
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   vector_destroy(VectorObject);
   // Return the exit status.
@@ -131,7 +113,7 @@ static int vector_tests_addition(struct vector *a, struct vector *b) {
   // Add the two vectors.
   struct vector *result1 = vector_add(a, b);
   int result_status = unit_test_check_not_null(result1, "vector_add(a, b)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (result1 == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -144,7 +126,7 @@ static int vector_tests_addition(struct vector *a, struct vector *b) {
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(result1, i, expected_values[i], "vector_add(a, b)");
-    exit_status = vector_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   vector_destroy(result1);
@@ -170,7 +152,7 @@ static int vector_tests_subtraction(struct vector *a, struct vector *b) {
   // Subtract the two vectors.
   struct vector *result2 = vector_sub(a, b);
   int result_status = unit_test_check_not_null(result2, "vector_sub(a, b)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (result2 == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -183,7 +165,7 @@ static int vector_tests_subtraction(struct vector *a, struct vector *b) {
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(result2, i, expected_values[i], "vector_sub(a, b)");
-    exit_status = vector_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   vector_destroy(result2);
@@ -209,7 +191,7 @@ static int vector_tests_dot_product(struct vector *a, struct vector *b) {
   // Multiply the two vectors.
   long double *scalar_result = vector_dot_product(a, b);
   int result_status = unit_test_check_not_null(scalar_result, "vector_dot_product(a, b)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (scalar_result == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -220,7 +202,7 @@ static int vector_tests_dot_product(struct vector *a, struct vector *b) {
   // The dot product of a = [4, 3] and b = [1, 2] is 4 * 1 + 3 * 2 = 10.
   long double scalar_value = *scalar_result;
   int value_status = unit_test_check_long_double(scalar_value, 10.0L, "vector_dot_product(a, b)");
-  exit_status = vector_tests_keep_status(exit_status, value_status);
+  exit_status = unit_test_keep_status(exit_status, value_status);
   // Clear the used memory: the result is a malloc'ed value the test owns.
   free(scalar_result);
   // Return the exit status.
@@ -243,7 +225,7 @@ static int vector_tests_scalar_multiplication(struct vector *a) {
   // Multiply the vector by the scalar.
   struct vector *result3 = vector_scalar_mul(4.5, a);
   int result_status = unit_test_check_not_null(result3, "vector_scalar_mul(4.5, a)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (result3 == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -255,7 +237,7 @@ static int vector_tests_scalar_multiplication(struct vector *a) {
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(result3, i, expected_values[i], "vector_scalar_mul(4.5, a)");
-    exit_status = vector_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   vector_destroy(result3);
@@ -281,7 +263,7 @@ static int vector_tests_concatenation(struct vector *a, struct vector *b) {
   // Concatenate the two vectors.
   struct vector *result4 = vector_concatenate(a, b);
   int result_status = unit_test_check_not_null(result4, "vector_concatenate(a, b)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (result4 == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -294,7 +276,7 @@ static int vector_tests_concatenation(struct vector *a, struct vector *b) {
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(result4, i, expected_values[i], "vector_concatenate(a, b)");
-    exit_status = vector_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   vector_destroy(result4);
@@ -316,7 +298,7 @@ static int vector_tests_walk(void) {
   int capacity = 5;
   struct vector *result5 = vector_create(capacity);
   int result_status = unit_test_check_not_null(result5, "vector_create(5)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (result5 == NULL) {
     // Nothing to fill, to walk or to free.
     return EXIT_FAILURE;
@@ -328,14 +310,14 @@ static int vector_tests_walk(void) {
   // Walk the vector with the cube callback.
   int walk_status = vector_walk(result5, &cube);
   int walk_check = unit_test_check_int(walk_status, 1, "vector_walk(result5, &cube) return value");
-  exit_status = vector_tests_keep_status(exit_status, walk_check);
+  exit_status = unit_test_keep_status(exit_status, walk_check);
   vector_println(result5);
   // The cube of [1, 2, 3, 4, 5] is [1, 8, 27, 64, 125].
   long double expected_values[] = {1.0L, 8.0L, 27.0L, 64.0L, 125.0L};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(result5, i, expected_values[i], "vector_walk(result5, &cube)");
-    exit_status = vector_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   vector_destroy(result5);
@@ -363,7 +345,7 @@ static int vector_tests_hadamard_product(struct vector *a, struct vector *b) {
   // Multiply the two vectors item by item.
   struct vector *result6 = vector_hadamard_product(a, b);
   int result_status = unit_test_check_not_null(result6, "vector_hadamard_product(a, b)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (result6 == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -374,7 +356,7 @@ static int vector_tests_hadamard_product(struct vector *a, struct vector *b) {
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(result6, i, expected_values[i], "vector_hadamard_product(a, b)");
-    exit_status = vector_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   vector_destroy(result6);
@@ -399,7 +381,7 @@ static int vector_tests_clone(struct vector *a) {
   // Clone the vector.
   struct vector *result7 = vector_clone(a);
   int result_status = unit_test_check_not_null(result7, "vector_clone(a)");
-  exit_status = vector_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (result7 == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -410,7 +392,7 @@ static int vector_tests_clone(struct vector *a) {
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(result7, i, expected_values[i], "vector_clone(a)");
-    exit_status = vector_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   vector_destroy(result7);
@@ -435,13 +417,13 @@ static int vector_tests_create_random(void) {
   // Create the three random vectors.
   struct vector *vector_p = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX);
   int create_status = unit_test_check_not_null(vector_p, "vector_create_random(5, 0.1, 1.0)");
-  exit_status = vector_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *vector_q = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX);
   create_status = unit_test_check_not_null(vector_q, "vector_create_random(5, 0.1, 1.0)");
-  exit_status = vector_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *vector_r = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX);
   create_status = unit_test_check_not_null(vector_r, "vector_create_random(5, 0.1, 1.0)");
-  exit_status = vector_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_p == NULL || vector_q == NULL || vector_r == NULL) {
     // Free the vectors that exist and stop.
     vector_destroy(vector_p);
@@ -458,7 +440,7 @@ static int vector_tests_create_random(void) {
     struct vector *random_vector = random_vectors[n];
     for (int i = 0; i < capacity; i++) {
       int item_status = unit_test_check_vector_item_in_range(random_vector, i, RANDOM_MIN, RANDOM_MAX, "vector_create_random(5, 0.1, 1.0)");
-      exit_status = vector_tests_keep_status(exit_status, item_status);
+      exit_status = unit_test_keep_status(exit_status, item_status);
     }
   }
   // Clear the used memory.
@@ -480,18 +462,18 @@ int vector_tests() {
   int exit_status = EXIT_SUCCESS;
   // Run the setters and getters section.
   int section_status = vector_tests_setters_and_getters();
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   // Create the two vectors the operation sections use: a = [4, 3] and b = [1, 2].
   int capacity = 2;
   struct vector *a = vector_create(capacity);
   int create_status = unit_test_check_not_null(a, "vector_create(2)");
-  exit_status = vector_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   // Fill in the vectors.
   vector_setl(a, 0, 4);
   vector_setl(a, 1, 3);
   struct vector *b = vector_create(capacity);
   create_status = unit_test_check_not_null(b, "vector_create(2)");
-  exit_status = vector_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   vector_setl(b, 0, 1);
   vector_setl(b, 1, 2);
   if (a == NULL || b == NULL) {
@@ -502,23 +484,23 @@ int vector_tests() {
   }
   // Run the operation sections.
   section_status = vector_tests_addition(a, b);
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_subtraction(a, b);
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_dot_product(a, b);
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_scalar_multiplication(a);
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_concatenation(a, b);
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_walk();
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_hadamard_product(a, b);
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_clone(a);
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_create_random();
-  exit_status = vector_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   // Clear the used memory.
   vector_destroy(a);
   vector_destroy(b);

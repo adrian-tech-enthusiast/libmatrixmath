@@ -11,6 +11,16 @@
 /**
  * {@inheritdoc}
  */
+int unit_test_keep_status(int exit_status, int check_status) {
+  if (check_status == EXIT_FAILURE) {
+    return EXIT_FAILURE;
+  }
+  return exit_status;
+}
+
+/**
+ * {@inheritdoc}
+ */
 int unit_test_check_not_null(const void *result, const char *result_name) {
   if (result == NULL) {
     printf("[Failed] %s failed: expected a pointer, got NULL.\n", result_name);

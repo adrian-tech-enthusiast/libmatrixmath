@@ -4,6 +4,19 @@
 #include "../include/matrixmath.h"
 
 /**
+ * Keep the exit status of every check.
+ *
+ * @param int exit_status
+ *   The exit status kept so far.
+ * @param int check_status
+ *   The status of the check or of the section that just ran.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+int unit_test_keep_status(int exit_status, int check_status);
+
+/**
  * Check that a result pointer is not NULL and report the check.
  *
  * @param const void *result

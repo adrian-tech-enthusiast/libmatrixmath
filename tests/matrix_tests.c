@@ -12,24 +12,6 @@
 #define RANDOM_MAX 1.0L
 
 /**
- * Keep the exit status of every check.
- *
- * @param int exit_status
- *   The exit status kept so far.
- * @param int check_status
- *   The status of the check or of the section that just ran.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-static int matrix_tests_keep_status(int exit_status, int check_status) {
-  if (check_status == EXIT_FAILURE) {
-    return EXIT_FAILURE;
-  }
-  return exit_status;
-}
-
-/**
  * Say whether any of the nested-operations objects is missing.
  *
  * @param struct vector *vector_a
@@ -125,9 +107,9 @@ static int matrix_tests_nested_check(struct matrix *matrix_i, struct matrix *mat
   long double expected_sums[] = {-5.0L, 177.0L, 136.0L};
   for (int j = 0; j < 3; j++) {
     int product_status_item = unit_test_check_matrix_item(matrix_l, j, 0, expected_products[j], "matrix_mul(matrix_i, matrix_j)");
-    exit_status = matrix_tests_keep_status(exit_status, product_status_item);
+    exit_status = unit_test_keep_status(exit_status, product_status_item);
     int sum_status_item = unit_test_check_matrix_item(matrix_m, j, 0, expected_sums[j], "matrix_add(matrix_l, matrix_k)");
-    exit_status = matrix_tests_keep_status(exit_status, sum_status_item);
+    exit_status = unit_test_keep_status(exit_status, sum_status_item);
   }
   // Return the exit status.
   return exit_status;
@@ -161,14 +143,14 @@ static int matrix_tests_setters_and_getters(struct matrix *matrix_a, struct matr
     for (int k = 0; k < 3; k++) {
       long double expected_value = array_a[(j * 3) + k];
       int item_status = unit_test_check_matrix_item(matrix_a, j, k, expected_value, "matrix_from_array(array_a, 3, 3)");
-      exit_status = matrix_tests_keep_status(exit_status, item_status);
+      exit_status = unit_test_keep_status(exit_status, item_status);
     }
   }
   for (int j = 0; j < 3; j++) {
     for (int k = 0; k < 3; k++) {
       long double expected_value = array_b[(j * 3) + k];
       int item_status = unit_test_check_matrix_item(matrix_b, j, k, expected_value, "matrix_from_array(array_b, 3, 3)");
-      exit_status = matrix_tests_keep_status(exit_status, item_status);
+      exit_status = unit_test_keep_status(exit_status, item_status);
     }
   }
   // Return the exit status.
@@ -191,7 +173,7 @@ static int matrix_tests_scalar_multiplication(struct matrix *matrix_a) {
   // Scale the matrix in place; the function returns 0 when it succeeded.
   int scale_status = matrix_scalar_mul_dest(4.5, matrix_a, matrix_a);
   int status_check = unit_test_check_int(scale_status, 0, "matrix_scalar_mul_dest(4.5, matrix_a, matrix_a) return value");
-  exit_status = matrix_tests_keep_status(exit_status, status_check);
+  exit_status = unit_test_keep_status(exit_status, status_check);
   matrix_print(matrix_a);
   // matrix_a scaled by 4.5: each item of the source array times 4.5, e.g.
   // 4.5 * 1 = 4.5, 4.5 * 7 = 31.5 and 4.5 * 11 = 49.5.
@@ -201,7 +183,7 @@ static int matrix_tests_scalar_multiplication(struct matrix *matrix_a) {
     int row = i / 3;
     int column = i % 3;
     int item_status = unit_test_check_matrix_item(matrix_a, row, column, expected_values[i], "matrix_scalar_mul_dest(4.5, matrix_a, matrix_a)");
-    exit_status = matrix_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Return the exit status.
   return exit_status;
@@ -227,7 +209,7 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
   // Test Matrix addition.
   struct matrix *matrix_c = matrix_add(matrix_a, matrix_b);
   int result_status = unit_test_check_not_null(matrix_c, "matrix_add(matrix_a, matrix_b)");
-  exit_status = matrix_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (matrix_c == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -241,14 +223,14 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
       long double *value_b = matrix_getl(matrix_b, j, k);
       long double expected_sum = *value_a + *value_b;
       int item_status = unit_test_check_matrix_item(matrix_c, j, k, expected_sum, "matrix_add(matrix_a, matrix_b)");
-      exit_status = matrix_tests_keep_status(exit_status, item_status);
+      exit_status = unit_test_keep_status(exit_status, item_status);
     }
   }
   printf("------------ Matrix subtraction. ------------\n");
   // Test Matrix subtraction.
   struct matrix *matrix_d = matrix_sub(matrix_c, matrix_b);
   result_status = unit_test_check_not_null(matrix_d, "matrix_sub(matrix_c, matrix_b)");
-  exit_status = matrix_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (matrix_d == NULL) {
     // Free the sum and stop.
     matrix_destroy(matrix_c);
@@ -262,7 +244,7 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
       long double *value_b = matrix_getl(matrix_b, j, k);
       long double expected_difference = *value_c - *value_b;
       int item_status = unit_test_check_matrix_item(matrix_d, j, k, expected_difference, "matrix_sub(matrix_c, matrix_b)");
-      exit_status = matrix_tests_keep_status(exit_status, item_status);
+      exit_status = unit_test_keep_status(exit_status, item_status);
     }
   }
   // Clear the used memory.
@@ -291,10 +273,10 @@ static int matrix_tests_multiplication(void) {
       {2, 2, 2}};
   struct matrix *matrix_e = matrix_from_array(&array_e[0][0], 2, 2);
   int create_status = unit_test_check_not_null(matrix_e, "matrix_from_array(array_e, 2, 2)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   struct matrix *matrix_f = matrix_from_array(&array_f[0][0], 2, 3);
   create_status = unit_test_check_not_null(matrix_f, "matrix_from_array(array_f, 2, 3)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_e == NULL || matrix_f == NULL) {
     // Free the matrices that exist and stop.
     matrix_destroy(matrix_e);
@@ -305,7 +287,7 @@ static int matrix_tests_multiplication(void) {
   matrix_print(matrix_f);
   struct matrix *matrix_g = matrix_mul(matrix_e, matrix_f);
   create_status = unit_test_check_not_null(matrix_g, "matrix_mul(matrix_e, matrix_f)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_g == NULL) {
     // Free the operands and stop.
     matrix_destroy(matrix_e);
@@ -321,7 +303,7 @@ static int matrix_tests_multiplication(void) {
     int row = i / 3;
     int column = i % 3;
     int item_status = unit_test_check_matrix_item(matrix_g, row, column, expected_values[i], "matrix_mul(matrix_e, matrix_f)");
-    exit_status = matrix_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   matrix_destroy(matrix_e);
@@ -350,7 +332,7 @@ static int matrix_tests_square_multiplication(struct matrix *matrix_a, struct ma
   matrix_print(matrix_b);
   struct matrix *matrix_h = matrix_mul(matrix_a, matrix_b);
   int result_status = unit_test_check_not_null(matrix_h, "matrix_mul(matrix_a, matrix_b)");
-  exit_status = matrix_tests_keep_status(exit_status, result_status);
+  exit_status = unit_test_keep_status(exit_status, result_status);
   if (matrix_h == NULL) {
     // Nothing to print or to free.
     return EXIT_FAILURE;
@@ -365,7 +347,7 @@ static int matrix_tests_square_multiplication(struct matrix *matrix_a, struct ma
     int row = i / 3;
     int column = i % 3;
     int item_status = unit_test_check_matrix_item(matrix_h, row, column, expected_values[i], "matrix_mul(matrix_a, matrix_b)");
-    exit_status = matrix_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   matrix_destroy(matrix_h);
@@ -390,14 +372,14 @@ static int matrix_tests_matrix_by_vector(void) {
       {3, 3, 3, 3, 3, 3}};
   struct matrix *matrix_n = matrix_from_array(&array_n[0][0], 3, 6);
   int create_status = unit_test_check_not_null(matrix_n, "matrix_from_array(array_n, 3, 6)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_n == NULL) {
     // Nothing to create or to free.
     return exit_status;
   }
   struct vector *vector_n = vector_create(6);
   create_status = unit_test_check_not_null(vector_n, "vector_create(6)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_n == NULL) {
     // Free the matrix and stop.
     matrix_destroy(matrix_n);
@@ -410,7 +392,7 @@ static int matrix_tests_matrix_by_vector(void) {
   vector_println(vector_n);
   struct vector *vector_o = matrix_mul_vector(matrix_n, vector_n);
   create_status = unit_test_check_not_null(vector_o, "matrix_mul_vector(matrix_n, vector_n)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_o == NULL) {
     // Free the operands and stop.
     matrix_destroy(matrix_n);
@@ -424,7 +406,7 @@ static int matrix_tests_matrix_by_vector(void) {
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
   for (int i = 0; i < expected_count; i++) {
     int item_status = unit_test_check_vector_item(vector_o, i, expected_values[i], "matrix_mul_vector(matrix_n, vector_n)");
-    exit_status = matrix_tests_keep_status(exit_status, item_status);
+    exit_status = unit_test_keep_status(exit_status, item_status);
   }
   // Clear the used memory.
   matrix_destroy(matrix_n);
@@ -454,7 +436,7 @@ static int matrix_tests_nested_operations(void) {
   // Test Matix and Vector Nested Operations.
   vector_a = vector_create(6);
   int create_status = unit_test_check_not_null(vector_a, "vector_create(6)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   matrix_tests_nested_fill(vector_a);
   long double array_i[3][6] = {
       {0, 0, 0, 0, 0, -1},
@@ -473,11 +455,11 @@ static int matrix_tests_nested_operations(void) {
   }
   matrix_l = matrix_mul(matrix_i, matrix_j);
   int product_status = unit_test_check_not_null(matrix_l, "matrix_mul(matrix_i, matrix_j)");
-  exit_status = matrix_tests_keep_status(exit_status, product_status);
+  exit_status = unit_test_keep_status(exit_status, product_status);
   if (matrix_l != NULL) {
     matrix_m = matrix_add(matrix_l, matrix_k);
     int sum_status = unit_test_check_not_null(matrix_m, "matrix_add(matrix_l, matrix_k)");
-    exit_status = matrix_tests_keep_status(exit_status, sum_status);
+    exit_status = unit_test_keep_status(exit_status, sum_status);
   }
   if (matrix_l == NULL || matrix_m == NULL) {
     // Free the objects that exist and stop.
@@ -486,7 +468,7 @@ static int matrix_tests_nested_operations(void) {
   }
   // Check the results against the known answers.
   int check_status = matrix_tests_nested_check(matrix_i, matrix_j, matrix_k, matrix_l, matrix_m);
-  exit_status = matrix_tests_keep_status(exit_status, check_status);
+  exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_tests_nested_destroy(vector_a, matrix_i, matrix_j, matrix_k, matrix_l, matrix_m);
   // Return the exit status.
@@ -512,13 +494,13 @@ static int matrix_tests_create_random(void) {
   // Create the three random matrices.
   struct matrix *matrix_p = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX);
   int create_status = unit_test_check_not_null(matrix_p, "matrix_create_random(3, 3, 0.1, 1.0)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   struct matrix *matrix_q = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX);
   create_status = unit_test_check_not_null(matrix_q, "matrix_create_random(3, 3, 0.1, 1.0)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   struct matrix *matrix_r = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX);
   create_status = unit_test_check_not_null(matrix_r, "matrix_create_random(3, 3, 0.1, 1.0)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_p == NULL || matrix_q == NULL || matrix_r == NULL) {
     // Free the matrices that exist and stop.
     matrix_destroy(matrix_p);
@@ -536,7 +518,7 @@ static int matrix_tests_create_random(void) {
     for (int j = 0; j < rows; j++) {
       for (int k = 0; k < columns; k++) {
         int item_status = unit_test_check_matrix_item_in_range(random_matrix, j, k, RANDOM_MIN, RANDOM_MAX, "matrix_create_random(3, 3, 0.1, 1.0)");
-        exit_status = matrix_tests_keep_status(exit_status, item_status);
+        exit_status = unit_test_keep_status(exit_status, item_status);
       }
     }
   }
@@ -567,7 +549,7 @@ int matrix_tests() {
       {9, 10, 11}};
   struct matrix *matrix_a = matrix_from_array(&array_a[0][0], rows, columns);
   int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 3, 3)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
 
   long double array_b[3][3] = {
       {12, 20, 3},
@@ -575,7 +557,7 @@ int matrix_tests() {
       {9, 5, 11}};
   struct matrix *matrix_b = matrix_from_array(&array_b[0][0], rows, columns);
   create_status = unit_test_check_not_null(matrix_b, "matrix_from_array(array_b, 3, 3)");
-  exit_status = matrix_tests_keep_status(exit_status, create_status);
+  exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_a == NULL || matrix_b == NULL) {
     // Every section needs both matrices; free what exists and fail.
     matrix_destroy(matrix_a);
@@ -585,21 +567,21 @@ int matrix_tests() {
 
   // Run the sections.
   int section_status = matrix_tests_setters_and_getters(matrix_a, matrix_b, &array_a[0][0], &array_b[0][0]);
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_scalar_multiplication(matrix_a);
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_addition_and_subtraction(matrix_a, matrix_b);
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_multiplication();
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_square_multiplication(matrix_a, matrix_b);
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_matrix_by_vector();
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_nested_operations();
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_create_random();
-  exit_status = matrix_tests_keep_status(exit_status, section_status);
+  exit_status = unit_test_keep_status(exit_status, section_status);
 
   // Clear the used memory.
   matrix_destroy(matrix_a);
