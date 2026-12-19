@@ -1,13 +1,13 @@
-## Lib Matrix Math: A high-performance C library for efficient Linear Algebra computations with essential functionality for matrix and vector operations.
+## Lib Matrix Math: A C library for Linear Algebra computations with essential functionality for matrix and vector operations.
 
 Welcome to the C Matrix Math Library, a robust C library tailored for linear algebra computations, offering essential functionality for matrix and vector operations. Whether you're a beginner or an experienced developer, this library provides a powerful toolkit to handle various mathematical tasks with ease.
 
-Equipped with optimized algorithms and a user-friendly API, it provides the foundation for efficient numerical computations in diverse fields such as scientific computing, machine learning, and computer graphics. Simplify complex mathematical tasks and accelerate your projects with this versatile and reliable tool.
+Equipped with a user-friendly API, it provides the foundation for numerical computations in diverse fields such as scientific computing, machine learning, and computer graphics. Simplify complex mathematical tasks with this versatile and reliable tool.
 
 ### Features
 
 - **Matrix Operations**: Perform common matrix operations such as addition, subtraction, multiplication, and transposition.
-- **Vector Operations**: Efficiently handle vector manipulations including dot product, cross product, and vector scaling.
+- **Vector Operations**: Handle vector manipulations including dot product, Hadamard product, and vector scaling.
 - **Documentation**: Comprehensive documentation and examples are provided to help you get started quickly and easily.
 - **Open Source**: The library is open source and actively maintained, allowing for community contributions and enhancements.
 
@@ -66,33 +66,44 @@ First, confirm the latest version available in their [releases page](https://git
 
 ### Example Usage
 
-Here's a basic example demonstrating how to use CMatrixMath to perform matrix multiplication:
+Here's a basic example demonstrating how to use the library to perform matrix multiplication:
 
 ```c
 #include <stdio.h>
-#include "matrixmath.h"
+#include <matrixmath.h>
 
-int main() {
-    // Define matrices A and B
-    double A_data[2][2] = {{1, 2}, {3, 4}};
-    double B_data[2][2] = {{5, 6}, {7, 8}};
-    Matrix A = create_matrix_from_array(2, 2, (double*)A_data);
-    Matrix B = create_matrix_from_array(2, 2, (double*)B_data);
+int main(void) {
+  // Define the values of the two matrices, one row after the other.
+  long double a_data[4] = {1, 2, 3, 4};
+  long double b_data[4] = {5, 6, 7, 8};
 
-    // Perform matrix multiplication: C = A * B
-    Matrix C = matrix_multiply(A, B);
+  // Create the matrices from the arrays of values.
+  struct matrix *matrix_a = matrix_from_array(a_data, 2, 2);
+  struct matrix *matrix_b = matrix_from_array(b_data, 2, 2);
 
-    // Print the result
-    printf("Result of A * B:\n");
-    print_matrix(C);
+  // Multiply the matrices: the result has the first matrix's rows and the second matrix's columns.
+  struct matrix *matrix_c = matrix_mul(matrix_a, matrix_b);
 
-    // Free allocated memory
-    free_matrix(A);
-    free_matrix(B);
-    free_matrix(C);
+  // Print the result.
+  printf("Result of A * B:\n");
+  matrix_print(matrix_c);
 
-    return 0;
+  // Free the three matrices.
+  matrix_destroy(matrix_a);
+  matrix_destroy(matrix_b);
+  matrix_destroy(matrix_c);
+  return 0;
 }
+```
+
+It prints the product of the two matrices:
+
+```text
+Result of A * B:
+[
+ [ 19.0000000000000  22.0000000000000 ]
+ [ 43.0000000000000  50.0000000000000 ]
+]
 ```
 
 ### Contributions
