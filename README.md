@@ -8,6 +8,7 @@ Equipped with a user-friendly API, it provides the foundation for numerical comp
 
 - **Matrix Operations**: Perform common matrix operations such as addition, subtraction, multiplication, and transposition.
 - **Vector Operations**: Handle vector manipulations including dot product, Hadamard product, and vector scaling.
+- **Cholesky factorization**: factor a symmetric positive-definite matrix and solve A x = b with the factor, into storage you pass.
 - **Random Values**: Fill a vector or matrix with values in [min, max) from your own generator, a `double (*uniform)(void *state)` with its state, so the library holds no global state and picks no algorithm.
 - **Documentation**: Comprehensive documentation and examples are provided to help you get started quickly and easily.
 - **Open Source**: The library is open source and actively maintained, allowing for community contributions and enhancements.
