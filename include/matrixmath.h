@@ -5,17 +5,21 @@
  * The data struct definition for an individual vector object.
  *
  * Definition: A vector is a list of numbers.
+ *
+ * The values live in one contiguous block of doubles, so reading and writing an
+ * item is a direct array access and the block is allocated once per vector.
  */
 struct vector {
 
   /**
-   * Pointer to the vectors items in the chain.
+   * Pointer to the contiguous block of values.
    *
-   * Allow you to walk array/object chains.
+   * One block of capacity doubles in row-major order; vector_create zeroes it,
+   * so a vector that was never filled reads as zeros.
    *
-   * @var void **items.
+   * @var double *items.
    */
-  void **items;
+  double *items;
 
   /**
    * The maximum amount elements that the vector instance can contain.
@@ -27,6 +31,8 @@ struct vector {
 
 /**
  * Create a new vector object instance.
+ *
+ * The values block is allocated and zeroed, so the new vector reads as zeros.
  *
  * @param const int capacity
  *   The max size of the vector.
@@ -52,28 +58,36 @@ struct vector *vector_create_zeros(const int capacity);
  *
  * @param const int capacity
  *   The max size of the vector.
- * @param long double default_value
+ * @param double default_value
  *   The value to initialize each element with.
  *
  * @return struct vector*
  *   The pointer to the value-filled vector instance, otherwise NULL.
  */
-struct vector *vector_create_with_value(const int capacity, long double default_value);
+struct vector *vector_create_with_value(const int capacity, double default_value);
 
 /**
- * Create a new vector object instance with random values between a specified range.
+ * Create a new vector object instance filled with random values in a range.
+ *
+ * The values come from the caller's generator, which returns a value in [0, 1)
+ * and keeps its state in the caller's state; the library scales each value into
+ * [min, max). The library holds no global state and picks no algorithm.
  *
  * @param const int capacity
  *   The maximum size of the vector.
- * @param const long double min
+ * @param const double min
  *   The minimum value for random initialization.
- * @param const long double max
+ * @param const double max
  *   The maximum value for random initialization.
+ * @param double (*uniform)(void *state)
+ *   The caller's generator, returning a value in [0, 1).
+ * @param void *state
+ *   The caller's state for the generator.
  *
  * @return struct vector*
  *   The pointer to the vector instance, otherwise NULL.
  */
-struct vector *vector_create_random(const int capacity, const long double min, const long double max);
+struct vector *vector_create_random(const int capacity, const double min, const double max, double (*uniform)(void *state), void *state);
 
 /**
  * Creates multiple vectors.
@@ -108,32 +122,34 @@ void vector_destroy(struct vector *object);
 void vector_destroy_multiple(struct vector **items, int size);
 
 /**
- * Sets the long double value at the specified index in the given vector.
+ * Sets the double value at the specified index in the given vector.
  *
  * @param struct vector* object
  *   The vector object.
  * @param int index
  *   The position to store the given value.
- * @param long double value
+ * @param double value
  *   The value to store.
  *
- * @return long double*
- *   The pointer to the long double value stored at the given position; otherwise NULL.
+ * @return double*
+ *   The pointer to the double value stored at the given position, a pointer
+ *   into the vector's storage; otherwise NULL when the index is out of range.
  */
-long double *vector_setl(struct vector *object, int index, long double value);
+double *vector_set(struct vector *object, int index, double value);
 
 /**
- * Gets the long double value stored at the given index in the given vector.
+ * Gets the double value stored at the given index in the given vector.
  *
  * @param struct vector* object
  *   The vector object.
  * @param int index
  *   The position to read the value from.
  *
- * @return long double*
- *   The pointer to the long double value stored at the given position; otherwise NULL.
+ * @return double*
+ *   The pointer to the double value stored at the given position, a pointer
+ *   into the vector's storage; otherwise NULL when the index is out of range.
  */
-long double *vector_getl(struct vector *object, int index);
+double *vector_get(struct vector *object, int index);
 
 /**
  * Concatenate two given vectors.
@@ -167,35 +183,49 @@ struct vector *vector_clone(struct vector *a);
  *
  * @param struct vector *a
  *   The vector to run through the callback function.
- * @param long double (*callback)(long double)
+ * @param double (*callback)(double)
  *   A callable to run for each element in each array.
  *
  * @return int
- *   Returns 1 if the walk operation succeeded, otherwise 0.
+ *   Returns 0 if the walk operation succeeded, otherwise 1.
  */
-int vector_walk(struct vector *a, long double (*callback)(long double));
+int vector_walk(struct vector *a, double (*callback)(double));
 
 /**
  * Set the given value in all elements of the given vector.
  *
  * @param struct vector* object
  *   The vector object.
- * @param const long double value
+ * @param const double value
  *   The value to set in the vector.
+ *
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1.
  */
-void vector_fill(struct vector *object, const long double value);
+int vector_fill(struct vector *object, const double value);
 
 /**
  * Fill the given vector with random values between a specified range.
  *
+ * The values come from the caller's generator, which returns a value in [0, 1)
+ * and keeps its state in the caller's state; the library scales each value into
+ * [min, max).
+ *
  * @param struct vector *object
  *   The vector object to fill.
- * @param const long double min
+ * @param const double min
  *   The minimum random value.
- * @param const long double max
+ * @param const double max
  *   The maximum random value.
+ * @param double (*uniform)(void *state)
+ *   The caller's generator, returning a value in [0, 1).
+ * @param void *state
+ *   The caller's state for the generator.
+ *
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1.
  */
-void vector_fill_random(struct vector *object, const long double min, const long double max);
+int vector_fill_random(struct vector *object, const double min, const double max, double (*uniform)(void *state), void *state);
 
 /**
  * Copies the contents of one vector to another.
@@ -275,15 +305,19 @@ int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest);
 /**
  * Vector multiplication: dot product.
  *
+ * The product is written into the double the caller provides.
+ *
  * @param struct vector* a
  *   The first vector object to be multiplied.
  * @param struct vector* b
  *   The second vector object to be multiplied.
+ * @param double *result
+ *   The storage the caller provides for the product.
  *
- * @return long double*
- *   The pointer to the long double value from the product of two vectors; otherwise NULL.
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1.
  */
-long double *vector_dot_product(struct vector *a, struct vector *b);
+int vector_dot_product(struct vector *a, struct vector *b, double *result);
 
 /**
  * Vector Hadamard product (also known as the element-wise product or entrywise product).
@@ -305,7 +339,7 @@ struct vector *vector_hadamard_product(struct vector *a, struct vector *b);
 /**
  * Vector multiplication by a scalar.
  *
- * @param long double scalar
+ * @param double scalar
  *   The scalar to be multiplied.
  * @param struct vector* a
  *   The second vector object to be multiplied.
@@ -313,12 +347,12 @@ struct vector *vector_hadamard_product(struct vector *a, struct vector *b);
  * @return struct vector*
  *   The new vector instance with the multiplication; otherwise NULL.
  */
-struct vector *vector_scalar_mul(long double scalar, struct vector *a);
+struct vector *vector_scalar_mul(double scalar, struct vector *a);
 
 /**
  * Vector multiplication by a scalar with destination.
  *
- * @param long double scalar
+ * @param double scalar
  *   The scalar to be multiplied.
  * @param struct vector* a
  *   The second vector object to be multiplied.
@@ -328,20 +362,20 @@ struct vector *vector_scalar_mul(long double scalar, struct vector *a);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int vector_scalar_mul_dest(long double scalar, struct vector *a, struct vector *dest);
+int vector_scalar_mul_dest(double scalar, struct vector *a, struct vector *dest);
 
 /**
  * Vector subtraction by a scalar.
  *
- * @param long double scalar
+ * @param double scalar
  *   The scalar to be subtracted.
  * @param struct vector* a
- *   The second vector object to be subtracted.
+ *   The first vector object to be subtracted.
  *
  * @return struct vector*
  *   The new vector instance with the subtraction; otherwise NULL.
  */
-struct vector *vector_scalar_sub(long double scalar, struct vector *a);
+struct vector *vector_scalar_sub(double scalar, struct vector *a);
 
 #endif
 
@@ -375,20 +409,22 @@ void vector_println(struct vector *object);
  * Definition: A matrix, like a vector, is also a collection of numbers.
  * The difference is that a matrix is a table of numbers rather than a list.
  * This struct uses row-major order for organizing and accessing elements in the matrix.
+ *
+ * The values live in one contiguous block of doubles holding the rows one after
+ * the other, so reading and writing an item is a direct array access and the
+ * block is allocated once per matrix.
  */
 struct matrix {
 
   /**
-   * Pointer to the row vectors in the chain.
+   * Pointer to the contiguous block of values.
    *
-   * Allow you to walk array/object chains. this pointer points to an
-   * array of row vectors, where each row vector contains the elements
-   * of the matrix in row-major order. The type of the elements is
-   * determined by the context in which this struct is used.
+   * One block of rows * columns doubles in row-major order; matrix_create
+   * zeroes it, so a matrix that was never filled reads as zeros.
    *
-   * @var void **items.
+   * @var double *items.
    */
-  void **items;
+  double *items;
 
   /**
    * The number of rows in the matrix.
@@ -408,6 +444,8 @@ struct matrix {
 /**
  * Create a new matrix object instance.
  *
+ * The values block is allocated and zeroed, so the new matrix reads as zeros.
+ *
  * @param const int rows
  *   The number of rows in the matrix.
  * @param const int columns
@@ -419,21 +457,29 @@ struct matrix {
 struct matrix *matrix_create(const int rows, const int columns);
 
 /**
- * Create a new matrix object instance with random values between a given range.
+ * Create a new matrix object instance filled with random values in a range.
+ *
+ * The values come from the caller's generator, which returns a value in [0, 1)
+ * and keeps its state in the caller's state; the library scales each value into
+ * [min, max). The library holds no global state and picks no algorithm.
  *
  * @param const int rows
  *   The number of rows in the matrix.
  * @param const int columns
  *   The number of columns in the matrix.
- * @param const long double min
+ * @param const double min
  *   The minimum value for random initialization.
- * @param const long double max
+ * @param const double max
  *   The maximum value for random initialization.
+ * @param double (*uniform)(void *state)
+ *   The caller's generator, returning a value in [0, 1).
+ * @param void *state
+ *   The caller's state for the generator.
  *
  * @return struct matrix*
  *   The pointer to the matrix instance, otherwise NULL.
  */
-struct matrix *matrix_create_random(const int rows, const int columns, const long double min, const long double max);
+struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, double (*uniform)(void *state), void *state);
 
 /**
  * Free the memory associated to a matrix object.
@@ -459,7 +505,7 @@ void matrix_destroy(struct matrix *object);
 int matrix_check_boundaries(struct matrix *object, int j, int k);
 
 /**
- * Sets the long double value at the specified index in the given matrix.
+ * Sets the double value at the specified index in the given matrix.
  *
  * @param struct matrix* object
  *   The matrix object.
@@ -467,16 +513,17 @@ int matrix_check_boundaries(struct matrix *object, int j, int k);
  *   The j position to store the given value.
  * @param int k
  *   The k position to store the given value.
- * @param long double value
+ * @param double value
  *   The value to store.
  *
- * @return long double*
- *   The pointer to the long double value stored at the given position; otherwise NULL.
+ * @return double*
+ *   The pointer to the double value stored at the given position, a pointer
+ *   into the matrix's storage; otherwise NULL when a position is out of range.
  */
-long double *matrix_setl(struct matrix *object, int j, int k, long double value);
+double *matrix_set(struct matrix *object, int j, int k, double value);
 
 /**
- * Gets the long double value stored at the given index in the given matrix.
+ * Gets the double value stored at the given index in the given matrix.
  *
  * @param struct matrix* object
  *   The matrix object.
@@ -485,16 +532,17 @@ long double *matrix_setl(struct matrix *object, int j, int k, long double value)
  * @param int k
  *   The column position to read the value from.
  *
- * @return long double*
- *   The pointer to the long double value stored at the given position; otherwise NULL.
+ * @return double*
+ *   The pointer to the double value stored at the given position, a pointer
+ *   into the matrix's storage; otherwise NULL when a position is out of range.
  */
-long double *matrix_getl(struct matrix *object, int j, int k);
+double *matrix_get(struct matrix *object, int j, int k);
 
 /**
  * Create a new matrix object instance from the given array values.
  *
- * @param long double *array
- *   The pointer to the tip(first) value on the array.
+ * @param double *array
+ *   The pointer to the tip(first) value on the array, row after row.
  * @param const int rows
  *   The number of rows in the matrix.
  * @param const int columns
@@ -503,43 +551,60 @@ long double *matrix_getl(struct matrix *object, int j, int k);
  * @return struct matrix*
  *   The pointer to the matrix instance, otherwise NULL.
  */
-struct matrix *matrix_from_array(long double *array, const int rows, const int columns);
+struct matrix *matrix_from_array(double *array, const int rows, const int columns);
 
 /**
  * Set the given value in all elements of the given matrix.
  *
  * @param struct matrix* object
  *   The matrix object.
- * @param const long double value
+ * @param const double value
  *   The value to set in the matrix.
+ *
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1.
  */
-void matrix_fill(struct matrix *object, const long double value);
+int matrix_fill(struct matrix *object, const double value);
 
 /**
  * Fill the given matrix with random values between a specified range.
  *
+ * The values come from the caller's generator, which returns a value in [0, 1)
+ * and keeps its state in the caller's state; the library scales each value into
+ * [min, max).
+ *
  * @param struct matrix *object
  *   The matrix object to fill.
- * @param const long double min
+ * @param const double min
  *   The minimum random value.
- * @param const long double max
+ * @param const double max
  *   The maximum random value.
+ * @param double (*uniform)(void *state)
+ *   The caller's generator, returning a value in [0, 1).
+ * @param void *state
+ *   The caller's state for the generator.
+ *
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1.
  */
-void matrix_fill_random(struct matrix *object, const long double min, const long double max);
+int matrix_fill_random(struct matrix *object, const double min, const double max, double (*uniform)(void *state), void *state);
 
 /**
  * Set the values of the matrix from the given array.
  *
- * @param long double *array
- *   The pointer to the tip(first) value on the array.
+ * @param double *array
+ *   The pointer to the tip(first) value on the array, row after row.
  * @param struct matrix* object
  *   The matrix object.
  * @param const int rows
  *   The number of rows in the matrix.
  * @param const int columns
  *   The number of columns in the matrix.
+ *
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1.
  */
-void matrix_fill_from_array(long double *array, struct matrix *object, const int rows, const int columns);
+int matrix_fill_from_array(double *array, struct matrix *object, const int rows, const int columns);
 
 /**
  * Copies the contents of one matrix to another.
@@ -633,7 +698,7 @@ struct matrix *matrix_mul(struct matrix *a, struct matrix *b);
 /**
  * Matrix multiplication by a scalar.
  *
- * @param long double scalar
+ * @param double scalar
  *   The scalar to be multiplied.
  * @param struct matrix* a
  *   The second matrix object to be multiplied.
@@ -641,12 +706,12 @@ struct matrix *matrix_mul(struct matrix *a, struct matrix *b);
  * @return struct matrix*
  *   The new matrix instance with the result of the multiplication; otherwise NULL.
  */
-struct matrix *matrix_scalar_mul(long double scalar, struct matrix *a);
+struct matrix *matrix_scalar_mul(double scalar, struct matrix *a);
 
 /**
  * Matrix multiplication by a scalar with destination.
  *
- * @param long double scalar
+ * @param double scalar
  *   The scalar to be multiplied.
  * @param struct matrix* a
  *   The second matrix object to be multiplied.
@@ -656,7 +721,7 @@ struct matrix *matrix_scalar_mul(long double scalar, struct matrix *a);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int matrix_scalar_mul_dest(long double scalar, struct matrix *a, struct matrix *dest);
+int matrix_scalar_mul_dest(double scalar, struct matrix *a, struct matrix *dest);
 
 /**
  * Matrix by vector multiplication.
@@ -703,11 +768,15 @@ void matrix_print(struct matrix *object);
 /**
  * Convert the given matrix into a vector.
  *
+ * A one-row or one-column matrix gives its values; any other shape has no
+ * single vector that holds it.
+ *
  * @param struct matrix* m
  *   The matrix object to be type casted.
  *
  * @return struct vector*
- *   The pointer to the new vector instance, otherwise NULL.
+ *   The pointer to the new vector instance holding the matrix values; otherwise
+ *   NULL when the matrix is NULL or has more than one row and more than one column.
  */
 struct vector *matrix_to_vector(struct matrix *m);
 

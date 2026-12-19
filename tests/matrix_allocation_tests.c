@@ -15,8 +15,8 @@
  * allocations fails in turn.
  *
  * The check counts the allocations of one successful matrix_create(3, 3) with
- * the wrapper's call count: the matrix structure, its items array, and two
- * allocations per row vector, eight in all. It then fails each of those calls
+ * the wrapper's call count: the matrix structure and its one contiguous values
+ * block, two in all. It then fails each of those calls
  * in turn and requires NULL back, so every allocation failure path of the
  * create runs (#11). The wrapper is disarmed before reporting, so nothing
  * else runs failed.

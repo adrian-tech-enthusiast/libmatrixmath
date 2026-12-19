@@ -74,8 +74,8 @@ Here's a basic example demonstrating how to use the library to perform matrix mu
 
 int main(void) {
   // Define the values of the two matrices, one row after the other.
-  long double a_data[4] = {1, 2, 3, 4};
-  long double b_data[4] = {5, 6, 7, 8};
+  double a_data[4] = {1, 2, 3, 4};
+  double b_data[4] = {5, 6, 7, 8};
 
   // Create the matrices from the arrays of values.
   struct matrix *matrix_a = matrix_from_array(a_data, 2, 2);

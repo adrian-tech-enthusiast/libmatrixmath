@@ -1,6 +1,6 @@
 #include <stdlib.h>
+#include <stdint.h>
 #include "../../include/matrixmath.h"
-#include "vector_item.h"
 
 /**
  * {@inheritdoc}
@@ -16,18 +16,25 @@ struct vector *vector_create(const int capacity) {
   if (object == NULL) {
     return NULL;
   }
-  // Init vector object properties.
+  // Init vector object properties; the values block starts missing.
   object->capacity = capacity;
-  // Try to set the requested vector capacity.
-  size_t items_size = sizeof(struct _vector_item *) * (size_t)object->capacity;
+  object->items = NULL;
+  // Check the values block size against overflow before the multiplication.
+  size_t items_count = (size_t)capacity;
+  if (items_count > SIZE_MAX / sizeof(double)) {
+    vector_destroy(object);
+    return NULL;
+  }
+  // Try to set the requested vector capacity: one contiguous block of doubles.
+  size_t items_size = items_count * sizeof(double);
   object->items = malloc(items_size);
   if (object->items == NULL) {
     vector_destroy(object);
     return NULL;
   }
-  // NULL initialize the vector items.
+  // Zero the values block, so a vector that was never filled reads as zeros.
   for (int i = 0; i < object->capacity; i++) {
-    object->items[i] = NULL;
+    object->items[i] = 0.0;
   }
   // Return the vector object.
   return object;
@@ -38,19 +45,20 @@ struct vector *vector_create(const int capacity) {
  */
 struct vector *vector_create_zeros(const int capacity) {
   // Reuse the generalized function to create a vector with a specific default value.
-  return vector_create_with_value(capacity, 0);
+  return vector_create_with_value(capacity, 0.0);
 }
 
 /**
  * {@inheritdoc}
  */
-struct vector *vector_create_with_value(const int capacity, long double default_value) {
+struct vector *vector_create_with_value(const int capacity, double default_value) {
   // Create a new vector object instance.
   struct vector *object = vector_create(capacity);
   if (object == NULL) {
     return NULL;
   }
-  // Fill the vector with the provided default value.
+  // Fill the vector with the provided default value; the fill only fails on a
+  // missing vector, which the create above rules out, so the status is ignored.
   vector_fill(object, default_value);
   // Return the vector object.
   return object;
@@ -59,14 +67,19 @@ struct vector *vector_create_with_value(const int capacity, long double default_
 /**
  * {@inheritdoc}
  */
-struct vector *vector_create_random(const int capacity, const long double min, const long double max) {
+struct vector *vector_create_random(const int capacity, const double min, const double max, double (*uniform)(void *state), void *state) {
   // Create a new vector object instance.
   struct vector *object = vector_create(capacity);
   if (object == NULL) {
     return NULL;
   }
-  // Fill vector with random values between min and max.
-  vector_fill_random(object, min, max);
+  // Fill the vector with random values; a missing generator fails the fill, so
+  // release the half-built vector before returning.
+  int fill_status = vector_fill_random(object, min, max, uniform, state);
+  if (fill_status != 0) {
+    vector_destroy(object);
+    return NULL;
+  }
   // Return the vector object.
   return object;
 }
@@ -101,14 +114,8 @@ void vector_destroy(struct vector *object) {
   if (object == NULL) {
     return;
   }
-  // Free the object items.
+  // Free the contiguous values block.
   if (object->items != NULL) {
-    for (int i = 0; i < object->capacity; i++) {
-      if (object->items[i] != NULL) {
-        vector_item_destroy(object->items[i]);
-        object->items[i] = NULL;
-      }
-    }
     free(object->items);
     object->items = NULL;
   }
@@ -118,12 +125,7 @@ void vector_destroy(struct vector *object) {
 }
 
 /**
- * Destroys multiple vectors.
- *
- * @param struct vector **items
- *   The list of vectors to destroy.
- * @param int size
- *   The number of vectors to destroy.
+ * {@inheritdoc}
  */
 void vector_destroy_multiple(struct vector **items, int size) {
   // Check for NULL or invalid size.
@@ -139,48 +141,29 @@ void vector_destroy_multiple(struct vector **items, int size) {
 /**
  * {@inheritdoc}
  */
-long double *vector_setl(struct vector *object, int index, long double value) {
+double *vector_set(struct vector *object, int index, double value) {
   // Check for valid index.
   if (object == NULL || index < 0 || index >= object->capacity) {
     // Index out of bounds.
     return NULL;
   }
-  // Create void pointer with the value.
-  size_t size = sizeof(long double);
-  long double *item_value = malloc(size);
-  if (item_value == NULL) {
-    return NULL;
-  }
-  *item_value = value;
-  // Create item.
-  void *item = vector_item_set(index, item_value);
-  if (item == NULL) {
-    free(item_value);
-    return NULL;
-  }
-  object->items[index] = item;
-  // Return the pointer to the value stored.
-  return item_value;
+  // Store the value in the contiguous block; no per-element allocation.
+  object->items[index] = value;
+  // Return the pointer to the value stored in the storage.
+  return &object->items[index];
 }
 
 /**
  * {@inheritdoc}
  */
-long double *vector_getl(struct vector *object, int index) {
-  // Check for valid index
+double *vector_get(struct vector *object, int index) {
+  // Check for valid index.
   if (object == NULL || index < 0 || index >= object->capacity) {
     // Index out of bounds.
     return NULL;
   }
-  void *item = object->items[index];
-  if (item == NULL) {
-    return NULL;
-  }
-  void *value = vector_item_get(item);
-  if (value == NULL) {
-    return NULL;
-  }
-  return (long double *)value;
+  // Return the pointer to the value in the contiguous block.
+  return &object->items[index];
 }
 
 /**
@@ -197,25 +180,14 @@ struct vector *vector_concatenate(struct vector *a, struct vector *b) {
   if (result == NULL) {
     return NULL;
   }
-  // Copy values from vector a.
-  long double *val;
+  // Copy the values of a, reading the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val = vector_getl(a, i);
-    if (val == NULL) {
-      vector_destroy(result);
-      return NULL;
-    }
-    vector_setl(result, i, *val);
+    result->items[i] = a->items[i];
   }
-  // Copy values from vector b.
-  int start = a->capacity;
+  // Copy the values of b after the values of a, reading the storage directly.
   for (int j = 0; j < b->capacity; j++) {
-    val = vector_getl(b, j);
-    if (val == NULL) {
-      vector_destroy(result);
-      return NULL;
-    }
-    vector_setl(result, (start + j), *val);
+    int offset = a->capacity + j;
+    result->items[offset] = b->items[j];
   }
   // Return the result of the operation.
   return result;
@@ -234,13 +206,9 @@ struct vector *vector_clone(struct vector *a) {
   if (result == NULL) {
     return NULL;
   }
-  // Copy values from vector a.
-  long double *val;
+  // Copy the values, reading the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val = vector_getl(a, i);
-    if (val != NULL) {
-      vector_setl(result, i, (*val));
-    }
+    result->items[i] = a->items[i];
   }
   // Return the result of the operation.
   return result;
@@ -249,76 +217,54 @@ struct vector *vector_clone(struct vector *a) {
 /**
  * {@inheritdoc}
  */
-int vector_walk(struct vector *a, long double (*callback)(long double)) {
+int vector_walk(struct vector *a, double (*callback)(double)) {
   // Check for NULL pointers.
   if (a == NULL || callback == NULL) {
-    return 0;
+    return 1;
   }
-  long double *val;
+  // Apply the callback to every value, reading and writing the storage directly.
   for (int i = 0; i < a->capacity; i++) {
-    val = vector_getl(a, i);
-    if (val == NULL) {
-      return 0;
-    }
-    vector_setl(a, i, callback(*val));
+    double value = a->items[i];
+    double transformed = callback(value);
+    a->items[i] = transformed;
   }
-  return 1;
+  // The walk succeeded.
+  return 0;
 }
 
 /**
  * {@inheritdoc}
  */
-void vector_fill(struct vector *object, const long double value) {
+int vector_fill(struct vector *object, const double value) {
   // Check for NULL vector object.
   if (object == NULL) {
-    return;
+    return 1;
   }
+  // Set the value in every element, writing the storage directly.
   for (int i = 0; i < object->capacity; i++) {
-    vector_setl(object, i, value);
+    object->items[i] = value;
   }
-}
-
-/**
- * Generate a random long double value between a specified range.
- *
- * This function generates a random floating-point value between the provided
- * `min` and `max` values using a uniform distribution. It uses the `rand()`
- * function to generate a random integer and scales it to the desired range by
- * normalizing the result to a floating-point number between 0 and 1, then scaling
- * it to fit within the specified bounds.
- *
- * Note: The function relies on the standard `rand()` function, which provides
- * limited precision and should be seeded with `srand()` before use in the program.
- * For applications that require higher precision or different distributions,
- * consider using other random number generators.
- *
- * @param long double min
- *   The minimum possible value in the generated range.
- * @param long double max
- *   The maximum possible value in the generated range.
- *
- * @return
- *   A random long double between `min` and `max`.
- */
-static long double random_long_double(long double min, long double max) {
-  // Random number between 0 and 1.
-  long double scale = rand() / (long double)RAND_MAX;
-  // Scale it to the desired range.
-  return min + scale * (max - min);
+  // The fill succeeded.
+  return 0;
 }
 
 /**
  * {@inheritdoc}
  */
-void vector_fill_random(struct vector *object, const long double min, const long double max) {
-  // Handle NULL vector object.
-  if (object == NULL) {
-    return;
+int vector_fill_random(struct vector *object, const double min, const double max, double (*uniform)(void *state), void *state) {
+  // Check for a NULL object and a NULL generator.
+  if (object == NULL || uniform == NULL) {
+    return 1;
   }
-  // Assign a random value to each element in the vector.
+  // Assign a random value to each element, writing the storage directly. The
+  // generator gives a value in [0, 1); scale it linearly into [min, max).
   for (int i = 0; i < object->capacity; i++) {
-    vector_setl(object, i, random_long_double(min, max));
+    double scale = uniform(state);
+    double value = min + scale * (max - min);
+    object->items[i] = value;
   }
+  // The fill succeeded.
+  return 0;
 }
 
 /**
@@ -333,12 +279,10 @@ int vector_copy(struct vector *src, struct vector *dest) {
   if (dest->capacity < src->capacity) {
     return 1;
   }
-  long double *val;
+  // Copy the values, reading the source storage directly.
   for (int i = 0; i < src->capacity; i++) {
-    val = vector_getl(src, i);
-    if (val != NULL) {
-      vector_setl(dest, i, *val);
-    }
+    dest->items[i] = src->items[i];
   }
+  // The copy succeeded.
   return 0;
 }

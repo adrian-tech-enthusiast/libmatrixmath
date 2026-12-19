@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <stdint.h>
 #include "../../include/matrixmath.h"
 
 /**
@@ -15,29 +16,32 @@ struct matrix *matrix_create(const int rows, const int columns) {
   if (object == NULL) {
     return NULL;
   }
-  // Init matrix object properties.
+  // Init matrix object properties; the values block starts missing.
   object->rows = rows;
   object->columns = columns;
-  // Try to set the requested matrix capacity.
-  size_t matrix_size = sizeof(struct vector *) * (size_t)object->rows;
-  object->items = malloc(matrix_size);
+  object->items = NULL;
+  // Check the values block size against overflow before the multiplications.
+  size_t row_count = (size_t)rows;
+  size_t column_count = (size_t)columns;
+  if (row_count > SIZE_MAX / column_count) {
+    matrix_destroy(object);
+    return NULL;
+  }
+  size_t item_count = row_count * column_count;
+  if (item_count > SIZE_MAX / sizeof(double)) {
+    matrix_destroy(object);
+    return NULL;
+  }
+  // Try to set the requested matrix capacity: one contiguous block of doubles.
+  size_t items_size = item_count * sizeof(double);
+  object->items = malloc(items_size);
   if (object->items == NULL) {
     matrix_destroy(object);
     return NULL;
   }
-  // NULL initialize the matrix items, so the failure path below destroys only
-  // the rows that were made: when a row allocation fails, matrix_destroy must
-  // not read the entries the row loop has not set.
-  for (int i = 0; i < object->rows; i++) {
-    object->items[i] = NULL;
-  }
-  // Initialize the mtrix row/columns elements.
-  for (int i = 0; i < object->rows; i++) {
-    object->items[i] = vector_create(object->columns);
-    if (object->items[i] == NULL) {
-      matrix_destroy(object);
-      return NULL;
-    }
+  // Zero the values block, so a matrix that was never filled reads as zeros.
+  for (size_t i = 0; i < item_count; i++) {
+    object->items[i] = 0.0;
   }
   // Return the matrix object.
   return object;
@@ -46,14 +50,19 @@ struct matrix *matrix_create(const int rows, const int columns) {
 /**
  * {@inheritdoc}
  */
-struct matrix *matrix_create_random(const int rows, const int columns, const long double min, const long double max) {
+struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, double (*uniform)(void *state), void *state) {
   // Create a new matrix object instance.
   struct matrix *object = matrix_create(rows, columns);
   if (object == NULL) {
     return NULL;
   }
-  // Fill matrix with random values between min and max.
-  matrix_fill_random(object, min, max);
+  // Fill the matrix with random values; a missing generator fails the fill, so
+  // release the half-built matrix before returning.
+  int fill_status = matrix_fill_random(object, min, max, uniform, state);
+  if (fill_status != 0) {
+    matrix_destroy(object);
+    return NULL;
+  }
   // Return the matrix object.
   return object;
 }
@@ -65,14 +74,9 @@ void matrix_destroy(struct matrix *object) {
   if (object == NULL) {
     return;
   }
-  // Free the object items; the array can be missing when the create failed
-  // on its allocation, so check it before the loop reads it.
+  // Free the contiguous values block; it can be missing when the create failed
+  // on its allocation, so check it before the free.
   if (object->items != NULL) {
-    for (int i = 0; i < object->rows; i++) {
-      if (object->items[i] != NULL) {
-        vector_destroy(object->items[i]);
-      }
-    }
     free(object->items);
     object->items = NULL;
   }
@@ -93,107 +97,149 @@ int matrix_check_boundaries(struct matrix *object, int j, int k) {
 /**
  * {@inheritdoc}
  */
-long double *matrix_setl(struct matrix *object, int j, int k, long double value) {
+double *matrix_set(struct matrix *object, int j, int k, double value) {
   // Check if the requested positions are valid.
   if (matrix_check_boundaries(object, j, k) == 0) {
     return NULL;
   }
-  // Get the vector in the position j.
-  struct vector *vector_object = object->items[j];
-  if (vector_object == NULL) {
-    return NULL;
-  }
-  // Store the value in the vector in the k position.
-  return vector_setl(vector_object, k, value);
+  // Row-major index: the row j starts at j * columns.
+  int row_start = j * object->columns;
+  int item_index = row_start + k;
+  // Store the value in the contiguous block; no per-element allocation.
+  object->items[item_index] = value;
+  // Return the pointer to the value stored in the storage.
+  return &object->items[item_index];
 }
 
 /**
  * {@inheritdoc}
  */
-long double *matrix_getl(struct matrix *object, int j, int k) {
+double *matrix_get(struct matrix *object, int j, int k) {
   // Check if the requested positions are valid.
   if (matrix_check_boundaries(object, j, k) == 0) {
     return NULL;
   }
-  // Get the vector in the position j.
-  struct vector *vector_object = object->items[j];
-  if (vector_object == NULL) {
-    return NULL;
-  }
-  // Get the value from the vector in the k position.
-  return vector_getl(vector_object, k);
+  // Row-major index: the row j starts at j * columns.
+  int row_start = j * object->columns;
+  int item_index = row_start + k;
+  // Return the pointer to the value in the contiguous block.
+  return &object->items[item_index];
 }
 
 /**
  * {@inheritdoc}
  */
-struct matrix *matrix_from_array(long double *array, const int rows, const int columns) {
+struct matrix *matrix_from_array(double *array, const int rows, const int columns) {
+  // Check the array and the dimensions before building.
+  if (array == NULL || rows <= 0 || columns <= 0) {
+    return NULL;
+  }
   struct matrix *object = matrix_create(rows, columns);
   if (object == NULL) {
     return NULL;
   }
+  // Fill the matrix from the array; the fill only fails on a missing object or
+  // array, which the checks above rule out, so the status is ignored.
   matrix_fill_from_array(array, object, rows, columns);
+  // Return the matrix object.
   return object;
 }
 
 /**
  * {@inheritdoc}
  */
-void matrix_fill_from_array(long double *array, struct matrix *object, const int rows, const int columns) {
-  if (object == NULL || array == NULL || rows <= 0 || columns <= 0) {
-    return;
+int matrix_fill(struct matrix *object, const double value) {
+  // Check for a NULL matrix object.
+  if (object == NULL) {
+    return 1;
   }
-  long double *value;
-  for (int j = 0; j < rows; j++) {
-    for (int k = 0; k < columns; k++) {
-      value = (array + j * columns) + k;
-      matrix_setl(object, j, k, *value);
-    }
-  }
-}
-
-/**
- * {@inheritdoc}
- */
-void matrix_fill(struct matrix *object, const long double value) {
+  // Set the value in every element, writing the storage directly.
   for (int j = 0; j < object->rows; j++) {
     for (int k = 0; k < object->columns; k++) {
-      matrix_setl(object, j, k, value);
+      int row_start = j * object->columns;
+      int item_index = row_start + k;
+      object->items[item_index] = value;
     }
   }
+  // The fill succeeded.
+  return 0;
 }
 
 /**
  * {@inheritdoc}
  */
-void matrix_fill_random(struct matrix *object, const long double min, const long double max) {
-  // Handle NULL matrix object.
-  if (object == NULL) {
-    return;
+int matrix_fill_random(struct matrix *object, const double min, const double max, double (*uniform)(void *state), void *state) {
+  // Check for a NULL object and a NULL generator.
+  if (object == NULL || uniform == NULL) {
+    return 1;
   }
-  // Assign a random value to each element in the matrix.
+  // Assign a random value to each element, writing the storage directly. The
+  // generator gives a value in [0, 1); scale it linearly into [min, max).
   for (int j = 0; j < object->rows; j++) {
-    if (object->items[j] != NULL) {
-      vector_fill_random(object->items[j], min, max);
+    for (int k = 0; k < object->columns; k++) {
+      double scale = uniform(state);
+      double value = min + scale * (max - min);
+      int row_start = j * object->columns;
+      int item_index = row_start + k;
+      object->items[item_index] = value;
     }
   }
+  // The fill succeeded.
+  return 0;
+}
+
+/**
+ * {@inheritdoc}
+ */
+int matrix_fill_from_array(double *array, struct matrix *object, const int rows, const int columns) {
+  // Check the object and the array are present before reading them.
+  if (object == NULL || array == NULL) {
+    return 1;
+  }
+  // Check the dimensions are valid.
+  if (rows <= 0 || columns <= 0) {
+    return 1;
+  }
+  // Check the dimensions match the matrix; the fill writes the storage
+  // directly, so a mismatched shape would write past the values block.
+  if (rows != object->rows || columns != object->columns) {
+    return 1;
+  }
+  // Copy the values from the array, row after row, writing the storage directly.
+  for (int j = 0; j < rows; j++) {
+    for (int k = 0; k < columns; k++) {
+      int array_index = (j * columns) + k;
+      double value = array[array_index];
+      int row_start = j * object->columns;
+      int item_index = row_start + k;
+      object->items[item_index] = value;
+    }
+  }
+  // The fill succeeded.
+  return 0;
 }
 
 /**
  * {@inheritdoc}
  */
 int matrix_copy(struct matrix *src, struct matrix *dest) {
-  if (src == NULL || dest == NULL || src->rows != dest->rows || src->columns != dest->columns) {
+  // Check the source and destination are present before reading them.
+  if (src == NULL || dest == NULL) {
     return 1;
   }
-  long double *value;
-  for (int i = 0; i < src->rows; i++) {
-    for (int j = 0; j < src->columns; j++) {
-      value = matrix_getl(src, i, j);
-      if (value != NULL) {
-        matrix_setl(dest, i, j, *value);
-      }
+  // Check the dimensions match.
+  if (src->rows != dest->rows || src->columns != dest->columns) {
+    return 1;
+  }
+  // Copy the values, reading the source storage directly.
+  for (int j = 0; j < src->rows; j++) {
+    for (int k = 0; k < src->columns; k++) {
+      int row_start = j * src->columns;
+      int item_index = row_start + k;
+      double value = src->items[item_index];
+      dest->items[item_index] = value;
     }
   }
+  // The copy succeeded.
   return 0;
 }
