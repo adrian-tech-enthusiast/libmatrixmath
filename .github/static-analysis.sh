@@ -54,7 +54,7 @@ files_to_compile=$(get_files_to_compile "$CODE_SEARCH_PATHS");
 cd "$BUILD_PATH" || exit;
 
 # Compile the library and the test app with the static analyzer.
-gcc $OPTIMIZATION_LEVEL -march="$MARCH" -g -fpic -save-temps -Wall -Werror -pedantic-errors $ANALYZER_FLAGS -o "$BASE_NAME.app" $files_to_compile -lm;
+gcc $OPTIMIZATION_LEVEL -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS $ANALYZER_FLAGS -o "$BASE_NAME.app" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Static Analysis Compile Failed!";
   exit 1;
