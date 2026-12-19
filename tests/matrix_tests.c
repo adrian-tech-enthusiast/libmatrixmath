@@ -13,6 +13,13 @@
 #define RANDOM_MAX 4.0
 
 /**
+ * The size of the buffer that holds a boundary case's check label, built with
+ * snprintf from the positions of the case; the longest label of the cases
+ * below fits with room to spare.
+ */
+#define BOUNDARY_CASE_LABEL_SIZE 64
+
+/**
  * Check that the matrix holds the expected values, row after row.
  *
  * @param struct matrix *object
@@ -1011,6 +1018,307 @@ static int matrix_tests_fill_random(void) {
 }
 
 /**
+ * Check the matrix creator: matrix_create gives a zeroed matrix, every item
+ * reading as 0.0, and a dimension of zero or less fails with NULL.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_create(void) {
+  printf("------------ Matrix create. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The created matrix reads as zeros: every item is 0.0.
+  struct matrix *created = matrix_create(3, 3);
+  int create_status = unit_test_check_not_null(created, "matrix_create(3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (created == NULL) {
+    // Nothing to check or to free.
+    return EXIT_FAILURE;
+  }
+  double zero_values[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+  int item_status = matrix_tests_check_items(created, 3, 3, zero_values, "matrix_create(3, 3)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  matrix_destroy(created);
+  // A dimension of zero or less fails the creator with NULL.
+  struct matrix *missing_matrix = matrix_create(0, 3);
+  create_status = unit_test_check_null(missing_matrix, "matrix_create(0, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  missing_matrix = matrix_create(3, 0);
+  create_status = unit_test_check_null(missing_matrix, "matrix_create(3, 0)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  missing_matrix = matrix_create(-1, -1);
+  create_status = unit_test_check_null(missing_matrix, "matrix_create(-1, -1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the matrix setter: matrix_set stores the value at the given position
+ * and returns the pointer to the stored value; a position outside the matrix,
+ * or a missing matrix, fails the set with NULL.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_set(void) {
+  printf("------------ Matrix set. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Create the matrix to set: two rows and three columns.
+  struct matrix *object = matrix_create(2, 3);
+  int create_status = unit_test_check_not_null(object, "matrix_create(2, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (object == NULL) {
+    // Nothing to set or to free.
+    return EXIT_FAILURE;
+  }
+  // Store the value at row 1, column 2; the set returns the stored pointer.
+  double *stored_value = matrix_set(object, 1, 2, 7.5);
+  int status = unit_test_check_not_null(stored_value, "matrix_set(object, 1, 2, 7.5)");
+  exit_status = unit_test_keep_status(exit_status, status);
+  if (stored_value != NULL) {
+    int value_status = unit_test_check_double(*stored_value, 7.5, "matrix_set(object, 1, 2, 7.5) stored value");
+    exit_status = unit_test_keep_status(exit_status, value_status);
+  }
+  // The getter reads the stored value back at the same position.
+  int item_status = unit_test_check_matrix_item(object, 1, 2, 7.5, "matrix_get(object, 1, 2) after matrix_set");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // The rest of the matrix keeps the zeros the creator gave it.
+  item_status = unit_test_check_matrix_item(object, 0, 0, 0.0, "matrix_get(object, 0, 0) after matrix_set");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // A position outside the matrix fails the set with NULL.
+  double *missing_value = matrix_set(object, 2, 0, 1.0);
+  status = unit_test_check_null(missing_value, "matrix_set(object, 2, 0, 1.0) past the rows");
+  exit_status = unit_test_keep_status(exit_status, status);
+  missing_value = matrix_set(object, 0, 3, 1.0);
+  status = unit_test_check_null(missing_value, "matrix_set(object, 0, 3, 1.0) past the columns");
+  exit_status = unit_test_keep_status(exit_status, status);
+  missing_value = matrix_set(object, -1, 0, 1.0);
+  status = unit_test_check_null(missing_value, "matrix_set(object, -1, 0, 1.0) below the rows");
+  exit_status = unit_test_keep_status(exit_status, status);
+  missing_value = matrix_set(NULL, 0, 0, 1.0);
+  status = unit_test_check_null(missing_value, "matrix_set(NULL, 0, 0, 1.0)");
+  exit_status = unit_test_keep_status(exit_status, status);
+  // Clear the used memory.
+  matrix_destroy(object);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the boundary check: matrix_check_boundaries answers 1 for a position
+ * inside the matrix and 0 for a position outside it, or a missing matrix.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_check_boundaries(void) {
+  printf("------------ Matrix check boundaries. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The matrix of the position checks: two rows and three columns.
+  struct matrix *object = matrix_create(2, 3);
+  int create_status = unit_test_check_not_null(object, "matrix_create(2, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (object == NULL) {
+    // Nothing to check or to free.
+    return EXIT_FAILURE;
+  }
+  // Each row is the row position, the column position and the answer the check
+  // expects: 1 inside the matrix, 0 outside it.
+  int boundary_cases[][3] = {
+      {0, 0, 1},
+      {1, 2, 1},
+      {2, 0, 0},
+      {0, 3, 0},
+      {-1, 0, 0},
+      {0, -1, 0}};
+  int case_count = sizeof(boundary_cases) / sizeof(boundary_cases[0]);
+  for (int i = 0; i < case_count; i++) {
+    int row_position = boundary_cases[i][0];
+    int column_position = boundary_cases[i][1];
+    int expected_answer = boundary_cases[i][2];
+    // The label names the positions of the case, so a failure says which
+    // position failed.
+    char case_label[BOUNDARY_CASE_LABEL_SIZE];
+    snprintf(case_label, sizeof(case_label), "matrix_check_boundaries(object, %d, %d)", row_position, column_position);
+    int actual_answer = matrix_check_boundaries(object, row_position, column_position);
+    int check_status = unit_test_check_int(actual_answer, expected_answer, case_label);
+    exit_status = unit_test_keep_status(exit_status, check_status);
+  }
+  // A missing matrix fails the check with 0.
+  int actual_answer = matrix_check_boundaries(NULL, 0, 0);
+  int check_status = unit_test_check_int(actual_answer, 0, "matrix_check_boundaries(NULL, 0, 0)");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Clear the used memory.
+  matrix_destroy(object);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Say whether any of the dest-operations objects is missing.
+ *
+ * @param struct matrix *matrix_a
+ *   The first operand of the dest section, NULL when it is missing.
+ * @param struct matrix *matrix_b
+ *   The second operand of the dest section, NULL when it is missing.
+ * @param struct matrix *dest
+ *   The destination of the dest section, NULL when it is missing.
+ *
+ * @return int
+ *   Returns 1 when any object is missing, otherwise 0.
+ */
+static int matrix_tests_dest_objects_missing(struct matrix *matrix_a, struct matrix *matrix_b, struct matrix *dest) {
+  if (matrix_a == NULL || matrix_b == NULL || dest == NULL) {
+    return 1;
+  }
+  return 0;
+}
+
+/**
+ * Check the sums and differences the dest operations write into the
+ * destination, against the known answers.
+ *
+ * @param struct matrix *matrix_a
+ *   The first operand, [[1, 2], [3, 4]].
+ * @param struct matrix *matrix_b
+ *   The second operand, [[10, 20], [30, 40]].
+ * @param struct matrix *dest
+ *   The destination the two operations write into.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_dest_check_results(struct matrix *matrix_a, struct matrix *matrix_b, struct matrix *dest) {
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The sum lands in the destination: [[11, 22], [33, 44]].
+  int add_status = matrix_add_dest(matrix_a, matrix_b, dest);
+  int check_status = unit_test_check_int(add_status, 0, "matrix_add_dest(matrix_a, matrix_b, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  double sum_values[] = {11.0, 22.0, 33.0, 44.0};
+  int item_status = matrix_tests_check_items(dest, 2, 2, sum_values, "matrix_add_dest(matrix_a, matrix_b, dest)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // The difference lands in the destination: [[-9, -18], [-27, -36]].
+  int sub_status = matrix_sub_dest(matrix_a, matrix_b, dest);
+  check_status = unit_test_check_int(sub_status, 0, "matrix_sub_dest(matrix_a, matrix_b, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  double difference_values[] = {-9.0, -18.0, -27.0, -36.0};
+  item_status = matrix_tests_check_items(dest, 2, 2, difference_values, "matrix_sub_dest(matrix_a, matrix_b, dest)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the matrix operations with destination on fresh operands: the
+ * destination starts filled with 99.0, a value no expected result holds, so a
+ * write the operation misses fails the item checks; a destination of other
+ * dimensions fails both operations with the error value.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_dest_operations(void) {
+  printf("------------ Matrix operations with destination. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The two operands: a = [[1, 2], [3, 4]] and b = [[10, 20], [30, 40]].
+  double array_a[] = {1.0, 2.0, 3.0, 4.0};
+  struct matrix *matrix_a = matrix_from_array(array_a, 2, 2);
+  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  double array_b[] = {10.0, 20.0, 30.0, 40.0};
+  struct matrix *matrix_b = matrix_from_array(array_b, 2, 2);
+  create_status = unit_test_check_not_null(matrix_b, "matrix_from_array(array_b, 2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The destination starts filled with 99.0, a value no expected result holds.
+  struct matrix *dest = matrix_create(2, 2);
+  create_status = unit_test_check_not_null(dest, "matrix_create(2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (matrix_tests_dest_objects_missing(matrix_a, matrix_b, dest)) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(matrix_a);
+    matrix_destroy(matrix_b);
+    matrix_destroy(dest);
+    return EXIT_FAILURE;
+  }
+  // The fill writes the sentinel; it fails only on a missing object.
+  int fill_status = matrix_fill(dest, 99.0);
+  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(dest, 99.0) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The sums and differences land in the destination.
+  int result_status = matrix_tests_dest_check_results(matrix_a, matrix_b, dest);
+  exit_status = unit_test_keep_status(exit_status, result_status);
+  // A destination of other dimensions fails both operations.
+  struct matrix *small_dest = matrix_create(1, 1);
+  create_status = unit_test_check_not_null(small_dest, "matrix_create(1, 1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (small_dest != NULL) {
+    int add_status = matrix_add_dest(matrix_a, matrix_b, small_dest);
+    check_status = unit_test_check_int(add_status, 1, "matrix_add_dest(matrix_a, matrix_b, small_dest) return value");
+    exit_status = unit_test_keep_status(exit_status, check_status);
+    int sub_status = matrix_sub_dest(matrix_a, matrix_b, small_dest);
+    check_status = unit_test_check_int(sub_status, 1, "matrix_sub_dest(matrix_a, matrix_b, small_dest) return value");
+    exit_status = unit_test_keep_status(exit_status, check_status);
+    matrix_destroy(small_dest);
+  }
+  // Clear the used memory.
+  matrix_destroy(matrix_a);
+  matrix_destroy(matrix_b);
+  matrix_destroy(dest);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the transpose: matrix_transpose gives the matrix with its rows and
+ * columns exchanged; a missing matrix fails the transpose with NULL.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_transpose(void) {
+  printf("------------ Matrix transpose. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The matrix to transpose: two rows and three columns.
+  double array_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  struct matrix *object = matrix_from_array(array_values, 2, 3);
+  int create_status = unit_test_check_not_null(object, "matrix_from_array(array_values, 2, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (object == NULL) {
+    // Nothing to transpose or to free.
+    return EXIT_FAILURE;
+  }
+  matrix_print(object);
+  // The transpose has three rows and two columns: row j of the source is
+  // column j of the result, so the result is [[1, 4], [2, 5], [3, 6]].
+  struct matrix *transposed = matrix_transpose(object);
+  create_status = unit_test_check_not_null(transposed, "matrix_transpose(object)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (transposed != NULL) {
+    matrix_print(transposed);
+    double expected_values[] = {1.0, 4.0, 2.0, 5.0, 3.0, 6.0};
+    int item_status = matrix_tests_check_items(transposed, 3, 2, expected_values, "matrix_transpose(object)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
+    matrix_destroy(transposed);
+  }
+  // A missing matrix fails the transpose with NULL.
+  struct matrix *missing_transpose = matrix_transpose(NULL);
+  create_status = unit_test_check_null(missing_transpose, "matrix_transpose(NULL)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // Clear the used memory.
+  matrix_destroy(object);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check that the pointer-returning matrix operations return NULL when an
  * operand is missing, instead of dereferencing it (#16).
  *
@@ -1175,6 +1483,16 @@ static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *mat
   section_status = matrix_tests_missing_operand_results(matrix_a, matrix_b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_missing_operand_status(matrix_a, matrix_b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_create();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_set();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_check_boundaries();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_dest_operations();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_transpose();
   exit_status = unit_test_keep_status(exit_status, section_status);
   // Return the exit status.
   return exit_status;

@@ -1,6 +1,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../include/matrixmath.h"
 #include "stub_generator.h"
 #include "unit_test_checks.h"
@@ -20,6 +21,23 @@
  */
 #define RANDOM_MIN 2.0
 #define RANDOM_MAX 4.0
+
+/**
+ * The file the vector_print capture test redirects standard output into.
+ *
+ * Standard C11's freopen can redirect standard output into a named file but
+ * cannot save and restore the original standard output, so the capture test
+ * runs last in the test program and removes the file after reading it; the
+ * working directory is the repository root when .github/build.sh runs.
+ */
+#define VECTOR_PRINT_CAPTURE_FILE "vector_print_capture.txt"
+
+/**
+ * The text vector_print must write for the vector [4, 3]: "[" then every value
+ * as %.13f separated by ", ", then "]"; a missing vector writes nothing, so
+ * the same capture checks both.
+ */
+#define VECTOR_PRINT_EXPECTED_TEXT "[4.0000000000000, 3.0000000000000]"
 
 /**
  * Scale a double value to a range.
@@ -708,6 +726,51 @@ static int vector_tests_fill_and_copy(struct vector *a) {
 }
 
 /**
+ * Check the copy into a destination larger than the source, the case the plan
+ * asks for: the copy succeeds and fills the first values, the capacity of the
+ * source, and the values past the source stay as the fill left them. The
+ * destination starts filled with 99.0, a value no copied value holds, so a
+ * write past the source's capacity fails the item checks.
+ *
+ * @param struct vector *a
+ *   The source vector, [4, 3].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_copy_into_larger_destination(struct vector *a) {
+  printf("------------ Vector copy into a larger destination. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The destination is larger than the source: capacity 5 for the source's 2.
+  int dest_capacity = 5;
+  struct vector *dest = vector_create(dest_capacity);
+  int create_status = unit_test_check_not_null(dest, "vector_create(5)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (dest == NULL) {
+    // Nothing to copy into or to free.
+    return EXIT_FAILURE;
+  }
+  // The fill writes the sentinel over the whole destination.
+  int fill_status = vector_fill(dest, 99.0);
+  int check_status = unit_test_check_int(fill_status, 0, "vector_fill(dest, 99.0) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The copy into the larger destination succeeds.
+  int copy_status = vector_copy(a, dest);
+  check_status = unit_test_check_int(copy_status, 0, "vector_copy(a, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The copy fills the first values, [4, 3]; the rest keep the sentinel.
+  double expected_values[] = {4.0, 3.0, 99.0, 99.0, 99.0};
+  int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  int item_status = vector_tests_check_items(dest, expected_values, expected_count, "vector_copy(a, dest) into the larger destination");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  vector_destroy(dest);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check the random vector creation: the caller's fixed-sequence stub generator
  * gives the fill known answers. With min 2.0 and max 4.0 the library scales
  * each stub value u into 2 + u * 2, and the stub returns 0.0, 0.25, 0.5 and
@@ -794,6 +857,140 @@ static int vector_tests_fill_random(void) {
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   vector_destroy(vector_to_fill);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the zero-filled and value-filled vector creators:
+ * vector_create_zeros gives a vector of zeros, vector_create_with_value one
+ * of its default value, and a capacity of zero or less fails both with NULL.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_create_zeros_and_with_value(void) {
+  printf("------------ Vector create zeros and with value. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The zero-filled vector: every item reads as 0.0.
+  int capacity = 3;
+  struct vector *zero_vector = vector_create_zeros(capacity);
+  int create_status = unit_test_check_not_null(zero_vector, "vector_create_zeros(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (zero_vector == NULL) {
+    // Nothing to check or to free.
+    return EXIT_FAILURE;
+  }
+  double zero_values[] = {0.0, 0.0, 0.0};
+  int expected_count = sizeof(zero_values) / sizeof(zero_values[0]);
+  int item_status = vector_tests_check_items(zero_vector, zero_values, expected_count, "vector_create_zeros(3)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  vector_destroy(zero_vector);
+  // The value-filled vector: every item holds the default value.
+  struct vector *value_vector = vector_create_with_value(capacity, 4.5);
+  create_status = unit_test_check_not_null(value_vector, "vector_create_with_value(3, 4.5)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (value_vector != NULL) {
+    double value_values[] = {4.5, 4.5, 4.5};
+    item_status = vector_tests_check_items(value_vector, value_values, expected_count, "vector_create_with_value(3, 4.5)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
+    // Clear the used memory.
+    vector_destroy(value_vector);
+  }
+  // A capacity of zero or less fails both creators with NULL.
+  struct vector *missing_vector = vector_create_zeros(0);
+  create_status = unit_test_check_null(missing_vector, "vector_create_zeros(0)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  missing_vector = vector_create_with_value(-1, 4.5);
+  create_status = unit_test_check_null(missing_vector, "vector_create_with_value(-1, 4.5)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the vector list creators and destroyer: vector_create_multiple gives a
+ * list of NULL-initialized items and fails a size of zero or less with NULL;
+ * one item takes a vector and vector_destroy_multiple releases the whole list,
+ * which the sanitizer and Valgrind jobs check for leaks and uninitialized
+ * reads; the destroyer accepts a missing list.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_create_multiple_and_destroy_multiple(void) {
+  printf("------------ Vector create multiple and destroy multiple. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // A size of zero or less fails the creator with NULL.
+  struct vector **missing_list = vector_create_multiple(0);
+  int create_status = unit_test_check_null(missing_list, "vector_create_multiple(0)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  missing_list = vector_create_multiple(-1);
+  create_status = unit_test_check_null(missing_list, "vector_create_multiple(-1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The list of three items starts NULL-initialized.
+  int list_size = 3;
+  struct vector **items = vector_create_multiple(list_size);
+  create_status = unit_test_check_not_null(items, "vector_create_multiple(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (items == NULL) {
+    // Nothing to fill or to destroy.
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < list_size; i++) {
+    if (items[i] == NULL) {
+      printf("[Passed] vector_create_multiple(3) item %d is NULL.\n", i);
+    } else {
+      printf("[Failed] vector_create_multiple(3) item %d failed: expected NULL, got a pointer.\n", i);
+      exit_status = EXIT_FAILURE;
+    }
+  }
+  // One of the three items takes a vector; the others stay missing.
+  struct vector *listed_vector = vector_create(2);
+  create_status = unit_test_check_not_null(listed_vector, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  items[1] = listed_vector;
+  // The destroyer releases the whole list, the vector and the list block.
+  vector_destroy_multiple(items, list_size);
+  // The destroyer accepts a missing list and does nothing.
+  vector_destroy_multiple(NULL, list_size);
+  printf("[Passed] vector_destroy_multiple released the list and its items and accepted a missing list.\n");
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the subtraction of a vector from a scalar on a filled vector:
+ * vector_scalar_sub(4.5, a) gives 4.5 minus each item of a = [4, 3], the
+ * formula the header defines, result[i] = scalar - a[i].
+ *
+ * @param struct vector *a
+ *   The vector to subtract from the scalar, [4, 3].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_scalar_subtraction(struct vector *a) {
+  printf("------------ Vector subtraction by a scalar. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // 4.5 minus each item of a = [4, 3] is [0.5, 1.5].
+  struct vector *result = vector_scalar_sub(4.5, a);
+  int result_status = unit_test_check_not_null(result, "vector_scalar_sub(4.5, a)");
+  exit_status = unit_test_keep_status(exit_status, result_status);
+  if (result == NULL) {
+    // Nothing to check or to free.
+    return EXIT_FAILURE;
+  }
+  double expected_values[] = {0.5, 1.5};
+  int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  int item_status = vector_tests_check_items(result, expected_values, expected_count, "vector_scalar_sub(4.5, a)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  vector_destroy(result);
   // Return the exit status.
   return exit_status;
 }
@@ -939,6 +1136,8 @@ static int vector_tests_run_sections(struct vector *a, struct vector *b) {
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_fill_and_copy(a);
   exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_copy_into_larger_destination(a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_create_random();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_fill_random();
@@ -946,6 +1145,12 @@ static int vector_tests_run_sections(struct vector *a, struct vector *b) {
   section_status = vector_tests_missing_operand_results(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_missing_operand_status(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_create_zeros_and_with_value();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_create_multiple_and_destroy_multiple();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_scalar_subtraction(a);
   exit_status = unit_test_keep_status(exit_status, section_status);
   // Return the exit status.
   return exit_status;
@@ -988,6 +1193,131 @@ int vector_tests(void) {
   // Clear the used memory.
   vector_destroy(a);
   vector_destroy(b);
+  // Return the exit status of every check.
+  return exit_status;
+}
+
+/**
+ * Read a whole file back into a heap block.
+ *
+ * @param const char *file_name
+ *   The file to read.
+ * @param char **captured_text
+ *   On success, points to the file's text in a heap block, NUL-terminated;
+ *   the caller frees it with free(). The helper sets it to NULL on failure.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_read_capture_file(const char *file_name, char **captured_text) {
+  // The text starts missing; only a success hands a block to the caller.
+  *captured_text = NULL;
+  // Open the file for reading.
+  FILE *capture_file = fopen(file_name, "r");
+  if (capture_file == NULL) {
+    return EXIT_FAILURE;
+  }
+  // Go to the end of the file to measure its size.
+  int seek_status = fseek(capture_file, 0, SEEK_END);
+  if (seek_status != 0) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  long captured_size = ftell(capture_file);
+  if (captured_size < 0) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  // Go back to the start of the file to read the text.
+  seek_status = fseek(capture_file, 0, SEEK_SET);
+  if (seek_status != 0) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  // Read the text into a heap block, with its NUL terminator.
+  char *text = malloc((size_t)captured_size + 1);
+  if (text == NULL) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  size_t read_count = fread(text, 1, (size_t)captured_size, capture_file);
+  text[read_count] = '\0';
+  // Close the file; the close frees the stream.
+  fclose(capture_file);
+  // Hand the text to the caller.
+  *captured_text = text;
+  // Return success status.
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Check what vector_print writes: the capture redirects standard output into
+ * a temporary file, prints a missing vector, which writes nothing, then the
+ * vector [4, 3], and compares the captured text with the expected one, byte
+ * for byte.
+ *
+ * Standard C11's freopen can redirect standard output but cannot save and
+ * restore the original, so this section runs last in the test program; main
+ * calls it after every other suite. Its check reports on standard error,
+ * which the redirect leaves alone.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+int vector_tests_output_capture(void) {
+  // The section header prints to standard output before the redirect.
+  printf("------------ Vector print output. ------------\n");
+  // Flush what is buffered, so the capture holds the section's prints only.
+  fflush(stdout);
+  // Redirect standard output into the capture file.
+  FILE *redirected_stream = freopen(VECTOR_PRINT_CAPTURE_FILE, "w", stdout);
+  if (redirected_stream == NULL) {
+    // Standard output cannot be redirected; report on standard error.
+    fprintf(stderr, "[Failed] vector_print capture failed: standard output could not be redirected into %s.\n", VECTOR_PRINT_CAPTURE_FILE);
+    return EXIT_FAILURE;
+  }
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Print a missing vector, which writes nothing, then the vector [4, 3].
+  vector_print(NULL);
+  struct vector *pair = vector_create(2);
+  if (pair == NULL) {
+    // Report on standard error; the capture file is removed below.
+    fprintf(stderr, "[Failed] vector_print capture failed: vector_create(2) returned NULL.\n");
+    exit_status = EXIT_FAILURE;
+  } else {
+    vector_set(pair, 0, 4);
+    vector_set(pair, 1, 3);
+    vector_print(pair);
+    // Clear the used memory.
+    vector_destroy(pair);
+  }
+  // Flush the captured text into the capture file.
+  fflush(stdout);
+  // Read the captured text back.
+  char *captured_text = NULL;
+  int read_status = vector_tests_read_capture_file(VECTOR_PRINT_CAPTURE_FILE, &captured_text);
+  if (read_status == EXIT_FAILURE) {
+    fprintf(stderr, "[Failed] vector_print capture failed: the capture file could not be read back.\n");
+    exit_status = EXIT_FAILURE;
+  } else {
+    // Compare the captured text with the expected one, byte for byte.
+    int text_status = strcmp(captured_text, VECTOR_PRINT_EXPECTED_TEXT);
+    if (text_status != 0) {
+      fprintf(stderr, "[Failed] vector_print output failed: expected %s, got %s.\n", VECTOR_PRINT_EXPECTED_TEXT, captured_text);
+      exit_status = EXIT_FAILURE;
+    } else {
+      fprintf(stderr, "[Passed] vector_print(NULL) and vector_print of [4, 3] wrote the expected text.\n");
+    }
+    // Clear the used memory.
+    free(captured_text);
+  }
+  // Remove the capture file; the test leaves nothing behind.
+  int remove_status = remove(VECTOR_PRINT_CAPTURE_FILE);
+  if (remove_status != 0) {
+    fprintf(stderr, "[Failed] vector_print capture failed: the capture file %s could not be removed.\n", VECTOR_PRINT_CAPTURE_FILE);
+    exit_status = EXIT_FAILURE;
+  }
   // Return the exit status of every check.
   return exit_status;
 }
