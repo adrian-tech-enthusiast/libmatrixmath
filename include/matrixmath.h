@@ -792,3 +792,61 @@ struct vector *matrix_to_vector(struct matrix *m);
 struct matrix *vector_to_matrix(struct vector *a);
 
 #endif
+
+#ifndef MATRIX_CHOLESKY_H
+#define MATRIX_CHOLESKY_H
+
+/**
+ * The Cholesky factorization of a symmetric positive-definite matrix.
+ *
+ * A symmetric positive-definite matrix A factors as A = L * L^T, where L is
+ * lower-triangular with positive diagonal values; this function writes that L
+ * into dest, with the Cholesky-Banachiewicz algorithm.
+ *
+ * Formula: A = L * L^T, the Cholesky decomposition
+ * (https://en.wikipedia.org/wiki/Cholesky_decomposition).
+ *
+ * The strictly upper triangle of dest is set to zero, so dest holds the full
+ * factor and the product of dest with its transpose is A again. Only the lower
+ * triangle of a is read; the factorization fails when a computed pivot is not
+ * positive, which marks a matrix that is not positive-definite.
+ *
+ * @param struct matrix *a
+ *   The symmetric positive-definite matrix to factorize.
+ * @param struct matrix *dest
+ *   The matrix that receives the lower-triangular factor L; it must have the
+ *   same dimensions as a.
+ *
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1 when a or dest is NULL,
+ *   a is not square, the dimensions do not match, or a is not positive-definite.
+ */
+int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
+
+/**
+ * The solve with a Cholesky factorization: solve A x = b with A = L * L^T.
+ *
+ * Given the lower-triangular Cholesky factor L of a symmetric positive-definite
+ * matrix A, this function solves A x = b for x and writes x into dest: the
+ * forward substitution L y = b, then the backward substitution L^T x = y.
+ *
+ * Formula: L y = b, then L^T x = y, the Cholesky solve
+ * (https://en.wikipedia.org/wiki/Cholesky_decomposition#Solving_linear_equations).
+ *
+ * @param struct matrix *l
+ *   The lower-triangular Cholesky factor of A, as matrix_cholesky_dest writes
+ *   it; it must be square.
+ * @param struct vector *b
+ *   The right-hand side of the system; its capacity must be the factor's size.
+ * @param struct vector *dest
+ *   The vector that receives the solution x; its capacity must be the factor's
+ *   size.
+ *
+ * @return int
+ *   Returns 0 when the operation succeeded, otherwise 1 when l, b or dest is
+ *   NULL, a dimension does not match, l is not square, or l has a zero diagonal
+ *   value.
+ */
+int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector *dest);
+
+#endif

@@ -1430,6 +1430,532 @@ static int matrix_tests_missing_operand_status(struct matrix *matrix_a, struct m
 }
 
 /**
+ * Say whether any of the four matrices of a Cholesky test section is missing.
+ *
+ * @param struct matrix *matrix_a
+ *   The first matrix of the section, NULL when it is missing.
+ * @param struct matrix *matrix_b
+ *   The second matrix of the section, NULL when it is missing.
+ * @param struct matrix *matrix_c
+ *   The third matrix of the section, NULL when it is missing.
+ * @param struct matrix *matrix_d
+ *   The fourth matrix of the section, NULL when it is missing.
+ *
+ * @return int
+ *   Returns 1 when any matrix is missing, otherwise 0.
+ */
+static int matrix_tests_cholesky_matrices_missing(struct matrix *matrix_a, struct matrix *matrix_b, struct matrix *matrix_c, struct matrix *matrix_d) {
+  if (matrix_a == NULL || matrix_b == NULL || matrix_c == NULL || matrix_d == NULL) {
+    return 1;
+  }
+  return 0;
+}
+
+/**
+ * Say whether any of the two matrices and two vectors of a Cholesky test
+ * section is missing.
+ *
+ * @param struct matrix *matrix_a
+ *   The first matrix of the section, NULL when it is missing.
+ * @param struct matrix *matrix_b
+ *   The second matrix of the section, NULL when it is missing.
+ * @param struct vector *vector_a
+ *   The first vector of the section, NULL when it is missing.
+ * @param struct vector *vector_b
+ *   The second vector of the section, NULL when it is missing.
+ *
+ * @return int
+ *   Returns 1 when any object is missing, otherwise 0.
+ */
+static int matrix_tests_cholesky_mixed_objects_missing(struct matrix *matrix_a, struct matrix *matrix_b, struct vector *vector_a, struct vector *vector_b) {
+  if (matrix_a == NULL || matrix_b == NULL || vector_a == NULL || vector_b == NULL) {
+    return 1;
+  }
+  return 0;
+}
+
+/**
+ * Check that the solution vector holds the known solution of the Cholesky test
+ * system: x = [1, 2, 3].
+ *
+ * @param struct vector *solution
+ *   The vector the solve wrote the solution into.
+ * @param const char *object_name
+ *   The name of the checked operation, for the report.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_check_solution(struct vector *solution, const char *object_name) {
+  // The known solution of the system: x = [1, 2, 3].
+  double expected_solution[] = {1.0, 2.0, 3.0};
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  for (int i = 0; i < 3; i++) {
+    int item_status = unit_test_check_vector_item(solution, i, expected_solution[i], object_name);
+    exit_status = unit_test_keep_status(exit_status, item_status);
+  }
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the Cholesky factorization against the known answer of the 3x3 matrix
+ * A = [[4, 12, -16], [12, 37, -43], [-16, -43, 98]], the example of the
+ * Wikipedia article on the Cholesky decomposition: the factor is the
+ * lower-triangular L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]], and the strictly
+ * upper triangle of the factor is zero.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_factorization(void) {
+  printf("------------ Matrix Cholesky factorization. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The symmetric positive-definite matrix to factorize.
+  double array_a[3][3] = {
+      {4.0, 12.0, -16.0},
+      {12.0, 37.0, -43.0},
+      {-16.0, -43.0, 98.0}};
+  struct matrix *matrix_a = matrix_from_array(&array_a[0][0], 3, 3);
+  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (matrix_a == NULL) {
+    // Nothing to factorize or to free.
+    return EXIT_FAILURE;
+  }
+  // The known factor: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]]. The diagonal
+  // L(0, 0) is sqrt(4) = 2; L(1, 1) is sqrt(37 - 6 * 6) = sqrt(1) = 1;
+  // L(2, 2) is sqrt(98 - (-8) * (-8) - 5 * 5) = sqrt(9) = 3. The first column
+  // L(1, 0) and L(2, 0) are 12 / 2 = 6 and -16 / 2 = -8; L(2, 1) is
+  // (-43 - (-8) * 6) / 1 = 5.
+  double expected_factor[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
+  // The destination holds the factor; it starts filled with 99.0, a value no
+  // expected factor item holds, so a write the factorization misses fails the
+  // item checks below.
+  struct matrix *factor = matrix_create(3, 3);
+  create_status = unit_test_check_not_null(factor, "matrix_create(3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (factor == NULL) {
+    // Free what exists and fail the suite.
+    matrix_destroy(matrix_a);
+    return EXIT_FAILURE;
+  }
+  int fill_status = matrix_fill(factor, 99.0);
+  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(factor, 99.0) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The factorization writes the factor into the destination.
+  int factor_status = matrix_cholesky_dest(matrix_a, factor);
+  check_status = unit_test_check_int(factor_status, 0, "matrix_cholesky_dest(matrix_a, factor) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  matrix_print(factor);
+  // Every item of the factor must hold the known value, the zeros above the
+  // diagonal included.
+  int item_status = matrix_tests_check_items(factor, 3, 3, expected_factor, "matrix_cholesky_dest(matrix_a, factor)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  matrix_destroy(matrix_a);
+  matrix_destroy(factor);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the Cholesky factorization on the one-by-one boundary case: the matrix
+ * [[4]] factors into [[2]], the smallest matrix the factorization accepts.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_factorization_on_a_one_by_one(void) {
+  printf("------------ Matrix Cholesky factorization on a one-by-one matrix. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The one-by-one matrix [[4]]: its factor is [[sqrt(4)]] = [[2]].
+  double array_a[] = {4.0};
+  struct matrix *matrix_a = matrix_from_array(array_a, 1, 1);
+  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 1, 1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (matrix_a == NULL) {
+    // Nothing to factorize or to free.
+    return EXIT_FAILURE;
+  }
+  double expected_factor[] = {2.0};
+  // The destination starts filled with 99.0, a value no expected factor item
+  // holds, so a write the factorization misses fails the item check below.
+  struct matrix *factor = matrix_create(1, 1);
+  create_status = unit_test_check_not_null(factor, "matrix_create(1, 1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (factor == NULL) {
+    // Free what exists and fail the suite.
+    matrix_destroy(matrix_a);
+    return EXIT_FAILURE;
+  }
+  int fill_status = matrix_fill(factor, 99.0);
+  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(factor, 99.0) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  int factor_status = matrix_cholesky_dest(matrix_a, factor);
+  check_status = unit_test_check_int(factor_status, 0, "matrix_cholesky_dest(matrix_a, factor) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  int item_status = matrix_tests_check_items(factor, 1, 1, expected_factor, "matrix_cholesky_dest(matrix_a, factor)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  matrix_destroy(matrix_a);
+  matrix_destroy(factor);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the Cholesky factorization error cases: a missing matrix, a missing
+ * destination, a non-square matrix and a destination of other dimensions each
+ * return the error value 1.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_factorization_errors(void) {
+  printf("------------ Matrix Cholesky factorization errors. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The positive-definite matrix [[4, 12], [12, 37]]: its factor exists.
+  double array_a[] = {4.0, 12.0, 12.0, 37.0};
+  struct matrix *matrix_a = matrix_from_array(array_a, 2, 2);
+  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct matrix *dest = matrix_create(2, 2);
+  create_status = unit_test_check_not_null(dest, "matrix_create(2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // A 2-by-3 matrix is not square.
+  double array_rectangular[] = {4.0, 12.0, 12.0, 37.0, 2.0, 5.0};
+  struct matrix *rectangular = matrix_from_array(array_rectangular, 2, 3);
+  create_status = unit_test_check_not_null(rectangular, "matrix_from_array(array_rectangular, 2, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct matrix *small_dest = matrix_create(1, 1);
+  create_status = unit_test_check_not_null(small_dest, "matrix_create(1, 1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (matrix_tests_cholesky_matrices_missing(matrix_a, dest, rectangular, small_dest)) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(matrix_a);
+    matrix_destroy(dest);
+    matrix_destroy(rectangular);
+    matrix_destroy(small_dest);
+    return EXIT_FAILURE;
+  }
+  // A missing matrix or a missing destination fails the factorization.
+  int factor_status = matrix_cholesky_dest(NULL, dest);
+  int check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(NULL, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  factor_status = matrix_cholesky_dest(matrix_a, NULL);
+  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(matrix_a, NULL) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // A non-square matrix has no factorization.
+  factor_status = matrix_cholesky_dest(rectangular, dest);
+  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(rectangular, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // A destination of other dimensions fails the factorization.
+  factor_status = matrix_cholesky_dest(matrix_a, small_dest);
+  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(matrix_a, small_dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Clear the used memory.
+  matrix_destroy(matrix_a);
+  matrix_destroy(dest);
+  matrix_destroy(rectangular);
+  matrix_destroy(small_dest);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the Cholesky factorization of matrices that are not positive-definite:
+ * [[1, 2], [2, 1]] has the second pivot 1 - 2 * 2 = -3, the zero matrix is
+ * positive semidefinite and [[-4, 0], [0, -4]] is negative-definite; each
+ * returns the error value 1.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_factorization_not_positive_definite(void) {
+  printf("------------ Matrix Cholesky factorization of a matrix that is not positive-definite. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  double array_indefinite[] = {1.0, 2.0, 2.0, 1.0};
+  struct matrix *indefinite = matrix_from_array(array_indefinite, 2, 2);
+  int create_status = unit_test_check_not_null(indefinite, "matrix_from_array(array_indefinite, 2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  double array_zero[] = {0.0, 0.0, 0.0, 0.0};
+  struct matrix *zero_matrix = matrix_from_array(array_zero, 2, 2);
+  create_status = unit_test_check_not_null(zero_matrix, "matrix_from_array(array_zero, 2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  double array_negative[] = {-4.0, 0.0, 0.0, -4.0};
+  struct matrix *negative = matrix_from_array(array_negative, 2, 2);
+  create_status = unit_test_check_not_null(negative, "matrix_from_array(array_negative, 2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct matrix *dest = matrix_create(2, 2);
+  create_status = unit_test_check_not_null(dest, "matrix_create(2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (matrix_tests_cholesky_matrices_missing(indefinite, zero_matrix, negative, dest)) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(indefinite);
+    matrix_destroy(zero_matrix);
+    matrix_destroy(negative);
+    matrix_destroy(dest);
+    return EXIT_FAILURE;
+  }
+  // Each matrix below is not positive-definite, so the factorization returns
+  // the error value 1.
+  int factor_status = matrix_cholesky_dest(indefinite, dest);
+  int check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(indefinite, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  factor_status = matrix_cholesky_dest(zero_matrix, dest);
+  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(zero_matrix, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  factor_status = matrix_cholesky_dest(negative, dest);
+  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(negative, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Clear the used memory.
+  matrix_destroy(indefinite);
+  matrix_destroy(zero_matrix);
+  matrix_destroy(negative);
+  matrix_destroy(dest);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the solve with the Cholesky factorization against the known answer:
+ * with the factor L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]] of the matrix
+ * A = [[4, 12, -16], [12, 37, -43], [-16, -43, 98]], the system A x = b with
+ * b = [-20, -43, 192] has the known solution x = [1, 2, 3].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_solve(void) {
+  printf("------------ Matrix Cholesky solve. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The known factor of A: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]], row-major.
+  double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
+  struct matrix *factor = matrix_from_array(factor_values, 3, 3);
+  int create_status = unit_test_check_not_null(factor, "matrix_from_array(factor_values, 3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The right-hand side b = A * [1, 2, 3]: row 0 is 4 + 24 - 48 = -20, row 1
+  // is 12 + 74 - 129 = -43 and row 2 is -16 - 86 + 294 = 192.
+  double right_hand_side[] = {-20.0, -43.0, 192.0};
+  struct vector *right_hand_side_vector = vector_create(3);
+  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The solution starts filled with 99.0, a value no expected solution item
+  // holds, so a write the solve misses fails the item checks.
+  struct vector *solution = vector_create(3);
+  create_status = unit_test_check_not_null(solution, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (factor == NULL || right_hand_side_vector == NULL || solution == NULL) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(factor);
+    vector_destroy(right_hand_side_vector);
+    vector_destroy(solution);
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < 3; i++) {
+    vector_set(right_hand_side_vector, i, right_hand_side[i]);
+  }
+  int fill_status = vector_fill(solution, 99.0);
+  int check_status = unit_test_check_int(fill_status, 0, "vector_fill(solution, 99.0) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The solve with the known factor writes the solution into the vector.
+  int solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution);
+  check_status = unit_test_check_int(solve_status, 0, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  vector_println(solution);
+  int solution_status = matrix_tests_cholesky_check_solution(solution, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution)");
+  exit_status = unit_test_keep_status(exit_status, solution_status);
+  // Clear the used memory.
+  matrix_destroy(factor);
+  vector_destroy(right_hand_side_vector);
+  vector_destroy(solution);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the solve that follows the factorization, the workflow the issue asks
+ * for: the factorization writes the factor of
+ * A = [[4, 12, -16], [12, 37, -43], [-16, -43, 98]], the solve uses that
+ * factor and returns the known solution x = [1, 2, 3] for b = [-20, -43, 192].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_solve_after_factorization(void) {
+  printf("------------ Matrix Cholesky solve after the factorization. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The matrix to factorize: A = [[4, 12, -16], [12, 37, -43], [-16, -43, 98]].
+  double matrix_values[] = {4.0, 12.0, -16.0, 12.0, 37.0, -43.0, -16.0, -43.0, 98.0};
+  struct matrix *matrix_a = matrix_from_array(matrix_values, 3, 3);
+  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(matrix_values, 3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct matrix *factor = matrix_create(3, 3);
+  create_status = unit_test_check_not_null(factor, "matrix_create(3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The right-hand side b = A * [1, 2, 3] = [-20, -43, 192].
+  double right_hand_side[] = {-20.0, -43.0, 192.0};
+  struct vector *right_hand_side_vector = vector_create(3);
+  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The solution starts filled with 99.0, a value no expected solution item
+  // holds, so a write the solve misses fails the item checks.
+  struct vector *solution = vector_create(3);
+  create_status = unit_test_check_not_null(solution, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (matrix_tests_cholesky_mixed_objects_missing(matrix_a, factor, right_hand_side_vector, solution)) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(matrix_a);
+    matrix_destroy(factor);
+    vector_destroy(right_hand_side_vector);
+    vector_destroy(solution);
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < 3; i++) {
+    vector_set(right_hand_side_vector, i, right_hand_side[i]);
+  }
+  int fill_status = vector_fill(solution, 99.0);
+  int check_status = unit_test_check_int(fill_status, 0, "vector_fill(solution, 99.0) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The factorization writes the factor of A into the matrix.
+  int factor_status = matrix_cholesky_dest(matrix_a, factor);
+  check_status = unit_test_check_int(factor_status, 0, "matrix_cholesky_dest(matrix_a, factor) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The solve with that factor writes the solution into the vector.
+  int solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution);
+  check_status = unit_test_check_int(solve_status, 0, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  vector_println(solution);
+  int solution_status = matrix_tests_cholesky_check_solution(solution, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution)");
+  exit_status = unit_test_keep_status(exit_status, solution_status);
+  // Clear the used memory.
+  matrix_destroy(matrix_a);
+  matrix_destroy(factor);
+  vector_destroy(right_hand_side_vector);
+  vector_destroy(solution);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the Cholesky solve with a missing operand: a NULL factor, right-hand
+ * side or solution each return the error value 1.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_solve_missing_operands(void) {
+  printf("------------ Matrix Cholesky solve with a missing operand. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The known factor of A: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]], row-major.
+  double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
+  struct matrix *factor = matrix_from_array(factor_values, 3, 3);
+  int create_status = unit_test_check_not_null(factor, "matrix_from_array(factor_values, 3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The right-hand side of the known system: b = [-20, -43, 192].
+  double right_hand_side[] = {-20.0, -43.0, 192.0};
+  struct vector *right_hand_side_vector = vector_create(3);
+  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct vector *solution = vector_create(3);
+  create_status = unit_test_check_not_null(solution, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (factor == NULL || right_hand_side_vector == NULL || solution == NULL) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(factor);
+    vector_destroy(right_hand_side_vector);
+    vector_destroy(solution);
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < 3; i++) {
+    vector_set(right_hand_side_vector, i, right_hand_side[i]);
+  }
+  // A missing factor, right-hand side or solution fails the solve.
+  int solve_status = matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution);
+  int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  solve_status = matrix_cholesky_solve_dest(factor, NULL, solution);
+  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, NULL, solution) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, NULL);
+  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, NULL) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Clear the used memory.
+  matrix_destroy(factor);
+  vector_destroy(right_hand_side_vector);
+  vector_destroy(solution);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the Cholesky solve with a factor that cannot be solved with: a
+ * non-square 3-by-2 factor and a 3-by-3 factor with a zero diagonal value
+ * each return the error value 1.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_cholesky_solve_bad_factor(void) {
+  printf("------------ Matrix Cholesky solve with a bad factor. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // A 3-by-2 factor is not square.
+  double rectangular_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0};
+  struct matrix *rectangular = matrix_from_array(rectangular_values, 3, 2);
+  int create_status = unit_test_check_not_null(rectangular, "matrix_from_array(rectangular_values, 3, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // A 3-by-3 factor with a zero diagonal value at (1, 1).
+  double zero_diagonal_values[] = {2.0, 0.0, 0.0, 6.0, 0.0, 0.0, -8.0, 0.0, 3.0};
+  struct matrix *zero_diagonal = matrix_from_array(zero_diagonal_values, 3, 3);
+  create_status = unit_test_check_not_null(zero_diagonal, "matrix_from_array(zero_diagonal_values, 3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The right-hand side of the known system: b = [-20, -43, 192].
+  double right_hand_side[] = {-20.0, -43.0, 192.0};
+  struct vector *right_hand_side_vector = vector_create(3);
+  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct vector *solution = vector_create(3);
+  create_status = unit_test_check_not_null(solution, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (matrix_tests_cholesky_mixed_objects_missing(rectangular, zero_diagonal, right_hand_side_vector, solution)) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(rectangular);
+    matrix_destroy(zero_diagonal);
+    vector_destroy(right_hand_side_vector);
+    vector_destroy(solution);
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < 3; i++) {
+    vector_set(right_hand_side_vector, i, right_hand_side[i]);
+  }
+  // A non-square factor fails the solve.
+  int solve_status = matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution);
+  int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // A zero diagonal value would divide by zero, so the solve fails on it.
+  solve_status = matrix_cholesky_solve_dest(zero_diagonal, right_hand_side_vector, solution);
+  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(zero_diagonal, right_hand_side_vector, solution) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // Clear the used memory.
+  matrix_destroy(rectangular);
+  matrix_destroy(zero_diagonal);
+  vector_destroy(right_hand_side_vector);
+  vector_destroy(solution);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Run every matrix test section on the two 3 * 3 matrices and keep the exit
  * status of every section.
  *
@@ -1493,6 +2019,22 @@ static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *mat
   section_status = matrix_tests_dest_operations();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_transpose();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_on_a_one_by_one();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_errors();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_not_positive_definite();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_after_factorization();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_missing_operands();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_bad_factor();
   exit_status = unit_test_keep_status(exit_status, section_status);
   // Return the exit status.
   return exit_status;
