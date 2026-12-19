@@ -7,6 +7,6 @@
  * @return int
  *   EXIT_SUCCESS when every check passes, otherwise EXIT_FAILURE.
  */
-int vector_tests();
+int vector_tests(void);
 
 #endif

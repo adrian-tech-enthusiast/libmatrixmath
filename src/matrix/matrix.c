@@ -19,7 +19,7 @@ struct matrix *matrix_create(const int rows, const int columns) {
   object->rows = rows;
   object->columns = columns;
   // Try to set the requested matrix capacity.
-  size_t matrix_size = sizeof(struct vector *) * object->rows;
+  size_t matrix_size = sizeof(struct vector *) * (size_t)object->rows;
   object->items = malloc(matrix_size);
   if (object->items == NULL) {
     matrix_destroy(object);
@@ -147,8 +147,8 @@ void matrix_fill_from_array(long double *array, struct matrix *object, const int
  * {@inheritdoc}
  */
 void matrix_fill(struct matrix *object, const long double value) {
-  for (size_t j = 0; j < object->rows; j++) {
-    for (size_t k = 0; k < object->columns; k++) {
+  for (int j = 0; j < object->rows; j++) {
+    for (int k = 0; k < object->columns; k++) {
       matrix_setl(object, j, k, value);
     }
   }
@@ -163,7 +163,7 @@ void matrix_fill_random(struct matrix *object, const long double min, const long
     return;
   }
   // Assign a random value to each element in the matrix.
-  for (size_t j = 0; j < object->rows; j++) {
+  for (int j = 0; j < object->rows; j++) {
     if (object->items[j] != NULL) {
       vector_fill_random(object->items[j], min, max);
     }

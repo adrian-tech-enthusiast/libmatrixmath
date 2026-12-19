@@ -19,7 +19,7 @@ struct vector *vector_create(const int capacity) {
   // Init vector object properties.
   object->capacity = capacity;
   // Try to set the requested vector capacity.
-  size_t items_size = sizeof(struct _vector_item *) * object->capacity;
+  size_t items_size = sizeof(struct _vector_item *) * (size_t)object->capacity;
   object->items = malloc(items_size);
   if (object->items == NULL) {
     vector_destroy(object);
@@ -80,7 +80,7 @@ struct vector **vector_create_multiple(int size) {
     return NULL;
   }
   // Try to set the requested the items memory.
-  size_t items_size = sizeof(struct vector *) * size;
+  size_t items_size = sizeof(struct vector *) * (size_t)size;
   struct vector **items = malloc(items_size);
   return items;
 }
@@ -121,7 +121,7 @@ void vector_destroy_multiple(struct vector **items, int size) {
   if (items == NULL || size <= 0) {
     return;
   }
-  for (size_t i = 0; i < size; i++) {
+  for (int i = 0; i < size; i++) {
     vector_destroy(items[i]);
   }
   free(items);
@@ -190,7 +190,7 @@ struct vector *vector_concatenate(struct vector *a, struct vector *b) {
   }
   // Copy values from vector a.
   long double *val;
-  for (size_t i = 0; i < a->capacity; i++) {
+  for (int i = 0; i < a->capacity; i++) {
     val = vector_getl(a, i);
     if (val == NULL) {
       vector_destroy(result);
@@ -199,8 +199,8 @@ struct vector *vector_concatenate(struct vector *a, struct vector *b) {
     vector_setl(result, i, *val);
   }
   // Copy values from vector b.
-  size_t start = a->capacity;
-  for (size_t j = 0; j < b->capacity; j++) {
+  int start = a->capacity;
+  for (int j = 0; j < b->capacity; j++) {
     val = vector_getl(b, j);
     if (val == NULL) {
       vector_destroy(result);
@@ -227,7 +227,7 @@ struct vector *vector_clone(struct vector *a) {
   }
   // Copy values from vector a.
   long double *val;
-  for (size_t i = 0; i < a->capacity; i++) {
+  for (int i = 0; i < a->capacity; i++) {
     val = vector_getl(a, i);
     if (val != NULL) {
       vector_setl(result, i, (*val));
@@ -246,7 +246,7 @@ int vector_walk(struct vector *a, long double (*callback)(long double)) {
     return 0;
   }
   long double *val;
-  for (size_t i = 0; i < a->capacity; i++) {
+  for (int i = 0; i < a->capacity; i++) {
     val = vector_getl(a, i);
     if (val == NULL) {
       return 0;
@@ -264,7 +264,7 @@ void vector_fill(struct vector *object, const long double value) {
   if (object == NULL) {
     return;
   }
-  for (size_t i = 0; i < object->capacity; i++) {
+  for (int i = 0; i < object->capacity; i++) {
     vector_setl(object, i, value);
   }
 }
@@ -307,7 +307,7 @@ void vector_fill_random(struct vector *object, const long double min, const long
     return;
   }
   // Assign a random value to each element in the vector.
-  for (size_t i = 0; i < object->capacity; i++) {
+  for (int i = 0; i < object->capacity; i++) {
     vector_setl(object, i, random_long_double(min, max));
   }
 }
@@ -325,7 +325,7 @@ int vector_copy(struct vector *src, struct vector *dest) {
     return 1;
   }
   long double *val;
-  for (size_t i = 0; i < src->capacity; i++) {
+  for (int i = 0; i < src->capacity; i++) {
     val = vector_getl(src, i);
     if (val != NULL) {
       vector_setl(dest, i, *val);

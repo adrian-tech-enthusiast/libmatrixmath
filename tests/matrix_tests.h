@@ -7,6 +7,6 @@
  * @return int
  *   EXIT_SUCCESS when every check passes, otherwise EXIT_FAILURE.
  */
-int matrix_tests();
+int matrix_tests(void);
 
 #endif
