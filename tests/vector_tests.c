@@ -726,6 +726,51 @@ static int vector_tests_fill_and_copy(struct vector *a) {
 }
 
 /**
+ * Check the copy into a destination larger than the source, the case the plan
+ * asks for: the copy succeeds and fills the first values, the capacity of the
+ * source, and the values past the source stay as the fill left them. The
+ * destination starts filled with 99.0, a value no copied value holds, so a
+ * write past the source's capacity fails the item checks.
+ *
+ * @param struct vector *a
+ *   The source vector, [4, 3].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_copy_into_larger_destination(struct vector *a) {
+  printf("------------ Vector copy into a larger destination. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The destination is larger than the source: capacity 5 for the source's 2.
+  int dest_capacity = 5;
+  struct vector *dest = vector_create(dest_capacity);
+  int create_status = unit_test_check_not_null(dest, "vector_create(5)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (dest == NULL) {
+    // Nothing to copy into or to free.
+    return EXIT_FAILURE;
+  }
+  // The fill writes the sentinel over the whole destination.
+  int fill_status = vector_fill(dest, 99.0);
+  int check_status = unit_test_check_int(fill_status, 0, "vector_fill(dest, 99.0) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The copy into the larger destination succeeds.
+  int copy_status = vector_copy(a, dest);
+  check_status = unit_test_check_int(copy_status, 0, "vector_copy(a, dest) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The copy fills the first values, [4, 3]; the rest keep the sentinel.
+  double expected_values[] = {4.0, 3.0, 99.0, 99.0, 99.0};
+  int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  int item_status = vector_tests_check_items(dest, expected_values, expected_count, "vector_copy(a, dest) into the larger destination");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  vector_destroy(dest);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check the random vector creation: the caller's fixed-sequence stub generator
  * gives the fill known answers. With min 2.0 and max 4.0 the library scales
  * each stub value u into 2 + u * 2, and the stub returns 0.0, 0.25, 0.5 and
@@ -1090,6 +1135,8 @@ static int vector_tests_run_sections(struct vector *a, struct vector *b) {
   section_status = vector_tests_dest_operations(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_fill_and_copy(a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_copy_into_larger_destination(a);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_create_random();
   exit_status = unit_test_keep_status(exit_status, section_status);
