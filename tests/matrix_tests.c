@@ -158,10 +158,12 @@ static int matrix_tests_setters_and_getters(struct matrix *matrix_a, struct matr
 }
 
 /**
- * Check the multiplication of matrix_a by the scalar 4.5, in place.
+ * Check the multiplication of matrix_a by the scalar 4.5: matrix_scalar_mul
+ * returns the scaled matrix and matrix_scalar_mul_dest scales matrix_a in
+ * place.
  *
  * @param struct matrix *matrix_a
- *   The matrix to multiply, scaled in place.
+ *   The matrix to multiply.
  *
  * @return int
  *   The constant that represent the exit status.
@@ -170,21 +172,80 @@ static int matrix_tests_scalar_multiplication(struct matrix *matrix_a) {
   printf("------------ Matrix multiplication by a scalar[4.5]. ------------\n");
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // Scale the matrix in place; the function returns 0 when it succeeded.
-  int scale_status = matrix_scalar_mul_dest(4.5, matrix_a, matrix_a);
-  int status_check = unit_test_check_int(scale_status, 0, "matrix_scalar_mul_dest(4.5, matrix_a, matrix_a) return value");
-  exit_status = unit_test_keep_status(exit_status, status_check);
-  matrix_print(matrix_a);
   // matrix_a scaled by 4.5: each item of the source array times 4.5, e.g.
   // 4.5 * 1 = 4.5, 4.5 * 7 = 31.5 and 4.5 * 11 = 49.5.
   long double expected_values[] = {4.5L, 9.0L, 13.5L, 22.5L, 27.0L, 31.5L, 40.5L, 45.0L, 49.5L};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  // The variant that returns the scaled matrix; it leaves matrix_a alone.
+  struct matrix *scaled_matrix = matrix_scalar_mul(4.5, matrix_a);
+  int result_status = unit_test_check_not_null(scaled_matrix, "matrix_scalar_mul(4.5, matrix_a)");
+  exit_status = unit_test_keep_status(exit_status, result_status);
+  if (scaled_matrix == NULL) {
+    // Nothing to print or to free.
+    return EXIT_FAILURE;
+  }
+  matrix_print(scaled_matrix);
+  // Every item of the result must hold the scaled value; the rows hold three
+  // columns each.
+  for (int i = 0; i < expected_count; i++) {
+    int row = i / 3;
+    int column = i % 3;
+    int item_status = unit_test_check_matrix_item(scaled_matrix, row, column, expected_values[i], "matrix_scalar_mul(4.5, matrix_a)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
+  }
+  // Clear the used memory: the test owns the returned matrix.
+  matrix_destroy(scaled_matrix);
+  // The variant that scales the matrix in place; it returns 0 when it
+  // succeeded.
+  int scale_status = matrix_scalar_mul_dest(4.5, matrix_a, matrix_a);
+  int status_check = unit_test_check_int(scale_status, 0, "matrix_scalar_mul_dest(4.5, matrix_a, matrix_a) return value");
+  exit_status = unit_test_keep_status(exit_status, status_check);
+  matrix_print(matrix_a);
+  // Every item of the scaled matrix must hold the same value as the returned
+  // one; the rows hold three columns each.
   for (int i = 0; i < expected_count; i++) {
     int row = i / 3;
     int column = i % 3;
     int item_status = unit_test_check_matrix_item(matrix_a, row, column, expected_values[i], "matrix_scalar_mul_dest(4.5, matrix_a, matrix_a)");
     exit_status = unit_test_keep_status(exit_status, item_status);
   }
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that matrix_scalar_mul returns NULL on a source matrix whose values
+ * were never set: a matrix built with matrix_create holds its rows but no
+ * values, so the first read of the source fails. This runs the function's
+ * failure path, so the leak checks verify that the result the function built
+ * is released there (#13).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_scalar_multiplication_unfilled_source(void) {
+  printf("------------ Matrix multiplication by a scalar on an unfilled matrix. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // A created matrix holds its rows but no values, so the scalar multiply
+  // fails on its first read and must release the result it built.
+  struct matrix *unfilled_matrix = matrix_create(3, 3);
+  int create_status = unit_test_check_not_null(unfilled_matrix, "matrix_create(3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (unfilled_matrix == NULL) {
+    // Nothing to multiply or to free.
+    return exit_status;
+  }
+  // The multiply must fail on the first unread value and return NULL.
+  struct matrix *scaled_matrix = matrix_scalar_mul(4.5, unfilled_matrix);
+  if (scaled_matrix != NULL) {
+    printf("[Failed] matrix_scalar_mul(4.5, unfilled_matrix) returned a matrix instead of NULL.\n");
+    matrix_destroy(scaled_matrix);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] matrix_scalar_mul(4.5, unfilled_matrix) is NULL on an unfilled source matrix.\n");
+  // Clear the used memory.
+  matrix_destroy(unfilled_matrix);
   // Return the exit status.
   return exit_status;
 }
@@ -570,6 +631,8 @@ int matrix_tests(void) {
   int section_status = matrix_tests_setters_and_getters(matrix_a, matrix_b, &array_a[0][0], &array_b[0][0]);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_scalar_multiplication(matrix_a);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_scalar_multiplication_unfilled_source();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_addition_and_subtraction(matrix_a, matrix_b);
   exit_status = unit_test_keep_status(exit_status, section_status);
