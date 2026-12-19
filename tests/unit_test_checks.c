@@ -40,7 +40,7 @@ int unit_test_check_long_double(long double actual, long double expected, const 
   // difference a long double, as fabs would truncate it to a double.
   long double value_difference = actual - expected;
   long double difference = fabsl(value_difference);
-  if (difference >= UNIT_TEST_VALUE_TOLERANCE) {
+  if (isnan(difference) || difference >= UNIT_TEST_VALUE_TOLERANCE) {
     printf("[Failed] %s failed: expected %.11Lf, got %.11Lf.\n", check_name, expected, actual);
     return EXIT_FAILURE;
   }
@@ -63,7 +63,7 @@ int unit_test_check_vector_item(struct vector *object, int index, long double ex
   long double actual_value = *item_value;
   long double value_difference = actual_value - expected;
   long double difference = fabsl(value_difference);
-  if (difference >= UNIT_TEST_VALUE_TOLERANCE) {
+  if (isnan(difference) || difference >= UNIT_TEST_VALUE_TOLERANCE) {
     printf("[Failed] %s item %d failed: expected %.11Lf, got %.11Lf.\n", object_name, index, expected, actual_value);
     return EXIT_FAILURE;
   }
@@ -82,7 +82,7 @@ int unit_test_check_vector_item_in_range(struct vector *object, int index, long 
     return EXIT_FAILURE;
   }
   long double actual_value = *item_value;
-  if (actual_value < min || actual_value > max) {
+  if (isnan(actual_value) || actual_value < min || actual_value > max) {
     printf("[Failed] %s item %d failed: expected a value inside [%.11Lf, %.11Lf], got %.11Lf.\n", object_name, index, min, max, actual_value);
     return EXIT_FAILURE;
   }
@@ -105,7 +105,7 @@ int unit_test_check_matrix_item(struct matrix *object, int j, int k, long double
   long double actual_value = *item_value;
   long double value_difference = actual_value - expected;
   long double difference = fabsl(value_difference);
-  if (difference >= UNIT_TEST_VALUE_TOLERANCE) {
+  if (isnan(difference) || difference >= UNIT_TEST_VALUE_TOLERANCE) {
     printf("[Failed] %s item (%d, %d) failed: expected %.11Lf, got %.11Lf.\n", object_name, j, k, expected, actual_value);
     return EXIT_FAILURE;
   }
@@ -124,7 +124,7 @@ int unit_test_check_matrix_item_in_range(struct matrix *object, int j, int k, lo
     return EXIT_FAILURE;
   }
   long double actual_value = *item_value;
-  if (actual_value < min || actual_value > max) {
+  if (isnan(actual_value) || actual_value < min || actual_value > max) {
     printf("[Failed] %s item (%d, %d) failed: expected a value inside [%.11Lf, %.11Lf], got %.11Lf.\n", object_name, j, k, min, max, actual_value);
     return EXIT_FAILURE;
   }
