@@ -1,6 +1,7 @@
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../include/matrixmath.h"
 #include "stub_generator.h"
 #include "unit_test_checks.h"
@@ -20,6 +21,23 @@
  */
 #define RANDOM_MIN 2.0
 #define RANDOM_MAX 4.0
+
+/**
+ * The file the vector_print capture test redirects standard output into.
+ *
+ * Standard C11's freopen can redirect standard output into a named file but
+ * cannot save and restore the original standard output, so the capture test
+ * runs last in the test program and removes the file after reading it; the
+ * working directory is the repository root when .github/build.sh runs.
+ */
+#define VECTOR_PRINT_CAPTURE_FILE "vector_print_capture.txt"
+
+/**
+ * The text vector_print must write for the vector [4, 3]: "[" then every value
+ * as %.13f separated by ", ", then "]"; a missing vector writes nothing, so
+ * the same capture checks both.
+ */
+#define VECTOR_PRINT_EXPECTED_TEXT "[4.0000000000000, 3.0000000000000]"
 
 /**
  * Scale a double value to a range.
@@ -1128,6 +1146,131 @@ int vector_tests(void) {
   // Clear the used memory.
   vector_destroy(a);
   vector_destroy(b);
+  // Return the exit status of every check.
+  return exit_status;
+}
+
+/**
+ * Read a whole file back into a heap block.
+ *
+ * @param const char *file_name
+ *   The file to read.
+ * @param char **captured_text
+ *   On success, points to the file's text in a heap block, NUL-terminated;
+ *   the caller frees it with free(). The helper sets it to NULL on failure.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_read_capture_file(const char *file_name, char **captured_text) {
+  // The text starts missing; only a success hands a block to the caller.
+  *captured_text = NULL;
+  // Open the file for reading.
+  FILE *capture_file = fopen(file_name, "r");
+  if (capture_file == NULL) {
+    return EXIT_FAILURE;
+  }
+  // Go to the end of the file to measure its size.
+  int seek_status = fseek(capture_file, 0, SEEK_END);
+  if (seek_status != 0) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  long captured_size = ftell(capture_file);
+  if (captured_size < 0) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  // Go back to the start of the file to read the text.
+  seek_status = fseek(capture_file, 0, SEEK_SET);
+  if (seek_status != 0) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  // Read the text into a heap block, with its NUL terminator.
+  char *text = malloc((size_t)captured_size + 1);
+  if (text == NULL) {
+    fclose(capture_file);
+    return EXIT_FAILURE;
+  }
+  size_t read_count = fread(text, 1, (size_t)captured_size, capture_file);
+  text[read_count] = '\0';
+  // Close the file; the close frees the stream.
+  fclose(capture_file);
+  // Hand the text to the caller.
+  *captured_text = text;
+  // Return success status.
+  return EXIT_SUCCESS;
+}
+
+/**
+ * Check what vector_print writes: the capture redirects standard output into
+ * a temporary file, prints a missing vector, which writes nothing, then the
+ * vector [4, 3], and compares the captured text with the expected one, byte
+ * for byte.
+ *
+ * Standard C11's freopen can redirect standard output but cannot save and
+ * restore the original, so this section runs last in the test program; main
+ * calls it after every other suite. Its check reports on standard error,
+ * which the redirect leaves alone.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+int vector_tests_output_capture(void) {
+  // The section header prints to standard output before the redirect.
+  printf("------------ Vector print output. ------------\n");
+  // Flush what is buffered, so the capture holds the section's prints only.
+  fflush(stdout);
+  // Redirect standard output into the capture file.
+  FILE *redirected_stream = freopen(VECTOR_PRINT_CAPTURE_FILE, "w", stdout);
+  if (redirected_stream == NULL) {
+    // Standard output cannot be redirected; report on standard error.
+    fprintf(stderr, "[Failed] vector_print capture failed: standard output could not be redirected into %s.\n", VECTOR_PRINT_CAPTURE_FILE);
+    return EXIT_FAILURE;
+  }
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Print a missing vector, which writes nothing, then the vector [4, 3].
+  vector_print(NULL);
+  struct vector *pair = vector_create(2);
+  if (pair == NULL) {
+    // Report on standard error; the capture file is removed below.
+    fprintf(stderr, "[Failed] vector_print capture failed: vector_create(2) returned NULL.\n");
+    exit_status = EXIT_FAILURE;
+  } else {
+    vector_set(pair, 0, 4);
+    vector_set(pair, 1, 3);
+    vector_print(pair);
+    // Clear the used memory.
+    vector_destroy(pair);
+  }
+  // Flush the captured text into the capture file.
+  fflush(stdout);
+  // Read the captured text back.
+  char *captured_text = NULL;
+  int read_status = vector_tests_read_capture_file(VECTOR_PRINT_CAPTURE_FILE, &captured_text);
+  if (read_status == EXIT_FAILURE) {
+    fprintf(stderr, "[Failed] vector_print capture failed: the capture file could not be read back.\n");
+    exit_status = EXIT_FAILURE;
+  } else {
+    // Compare the captured text with the expected one, byte for byte.
+    int text_status = strcmp(captured_text, VECTOR_PRINT_EXPECTED_TEXT);
+    if (text_status != 0) {
+      fprintf(stderr, "[Failed] vector_print output failed: expected %s, got %s.\n", VECTOR_PRINT_EXPECTED_TEXT, captured_text);
+      exit_status = EXIT_FAILURE;
+    } else {
+      fprintf(stderr, "[Passed] vector_print(NULL) and vector_print of [4, 3] wrote the expected text.\n");
+    }
+    // Clear the used memory.
+    free(captured_text);
+  }
+  // Remove the capture file; the test leaves nothing behind.
+  int remove_status = remove(VECTOR_PRINT_CAPTURE_FILE);
+  if (remove_status != 0) {
+    fprintf(stderr, "[Failed] vector_print capture failed: the capture file %s could not be removed.\n", VECTOR_PRINT_CAPTURE_FILE);
+    exit_status = EXIT_FAILURE;
+  }
   // Return the exit status of every check.
   return exit_status;
 }

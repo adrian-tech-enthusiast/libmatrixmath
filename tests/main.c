@@ -21,8 +21,11 @@ int main(int argc, char const *argv[]) {
   (void)argc;
   (void)argv;
   // Run the test suites and keep their exit statuses.
+  int exit_status = EXIT_SUCCESS;
   int vector_test_status = vector_tests();
+  exit_status = unit_test_keep_status(exit_status, vector_test_status);
   int matrix_test_status = matrix_tests();
+  exit_status = unit_test_keep_status(exit_status, matrix_test_status);
   // The allocation checks need the wrapper around malloc, which only
   // the build that defines MATRIXMATH_TEST_MALLOC_WRAPPER provides (see
   // tests/malloc_wrapper.c); every other build skips them.
@@ -32,10 +35,12 @@ int main(int argc, char const *argv[]) {
   int vector_allocation_test_status = vector_allocation_tests();
   allocation_test_status = unit_test_keep_status(allocation_test_status, vector_allocation_test_status);
 #endif
-  if (vector_test_status == EXIT_FAILURE || matrix_test_status == EXIT_FAILURE || allocation_test_status == EXIT_FAILURE) {
-    // A test suite failed.
-    return EXIT_FAILURE;
-  }
-  // Unit tests succeeded.
-  return EXIT_SUCCESS;
+  exit_status = unit_test_keep_status(exit_status, allocation_test_status);
+  // The output capture test runs last: it redirects standard output into a
+  // temporary file, and standard C11 cannot restore the original standard
+  // output, so every other suite must have printed its reports before it.
+  int output_capture_status = vector_tests_output_capture();
+  exit_status = unit_test_keep_status(exit_status, output_capture_status);
+  // Return the exit status of every suite.
+  return exit_status;
 }
