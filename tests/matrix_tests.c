@@ -385,6 +385,37 @@ static int matrix_tests_addition_and_subtraction_on_zero_matrices(void) {
 }
 
 /**
+ * Check that printing a matrix that was never filled is safe: matrix_create
+ * zeroes the values block, so the print reads zeros. The sanitizer and the
+ * Valgrind job check the reads (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_print_never_filled(void) {
+  printf("------------ Matrix print, never filled. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Create the matrix that was never filled.
+  int rows = 2;
+  int columns = 2;
+  struct matrix *fresh_matrix = matrix_create(rows, columns);
+  int create_status = unit_test_check_not_null(fresh_matrix, "matrix_create(2, 2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (fresh_matrix == NULL) {
+    // Nothing to print or to free.
+    return EXIT_FAILURE;
+  }
+  // Print the matrix; the block was never written, so the print reads the
+  // zeros matrix_create left in it.
+  matrix_print(fresh_matrix);
+  // Clear the used memory.
+  matrix_destroy(fresh_matrix);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check the matrix multiplication of a 2x2 by a 2x3 matrix.
  *
  * @return int
@@ -1120,6 +1151,8 @@ static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *mat
   section_status = matrix_tests_addition_and_subtraction(matrix_a, matrix_b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_addition_and_subtraction_on_zero_matrices();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_print_never_filled();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_multiplication();
   exit_status = unit_test_keep_status(exit_status, section_status);

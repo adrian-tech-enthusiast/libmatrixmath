@@ -550,6 +550,36 @@ static int vector_tests_scalar_operations_on_zero_vector(void) {
 }
 
 /**
+ * Check that printing a vector that was never filled is safe: vector_create
+ * zeroes the values block, so the print reads zeros. The sanitizer and the
+ * Valgrind job check the reads (#16).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_print_never_filled(void) {
+  printf("------------ Vector print, never filled. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Create the vector that was never filled.
+  int capacity = 3;
+  struct vector *fresh_vector = vector_create(capacity);
+  int create_status = unit_test_check_not_null(fresh_vector, "vector_create(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (fresh_vector == NULL) {
+    // Nothing to print or to free.
+    return EXIT_FAILURE;
+  }
+  // Print the vector; the block was never written, so the print reads the
+  // zeros vector_create left in it.
+  vector_println(fresh_vector);
+  // Clear the used memory.
+  vector_destroy(fresh_vector);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check the vector operations with destination: the destination starts filled
  * with a value no expected result holds, so a write the operation misses
  * fails the item checks.
@@ -902,6 +932,8 @@ static int vector_tests_run_sections(struct vector *a, struct vector *b) {
   section_status = vector_tests_binary_operations_on_zero_vectors();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_scalar_operations_on_zero_vector();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_print_never_filled();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_dest_operations(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
