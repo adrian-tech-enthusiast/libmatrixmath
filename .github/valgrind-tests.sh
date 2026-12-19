@@ -50,8 +50,11 @@ files_to_compile=$(get_files_to_compile "$CODE_SEARCH_PATHS");
 # Go to the build path, so the -save-temps files stay inside it.
 cd "$BUILD_PATH" || exit;
 
-# Compile the library and the test app, without the sanitizers.
-gcc -O3 -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -o "$BASE_NAME.app" $files_to_compile -lm;
+# Compile the library and the test app, without the sanitizers. The app wraps
+# malloc (-Wl,--wrap=malloc) and defines MATRIXMATH_TEST_MALLOC_WRAPPER, so the
+# allocation failure tests run under Valgrind too (issue #11); see
+# tests/malloc_wrapper.c.
+gcc -O3 -march="$MARCH" -ffp-contract=off -g -fpic -save-temps -Wall -Werror -pedantic-errors $FAMILY_WARNING_FLAGS -DMATRIXMATH_TEST_MALLOC_WRAPPER -Wl,--wrap=malloc -o "$BASE_NAME.app" $files_to_compile -lm;
 if [ $? -ne 0 ]; then
   echo "Valgrind Compile Failed!";
   exit 1;

@@ -25,6 +25,12 @@ struct matrix *matrix_create(const int rows, const int columns) {
     matrix_destroy(object);
     return NULL;
   }
+  // NULL initialize the matrix items, so the failure path below destroys only
+  // the rows that were made: when a row allocation fails, matrix_destroy must
+  // not read the entries the row loop has not set.
+  for (int i = 0; i < object->rows; i++) {
+    object->items[i] = NULL;
+  }
   // Initialize the mtrix row/columns elements.
   for (int i = 0; i < object->rows; i++) {
     object->items[i] = vector_create(object->columns);
@@ -59,14 +65,17 @@ void matrix_destroy(struct matrix *object) {
   if (object == NULL) {
     return;
   }
-  // Free the object items.
-  for (int i = 0; i < object->rows; i++) {
-    if (object->items[i] != NULL) {
-      vector_destroy(object->items[i]);
+  // Free the object items; the array can be missing when the create failed
+  // on its allocation, so check it before the loop reads it.
+  if (object->items != NULL) {
+    for (int i = 0; i < object->rows; i++) {
+      if (object->items[i] != NULL) {
+        vector_destroy(object->items[i]);
+      }
     }
+    free(object->items);
+    object->items = NULL;
   }
-  free(object->items);
-  object->items = NULL;
   // Free the matrix structure itself.
   free(object);
 }
