@@ -3,8 +3,8 @@
 #include "malloc_wrapper.h"
 
 // The wrapper serves the build that links the test app with -Wl,--wrap=malloc
-// and defines MATRIXMATH_TEST_MALLOC_WRAPPER (the canonical test build,
-// .github/build.sh); every other build compiles it away.
+// and -Wl,--wrap=calloc and defines MATRIXMATH_TEST_MALLOC_WRAPPER (the
+// canonical test build, .github/build.sh); every other build compiles it away.
 #ifdef MATRIXMATH_TEST_MALLOC_WRAPPER
 
 // The real allocator: with -Wl,--wrap=malloc, every allocation call in the
@@ -14,6 +14,14 @@ void *__real_malloc(size_t size);
 
 // The entry point the linker redirects the app's allocation calls to.
 void *__wrap_malloc(size_t size);
+
+// The real zeroing allocator: with -Wl,--wrap=calloc, every zeroing
+// allocation call in the app is redirected to __wrap_calloc below, and
+// __real_calloc resolves to the libc function itself.
+void *__real_calloc(size_t count, size_t size);
+
+// The entry point the linker redirects the app's zeroing allocation calls to.
+void *__wrap_calloc(size_t count, size_t size);
 
 // The number of calls since the last reset, the number of the call to fail
 // (0 fails none), and the byte to fill every new block with (0 fills none).
@@ -79,6 +87,37 @@ void *__wrap_malloc(size_t size) {
   if (block != NULL && block_fill_byte != 0) {
     memset(block, block_fill_byte, size);
   }
+  // Return the allocated block.
+  return block;
+}
+
+/**
+ * Serve one calloc call of the test app.
+ *
+ * The linker redirects every zeroing allocation call in the app here
+ * (-Wl,--wrap=calloc). It counts the call and either fails it, when the test
+ * asked for this call number to fail, or serves it from the real allocator.
+ * The fill byte does not apply to a calloc block: calloc zeroes the block by
+ * contract, and the library's zeroed-storage reads rely on that.
+ *
+ * @param size_t count
+ *   The number of items to allocate.
+ * @param size_t size
+ *   The size in bytes of each item.
+ *
+ * @return void*
+ *   The zeroed allocated block, or NULL for the call number the test asked to
+ *   fail.
+ */
+void *__wrap_calloc(size_t count, size_t size) {
+  // Count the call.
+  call_count = call_count + 1;
+  // Fail the call the test asked for, and only that one.
+  if (fail_call_number != 0 && call_count == fail_call_number) {
+    return NULL;
+  }
+  // Serve the call from the real allocator; the block comes zeroed.
+  void *block = __real_calloc(count, size);
   // Return the allocated block.
   return block;
 }
