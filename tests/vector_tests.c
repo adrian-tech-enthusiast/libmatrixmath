@@ -799,6 +799,140 @@ static int vector_tests_fill_random(void) {
 }
 
 /**
+ * Check the zero-filled and value-filled vector creators:
+ * vector_create_zeros gives a vector of zeros, vector_create_with_value one
+ * of its default value, and a capacity of zero or less fails both with NULL.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_create_zeros_and_with_value(void) {
+  printf("------------ Vector create zeros and with value. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // The zero-filled vector: every item reads as 0.0.
+  int capacity = 3;
+  struct vector *zero_vector = vector_create_zeros(capacity);
+  int create_status = unit_test_check_not_null(zero_vector, "vector_create_zeros(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (zero_vector == NULL) {
+    // Nothing to check or to free.
+    return EXIT_FAILURE;
+  }
+  double zero_values[] = {0.0, 0.0, 0.0};
+  int expected_count = sizeof(zero_values) / sizeof(zero_values[0]);
+  int item_status = vector_tests_check_items(zero_vector, zero_values, expected_count, "vector_create_zeros(3)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  vector_destroy(zero_vector);
+  // The value-filled vector: every item holds the default value.
+  struct vector *value_vector = vector_create_with_value(capacity, 4.5);
+  create_status = unit_test_check_not_null(value_vector, "vector_create_with_value(3, 4.5)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (value_vector != NULL) {
+    double value_values[] = {4.5, 4.5, 4.5};
+    item_status = vector_tests_check_items(value_vector, value_values, expected_count, "vector_create_with_value(3, 4.5)");
+    exit_status = unit_test_keep_status(exit_status, item_status);
+    // Clear the used memory.
+    vector_destroy(value_vector);
+  }
+  // A capacity of zero or less fails both creators with NULL.
+  struct vector *missing_vector = vector_create_zeros(0);
+  create_status = unit_test_check_null(missing_vector, "vector_create_zeros(0)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  missing_vector = vector_create_with_value(-1, 4.5);
+  create_status = unit_test_check_null(missing_vector, "vector_create_with_value(-1, 4.5)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the vector list creators and destroyer: vector_create_multiple gives a
+ * list of NULL-initialized items and fails a size of zero or less with NULL;
+ * one item takes a vector and vector_destroy_multiple releases the whole list,
+ * which the sanitizer and Valgrind jobs check for leaks and uninitialized
+ * reads; the destroyer accepts a missing list.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_create_multiple_and_destroy_multiple(void) {
+  printf("------------ Vector create multiple and destroy multiple. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // A size of zero or less fails the creator with NULL.
+  struct vector **missing_list = vector_create_multiple(0);
+  int create_status = unit_test_check_null(missing_list, "vector_create_multiple(0)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  missing_list = vector_create_multiple(-1);
+  create_status = unit_test_check_null(missing_list, "vector_create_multiple(-1)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  // The list of three items starts NULL-initialized.
+  int list_size = 3;
+  struct vector **items = vector_create_multiple(list_size);
+  create_status = unit_test_check_not_null(items, "vector_create_multiple(3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (items == NULL) {
+    // Nothing to fill or to destroy.
+    return EXIT_FAILURE;
+  }
+  for (int i = 0; i < list_size; i++) {
+    if (items[i] == NULL) {
+      printf("[Passed] vector_create_multiple(3) item %d is NULL.\n", i);
+    } else {
+      printf("[Failed] vector_create_multiple(3) item %d failed: expected NULL, got a pointer.\n", i);
+      exit_status = EXIT_FAILURE;
+    }
+  }
+  // One of the three items takes a vector; the others stay missing.
+  struct vector *listed_vector = vector_create(2);
+  create_status = unit_test_check_not_null(listed_vector, "vector_create(2)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  items[1] = listed_vector;
+  // The destroyer releases the whole list, the vector and the list block.
+  vector_destroy_multiple(items, list_size);
+  // The destroyer accepts a missing list and does nothing.
+  vector_destroy_multiple(NULL, list_size);
+  printf("[Passed] vector_destroy_multiple released the list and its items and accepted a missing list.\n");
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check the subtraction of a vector from a scalar on a filled vector:
+ * vector_scalar_sub(4.5, a) gives 4.5 minus each item of a = [4, 3], the
+ * formula the header defines, result[i] = scalar - a[i].
+ *
+ * @param struct vector *a
+ *   The vector to subtract from the scalar, [4, 3].
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_scalar_subtraction(struct vector *a) {
+  printf("------------ Vector subtraction by a scalar. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // 4.5 minus each item of a = [4, 3] is [0.5, 1.5].
+  struct vector *result = vector_scalar_sub(4.5, a);
+  int result_status = unit_test_check_not_null(result, "vector_scalar_sub(4.5, a)");
+  exit_status = unit_test_keep_status(exit_status, result_status);
+  if (result == NULL) {
+    // Nothing to check or to free.
+    return EXIT_FAILURE;
+  }
+  double expected_values[] = {0.5, 1.5};
+  int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
+  int item_status = vector_tests_check_items(result, expected_values, expected_count, "vector_scalar_sub(4.5, a)");
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  // Clear the used memory.
+  vector_destroy(result);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check that the pointer-returning vector operations return NULL when an
  * operand is missing, instead of dereferencing it (#16).
  *
@@ -946,6 +1080,12 @@ static int vector_tests_run_sections(struct vector *a, struct vector *b) {
   section_status = vector_tests_missing_operand_results(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_missing_operand_status(a, b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_create_zeros_and_with_value();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_create_multiple_and_destroy_multiple();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_scalar_subtraction(a);
   exit_status = unit_test_keep_status(exit_status, section_status);
   // Return the exit status.
   return exit_status;
