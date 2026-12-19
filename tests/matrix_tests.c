@@ -316,6 +316,63 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
 }
 
 /**
+ * Check that matrix_add() and matrix_sub() return NULL on source matrices
+ * whose values were never set: a matrix built with matrix_create holds its
+ * rows but no values, so the first read of a source fails. This runs the two
+ * functions' failure paths, so the leak checks verify that the results the
+ * functions built are released there (#14).
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_addition_and_subtraction_unfilled_operands(void) {
+  printf("------------ Matrix addition and subtraction on unfilled matrices. ------------\n");
+  // Keep the exit status of every check.
+  int exit_status = EXIT_SUCCESS;
+  // Created matrices hold their rows but no values, so the operations fail on
+  // their first read and must release the results they built.
+  int rows = 3;
+  int columns = 3;
+  struct matrix *unfilled_matrix_a = matrix_create(rows, columns);
+  int create_status = unit_test_check_not_null(unfilled_matrix_a, "matrix_create(3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  struct matrix *unfilled_matrix_b = matrix_create(rows, columns);
+  create_status = unit_test_check_not_null(unfilled_matrix_b, "matrix_create(3, 3)");
+  exit_status = unit_test_keep_status(exit_status, create_status);
+  if (unfilled_matrix_a == NULL || unfilled_matrix_b == NULL) {
+    // A creation failed; free what exists and fail the suite.
+    matrix_destroy(unfilled_matrix_a);
+    matrix_destroy(unfilled_matrix_b);
+    return exit_status;
+  }
+  // The add must fail on the first unread value and return NULL.
+  struct matrix *sum = matrix_add(unfilled_matrix_a, unfilled_matrix_b);
+  if (sum != NULL) {
+    printf("[Failed] matrix_add(unfilled_matrix_a, unfilled_matrix_b) returned a matrix instead of NULL.\n");
+    matrix_destroy(sum);
+    matrix_destroy(unfilled_matrix_a);
+    matrix_destroy(unfilled_matrix_b);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] matrix_add(unfilled_matrix_a, unfilled_matrix_b) is NULL on unfilled matrices.\n");
+  // The subtraction must fail on the first unread value and return NULL.
+  struct matrix *difference = matrix_sub(unfilled_matrix_a, unfilled_matrix_b);
+  if (difference != NULL) {
+    printf("[Failed] matrix_sub(unfilled_matrix_a, unfilled_matrix_b) returned a matrix instead of NULL.\n");
+    matrix_destroy(difference);
+    matrix_destroy(unfilled_matrix_a);
+    matrix_destroy(unfilled_matrix_b);
+    return EXIT_FAILURE;
+  }
+  printf("[Passed] matrix_sub(unfilled_matrix_a, unfilled_matrix_b) is NULL on unfilled matrices.\n");
+  // Clear the used memory.
+  matrix_destroy(unfilled_matrix_a);
+  matrix_destroy(unfilled_matrix_b);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Check the matrix multiplication of a 2x2 by a 2x3 matrix.
  *
  * @return int
@@ -635,6 +692,8 @@ int matrix_tests(void) {
   section_status = matrix_tests_scalar_multiplication_unfilled_source();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_addition_and_subtraction(matrix_a, matrix_b);
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_addition_and_subtraction_unfilled_operands();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_multiplication();
   exit_status = unit_test_keep_status(exit_status, section_status);

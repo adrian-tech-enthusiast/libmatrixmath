@@ -22,7 +22,9 @@ struct vector *vector_add(struct vector *a, struct vector *b) {
     val1 = vector_getl(a, i);
     val2 = vector_getl(b, i);
     if (val1 == NULL || val2 == NULL) {
-      free(result);
+      // Release the result before returning: destroying it frees the items
+      // and the structure, so the failure path leaks nothing (#14).
+      vector_destroy(result);
       return NULL;
     }
     sum = *val1 + *val2;
@@ -82,7 +84,9 @@ struct vector *vector_sub(struct vector *a, struct vector *b) {
     val1 = vector_getl(a, i);
     val2 = vector_getl(b, i);
     if (val1 == NULL || val2 == NULL) {
-      free(result);
+      // Release the result before returning: destroying it frees the items
+      // and the structure, so the failure path leaks nothing (#14).
+      vector_destroy(result);
       return NULL;
     }
     sub = *val1 - *val2;
@@ -173,7 +177,9 @@ struct vector *vector_hadamard_product(struct vector *a, struct vector *b) {
     val1 = vector_getl(a, i);
     val2 = vector_getl(b, i);
     if (val1 == NULL || val2 == NULL) {
-      free(result);
+      // Release the result before returning: destroying it frees the items
+      // and the structure, so the failure path leaks nothing (#14).
+      vector_destroy(result);
       return NULL;
     }
     mul = (*val1) * (*val2);
@@ -198,6 +204,9 @@ struct vector *vector_scalar_mul(long double scalar, struct vector *a) {
   for (int i = 0; i < a->capacity; i++) {
     val = vector_getl(a, i);
     if (val == NULL) {
+      // Release the result before returning: destroying it frees the items
+      // and the structure, so the failure path leaks nothing (#14).
+      vector_destroy(result);
       return NULL;
     }
     mul = scalar * (*val);
@@ -241,7 +250,9 @@ struct vector *vector_scalar_sub(long double scalar, struct vector *a) {
   for (int i = 0; i < a->capacity; i++) {
     val = vector_getl(a, i);
     if (val == NULL) {
-      free(result);
+      // Release the result before returning: destroying it frees the items
+      // and the structure, so the failure path leaks nothing (#14).
+      vector_destroy(result);
       return NULL;
     }
     sub = scalar - (*val);
