@@ -5,9 +5,11 @@
 #include "unit_test_checks.h"
 #include "vector_allocation_unit_tests.h"
 
-// These checks need the allocation wrapper, which only the build that defines
-// MATRIXMATH_TEST_MALLOC_WRAPPER and links the test app with -Wl,--wrap=malloc
-// provides (see tests/malloc_wrapper.c); every other build compiles them away.
+/**
+ * These checks need the allocation wrapper, which only the build that defines
+ * MATRIXMATH_TEST_MALLOC_WRAPPER and links the test app with -Wl,--wrap=malloc
+ * provides (see tests/malloc_wrapper.c); every other build compiles them away.
+ */
 #ifdef MATRIXMATH_TEST_MALLOC_WRAPPER
 
 /**
@@ -138,4 +140,4 @@ int vector_allocation_tests(void) {
   return exit_status;
 }
 
-#endif /* MATRIXMATH_TEST_MALLOC_WRAPPER */
+#endif // MATRIXMATH_TEST_MALLOC_WRAPPER

@@ -3,9 +3,11 @@
 #include <math.h>
 #include "unit_test_checks.h"
 
-// The tolerance of every value check: 1e-9 sits above double's rounding for
-// the test magnitudes (values up to about 3000 have a spacing near 4.5e-13)
-// and is still tight; every known answer in the tests is exactly representable.
+/**
+ * The tolerance of every value check: 1e-9 sits above double's rounding for
+ * the test magnitudes (values up to about 3000 have a spacing near 4.5e-13)
+ * and is still tight; every known answer in the tests is exactly representable.
+ */
 #define UNIT_TEST_VALUE_TOLERANCE 0.000000001
 
 /** {@inheritdoc} */
