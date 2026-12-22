@@ -2,30 +2,80 @@
 #include <string.h>
 #include "malloc_wrapper.h"
 
-// The wrapper serves the build that links the test app with -Wl,--wrap=malloc
-// and -Wl,--wrap=calloc and defines MATRIXMATH_TEST_MALLOC_WRAPPER (the
-// canonical test build, .github/build.sh); every other build compiles it away.
+/**
+ * The wrapper serves the build that links the test app with -Wl,--wrap=malloc
+ * and -Wl,--wrap=calloc and defines MATRIXMATH_TEST_MALLOC_WRAPPER (the
+ * canonical test build, .github/build.sh); every other build compiles it away.
+ */
 #ifdef MATRIXMATH_TEST_MALLOC_WRAPPER
 
-// The real allocator: with -Wl,--wrap=malloc, every allocation call in the
-// app is redirected to __wrap_malloc below, and __real_malloc resolves to the
-// libc function itself.
+/**
+ * The C library's malloc(): the linker gives it this name when it redirects
+ * every call of the app to __wrap_malloc().
+ *
+ * @param size_t size
+ *   The number of bytes to allocate.
+ *
+ * @return void*
+ *   The new block; otherwise NULL.
+ */
 void *__real_malloc(size_t size);
 
-// The entry point the linker redirects the app's allocation calls to.
+/**
+ * Serve one malloc call of the test app.
+ *
+ * The linker redirects every malloc call in the app here
+ * (-Wl,--wrap=malloc). It counts the call and either fails it, when the test
+ * asked for this call number to fail, or serves it from the real allocator,
+ * filling the new block with the fill byte when the test asked for one.
+ *
+ * @param size_t size
+ *   The number of bytes to allocate.
+ *
+ * @return void*
+ *   The allocated block, or NULL for the call number the test asked to fail.
+ */
 void *__wrap_malloc(size_t size);
 
-// The real zeroing allocator: with -Wl,--wrap=calloc, every zeroing
-// allocation call in the app is redirected to __wrap_calloc below, and
-// __real_calloc resolves to the libc function itself.
+/**
+ * The C library's calloc(): the linker gives it this name when it redirects
+ * every call of the app to __wrap_calloc().
+ *
+ * @param size_t count
+ *   The number of items to allocate.
+ * @param size_t size
+ *   The size in bytes of each item.
+ *
+ * @return void*
+ *   The new block, filled with zeros; otherwise NULL.
+ */
 void *__real_calloc(size_t count, size_t size);
 
-// The entry point the linker redirects the app's zeroing allocation calls to.
+/**
+ * Serve one calloc call of the test app.
+ *
+ * The linker redirects every zeroing allocation call in the app here
+ * (-Wl,--wrap=calloc). It counts the call and either fails it, when the test
+ * asked for this call number to fail, or serves it from the real allocator.
+ * The fill byte does not apply to a calloc block: calloc zeroes the block by
+ * contract, and the library's zeroed-storage reads rely on that.
+ *
+ * @param size_t count
+ *   The number of items to allocate.
+ * @param size_t size
+ *   The size in bytes of each item.
+ *
+ * @return void*
+ *   The zeroed allocated block, or NULL for the call number the test asked to
+ *   fail.
+ */
 void *__wrap_calloc(size_t count, size_t size);
 
-// The number of calls since the last reset, the number of the call to fail
-// (0 fails none), and the byte to fill every new block with (0 fills none).
-// The tests are single-threaded, so plain globals need no lock.
+/**
+ * The number of calls since the last reset, the number of the call to fail
+ * (0 fails none), and the byte to fill every new block with (0 fills none).
+ * The tests are single-threaded, so plain globals need no lock.
+ */
 static int call_count = 0;
 static int fail_call_number = 0;
 static unsigned char block_fill_byte = 0;
@@ -52,20 +102,7 @@ void malloc_wrapper_fill_blocks(unsigned char fill_byte) {
   block_fill_byte = fill_byte;
 }
 
-/**
- * Serve one malloc call of the test app.
- *
- * The linker redirects every malloc call in the app here
- * (-Wl,--wrap=malloc). It counts the call and either fails it, when the test
- * asked for this call number to fail, or serves it from the real allocator,
- * filling the new block with the fill byte when the test asked for one.
- *
- * @param size_t size
- *   The number of bytes to allocate.
- *
- * @return void*
- *   The allocated block, or NULL for the call number the test asked to fail.
- */
+/** {@inheritdoc} */
 void *__wrap_malloc(size_t size) {
   // Count the call.
   call_count = call_count + 1;
@@ -83,24 +120,7 @@ void *__wrap_malloc(size_t size) {
   return block;
 }
 
-/**
- * Serve one calloc call of the test app.
- *
- * The linker redirects every zeroing allocation call in the app here
- * (-Wl,--wrap=calloc). It counts the call and either fails it, when the test
- * asked for this call number to fail, or serves it from the real allocator.
- * The fill byte does not apply to a calloc block: calloc zeroes the block by
- * contract, and the library's zeroed-storage reads rely on that.
- *
- * @param size_t count
- *   The number of items to allocate.
- * @param size_t size
- *   The size in bytes of each item.
- *
- * @return void*
- *   The zeroed allocated block, or NULL for the call number the test asked to
- *   fail.
- */
+/** {@inheritdoc} */
 void *__wrap_calloc(size_t count, size_t size) {
   // Count the call.
   call_count = call_count + 1;
@@ -114,4 +134,4 @@ void *__wrap_calloc(size_t count, size_t size) {
   return block;
 }
 
-#endif /* MATRIXMATH_TEST_MALLOC_WRAPPER */
+#endif // MATRIXMATH_TEST_MALLOC_WRAPPER
