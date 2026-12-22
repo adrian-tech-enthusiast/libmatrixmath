@@ -111,10 +111,10 @@ static int vector_tests_setters_and_getters(void) {
   int exit_status = EXIT_SUCCESS;
   // Create a vector of 20 elements.
   int capacity = 20;
-  struct vector *VectorObject = vector_create(capacity);
-  int create_status = unit_test_check_not_null(VectorObject, "vector_create(20)");
+  struct vector *vector_object = vector_create(capacity);
+  int create_status = unit_test_check_not_null(vector_object, "vector_create(20)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  if (VectorObject == NULL) {
+  if (vector_object == NULL) {
     // Nothing to fill or to free.
     return EXIT_FAILURE;
   }
@@ -122,26 +122,26 @@ static int vector_tests_setters_and_getters(void) {
   double value = 0;
   for (int i = 0; i < capacity; i++) {
     value = normalize_minmax(i, 0, capacity);
-    vector_set(VectorObject, i, value);
+    vector_set(vector_object, i, value);
   }
   // Print the vector.
-  vector_println(VectorObject);
+  vector_println(vector_object);
   // Get value at a specific position.
-  double *item_value = vector_get(VectorObject, 2);
+  double *item_value = vector_get(vector_object, 2);
   printf("The value at position 2 is: [%f]\n", *item_value);
-  item_value = vector_get(VectorObject, 10);
+  item_value = vector_get(vector_object, 10);
   printf("The value at position 10 is: [%f]\n", *item_value);
   // Check the two read-back values against the fill formula.
-  int item_status = unit_test_check_vector_item(VectorObject, 2, -0.8, "VectorObject");
+  int item_status = unit_test_check_vector_item(vector_object, 2, -0.8, "vector_object");
   exit_status = unit_test_keep_status(exit_status, item_status);
-  item_status = unit_test_check_vector_item(VectorObject, 10, 0.0, "VectorObject");
+  item_status = unit_test_check_vector_item(vector_object, 10, 0.0, "vector_object");
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A position past the capacity gives no item.
-  double *missing_item = vector_get(VectorObject, capacity);
-  int check_status = unit_test_check_null(missing_item, "vector_get(VectorObject, 20) past the capacity");
+  double *missing_item = vector_get(vector_object, capacity);
+  int check_status = unit_test_check_null(missing_item, "vector_get(vector_object, 20) past the capacity");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
-  vector_destroy(VectorObject);
+  vector_destroy(vector_object);
   // Return the exit status.
   return exit_status;
 }
