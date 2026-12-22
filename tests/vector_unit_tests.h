@@ -1,5 +1,5 @@
-#ifndef VECTOR_TESTS_H
-#define VECTOR_TESTS_H
+#ifndef VECTOR_UNIT_TESTS_H
+#define VECTOR_UNIT_TESTS_H
 
 /**
  * Vectors tests function.
@@ -22,4 +22,4 @@ int vector_tests(void);
  */
 int vector_tests_output_capture(void);
 
-#endif
+#endif // VECTOR_UNIT_TESTS_H

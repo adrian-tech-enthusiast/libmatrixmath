@@ -30,32 +30,24 @@ static int call_count = 0;
 static int fail_call_number = 0;
 static unsigned char block_fill_byte = 0;
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void malloc_wrapper_reset(void) {
   call_count = 0;
   fail_call_number = 0;
   block_fill_byte = 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void malloc_wrapper_fail_call_number(int call_number) {
   fail_call_number = call_number;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int malloc_wrapper_call_count(void) {
   return call_count;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void malloc_wrapper_fill_blocks(unsigned char fill_byte) {
   block_fill_byte = fill_byte;
 }

@@ -3,9 +3,7 @@
 #include <limits.h>
 #include "../../include/matrixmath.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_create(const int capacity) {
   if (capacity <= 0) {
     // Vector with no capacity not allowed.
@@ -41,17 +39,13 @@ struct vector *vector_create(const int capacity) {
   return object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_create_zeros(const int capacity) {
   // Reuse the generalized function to create a vector with a specific default value.
   return vector_create_with_value(capacity, 0.0);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_create_with_value(const int capacity, double default_value) {
   // Create a new vector object instance.
   struct vector *object = vector_create(capacity);
@@ -65,9 +59,7 @@ struct vector *vector_create_with_value(const int capacity, double default_value
   return object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_create_random(const int capacity, const double min, const double max, double (*uniform)(void *state), void *state) {
   // Create a new vector object instance.
   struct vector *object = vector_create(capacity);
@@ -85,9 +77,7 @@ struct vector *vector_create_random(const int capacity, const double min, const 
   return object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector **vector_create_multiple(int size) {
   // Ensure size is valid.
   if (size <= 0) {
@@ -108,9 +98,7 @@ struct vector **vector_create_multiple(int size) {
   return items;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void vector_destroy(struct vector *object) {
   if (object == NULL) {
     return;
@@ -125,9 +113,7 @@ void vector_destroy(struct vector *object) {
   free(object);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void vector_destroy_multiple(struct vector **items, int size) {
   // Check for NULL or invalid size.
   if (items == NULL || size <= 0) {
@@ -139,9 +125,7 @@ void vector_destroy_multiple(struct vector **items, int size) {
   free(items);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 double *vector_set(struct vector *object, int index, double value) {
   // Check for valid index.
   if (object == NULL || index < 0 || index >= object->capacity) {
@@ -154,9 +138,7 @@ double *vector_set(struct vector *object, int index, double value) {
   return &object->items[index];
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 double *vector_get(struct vector *object, int index) {
   // Check for valid index.
   if (object == NULL || index < 0 || index >= object->capacity) {
@@ -167,9 +149,7 @@ double *vector_get(struct vector *object, int index) {
   return &object->items[index];
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_concatenate(struct vector *a, struct vector *b) {
   // Ensure both vectors are valid.
   if (a == NULL || b == NULL) {
@@ -199,9 +179,7 @@ struct vector *vector_concatenate(struct vector *a, struct vector *b) {
   return result;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct vector *vector_clone(struct vector *a) {
   // Ensure the source vector is valid.
   if (a == NULL) {
@@ -220,9 +198,7 @@ struct vector *vector_clone(struct vector *a) {
   return result;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int vector_walk(struct vector *a, double (*callback)(double)) {
   // Check for NULL pointers.
   if (a == NULL || callback == NULL) {
@@ -238,9 +214,7 @@ int vector_walk(struct vector *a, double (*callback)(double)) {
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int vector_fill(struct vector *object, const double value) {
   // Check for NULL vector object.
   if (object == NULL) {
@@ -254,9 +228,7 @@ int vector_fill(struct vector *object, const double value) {
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int vector_fill_random(struct vector *object, const double min, const double max, double (*uniform)(void *state), void *state) {
   // Check for a NULL object and a NULL generator.
   if (object == NULL || uniform == NULL) {
@@ -273,9 +245,7 @@ int vector_fill_random(struct vector *object, const double min, const double max
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int vector_copy(struct vector *src, struct vector *dest) {
   // Ensure both source and destination are valid.
   if (src == NULL || dest == NULL) {

@@ -5,7 +5,7 @@
 #include "../include/matrixmath.h"
 #include "stub_generator.h"
 #include "unit_test_checks.h"
-#include "vector_tests.h"
+#include "vector_unit_tests.h"
 
 /**
  * Data min and max value.
@@ -66,7 +66,7 @@ static double normalize_minmax(double x, double min, double max) {
  *   The value cubed.
  */
 static double cube(double x) {
-  return (x * x * x);
+  return x * x * x;
 }
 
 /**

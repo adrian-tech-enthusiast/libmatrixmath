@@ -1,16 +1,16 @@
 #include <stdlib.h>
-#include "vector_tests.h"
-#include "matrix_tests.h"
-#include "matrix_allocation_tests.h"
+#include "vector_unit_tests.h"
+#include "matrix_unit_tests.h"
+#include "matrix_allocation_unit_tests.h"
 #include "unit_test_checks.h"
-#include "vector_allocation_tests.h"
+#include "vector_allocation_unit_tests.h"
 
 /**
  * Main controller function.
  *
  * @param int argc
  *   The number of arguments passed by the user in the command line.
- * @param array argv
+ * @param char const *argv[]
  *   Array of char, the arguments names.
  *
  * @return int

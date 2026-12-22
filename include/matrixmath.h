@@ -1,5 +1,5 @@
-#ifndef VECTOR_H
-#define VECTOR_H
+#ifndef MATRIXMATH_H
+#define MATRIXMATH_H
 
 /**
  * The data struct definition for an individual vector object.
@@ -106,7 +106,7 @@ struct vector **vector_create_multiple(int size);
 /**
  * Free the memory associated to a vector object.
  *
- * @param struct vector* object
+ * @param struct vector *object
  *   The vector object to be clean.
  */
 void vector_destroy(struct vector *object);
@@ -124,7 +124,7 @@ void vector_destroy_multiple(struct vector **items, int size);
 /**
  * Sets the double value at the specified index in the given vector.
  *
- * @param struct vector* object
+ * @param struct vector *object
  *   The vector object.
  * @param int index
  *   The position to store the given value.
@@ -140,7 +140,7 @@ double *vector_set(struct vector *object, int index, double value);
 /**
  * Gets the double value stored at the given index in the given vector.
  *
- * @param struct vector* object
+ * @param struct vector *object
  *   The vector object.
  * @param int index
  *   The position to read the value from.
@@ -179,7 +179,7 @@ struct vector *vector_concatenate(struct vector *a, struct vector *b);
 struct vector *vector_clone(struct vector *a);
 
 /**
- * Apply a user supplied function to every member of an vector.
+ * Apply a user supplied function to every member of a vector.
  *
  * @param struct vector *a
  *   The vector to run through the callback function.
@@ -194,7 +194,7 @@ int vector_walk(struct vector *a, double (*callback)(double));
 /**
  * Set the given value in all elements of the given vector.
  *
- * @param struct vector* object
+ * @param struct vector *object
  *   The vector object.
  * @param const double value
  *   The value to set in the vector.
@@ -242,17 +242,12 @@ int vector_fill_random(struct vector *object, const double min, const double max
  */
 int vector_copy(struct vector *src, struct vector *dest);
 
-#endif
-
-#ifndef VECTOR_ALGEBRAIC_OPERATIONS_H
-#define VECTOR_ALGEBRAIC_OPERATIONS_H
-
 /**
  * Vector addition.
  *
- * @param struct vector* a
+ * @param struct vector *a
  *   The first vector object to be added.
- * @param struct vector* b
+ * @param struct vector *b
  *   The second vector object to be added.
  *
  * @return struct vector*
@@ -263,11 +258,11 @@ struct vector *vector_add(struct vector *a, struct vector *b);
 /**
  * Vector addition with destination.
  *
- * @param struct vector* a
+ * @param struct vector *a
  *   The first vector object to be added.
- * @param struct vector* b
+ * @param struct vector *b
  *   The second vector object to be added.
- * @param struct vector* dest
+ * @param struct vector *dest
  *   The destination vector where the results of the operation will be stored.
  *
  * @return int
@@ -278,9 +273,9 @@ int vector_add_dest(struct vector *a, struct vector *b, struct vector *dest);
 /**
  * Vector subtraction.
  *
- * @param struct vector* a
+ * @param struct vector *a
  *   The first vector object to be subtracted.
- * @param struct vector* b
+ * @param struct vector *b
  *   The second vector object to be subtracted.
  *
  * @return struct vector*
@@ -290,11 +285,11 @@ struct vector *vector_sub(struct vector *a, struct vector *b);
 /**
  * Vector subtraction with destination.
  *
- * @param struct vector* a
+ * @param struct vector *a
  *   The first vector object to be subtracted.
- * @param struct vector* b
+ * @param struct vector *b
  *   The second vector object to be subtracted.
- * @param struct vector* dest
+ * @param struct vector *dest
  *   The destination vector where the results of the operation will be stored.
  *
  * @return int
@@ -307,9 +302,9 @@ int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest);
  *
  * The product is written into the double the caller provides.
  *
- * @param struct vector* a
+ * @param struct vector *a
  *   The first vector object to be multiplied.
- * @param struct vector* b
+ * @param struct vector *b
  *   The second vector object to be multiplied.
  * @param double *result
  *   The storage the caller provides for the product.
@@ -326,12 +321,12 @@ int vector_dot_product(struct vector *a, struct vector *b, double *result);
  * a vector b = [9, 10, 11], then the Hadamard product would be
  * c = a * b = [(1*9), (2*10), (3*11)] = [9, 20, 33].
  *
- * @param struct vector* a
+ * @param struct vector *a
  *   The first vector object to be multiplied.
- * @param struct vector* b
+ * @param struct vector *b
  *   The second vector object to be multiplied.
  *
- * @return struct vector *
+ * @return struct vector*
  *   The new vector instance with the Hadamard product of the two given vectors; otherwise NULL.
  */
 struct vector *vector_hadamard_product(struct vector *a, struct vector *b);
@@ -341,7 +336,7 @@ struct vector *vector_hadamard_product(struct vector *a, struct vector *b);
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct vector* a
+ * @param struct vector *a
  *   The second vector object to be multiplied.
  *
  * @return struct vector*
@@ -354,9 +349,9 @@ struct vector *vector_scalar_mul(double scalar, struct vector *a);
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct vector* a
+ * @param struct vector *a
  *   The second vector object to be multiplied.
- * @param struct vector* dest
+ * @param struct vector *dest
  *   The destination vector where the results of the operation will be stored.
  *
  * @return int
@@ -369,7 +364,7 @@ int vector_scalar_mul_dest(double scalar, struct vector *a, struct vector *dest)
  *
  * @param double scalar
  *   The scalar to be subtracted.
- * @param struct vector* a
+ * @param struct vector *a
  *   The first vector object to be subtracted.
  *
  * @return struct vector*
@@ -377,15 +372,10 @@ int vector_scalar_mul_dest(double scalar, struct vector *a, struct vector *dest)
  */
 struct vector *vector_scalar_sub(double scalar, struct vector *a);
 
-#endif
-
-#ifndef VECTOR_PRINT_H
-#define VECTOR_PRINT_H
-
 /**
  * Prints a vector object.
  *
- * @param struct vector* object
+ * @param struct vector *object
  *   The vector object to be print.
  */
 void vector_print(struct vector *object);
@@ -393,15 +383,10 @@ void vector_print(struct vector *object);
 /**
  * Prints a vector object followed by a newline.
  *
- * @param struct vector* object
+ * @param struct vector *object
  *   The vector object to be printed.
  */
 void vector_println(struct vector *object);
-
-#endif
-
-#ifndef MATRIX_H
-#define MATRIX_H
 
 /**
  * The data struct definition for a matrix object using row-major order.
@@ -484,7 +469,7 @@ struct matrix *matrix_create_random(const int rows, const int columns, const dou
 /**
  * Free the memory associated to a matrix object.
  *
- * @param struct matrix* object
+ * @param struct matrix *object
  *   The matrix object to be clean.
  */
 void matrix_destroy(struct matrix *object);
@@ -492,7 +477,7 @@ void matrix_destroy(struct matrix *object);
 /**
  * Check if the given positions j and k are valid in the given matrix object.
  *
- * @param struct matrix* object
+ * @param struct matrix *object
  *   The matrix object.
  * @param int j
  *   The j position to check.
@@ -507,7 +492,7 @@ int matrix_check_boundaries(struct matrix *object, int j, int k);
 /**
  * Sets the double value at the specified index in the given matrix.
  *
- * @param struct matrix* object
+ * @param struct matrix *object
  *   The matrix object.
  * @param int j
  *   The j position to store the given value.
@@ -525,7 +510,7 @@ double *matrix_set(struct matrix *object, int j, int k, double value);
 /**
  * Gets the double value stored at the given index in the given matrix.
  *
- * @param struct matrix* object
+ * @param struct matrix *object
  *   The matrix object.
  * @param int j
  *   The row position to read the value from.
@@ -556,7 +541,7 @@ struct matrix *matrix_from_array(double *array, const int rows, const int column
 /**
  * Set the given value in all elements of the given matrix.
  *
- * @param struct matrix* object
+ * @param struct matrix *object
  *   The matrix object.
  * @param const double value
  *   The value to set in the matrix.
@@ -594,7 +579,7 @@ int matrix_fill_random(struct matrix *object, const double min, const double max
  *
  * @param double *array
  *   The pointer to the tip(first) value on the array, row after row.
- * @param struct matrix* object
+ * @param struct matrix *object
  *   The matrix object.
  * @param const int rows
  *   The number of rows in the matrix.
@@ -621,17 +606,12 @@ int matrix_fill_from_array(double *array, struct matrix *object, const int rows,
  */
 int matrix_copy(struct matrix *src, struct matrix *dest);
 
-#endif
-
-#ifndef MATRIX_ALGEBRAIC_OPERATIONS_H
-#define MATRIX_ALGEBRAIC_OPERATIONS_H
-
 /**
  * Matrix addition.
  *
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The first matrix object to be added.
- * @param struct matrix* b
+ * @param struct matrix *b
  *   The second matrix object to be added.
  *
  * @return struct matrix*
@@ -642,11 +622,11 @@ struct matrix *matrix_add(struct matrix *a, struct matrix *b);
 /**
  * Matrix addition with destination.
  *
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The first matrix object to be added.
- * @param struct matrix* b
+ * @param struct matrix *b
  *   The second matrix object to be added.
- * @param struct matrix* dest
+ * @param struct matrix *dest
  *   The destination matrix where the results of the operation will be stored.
  *
  * @return int
@@ -657,9 +637,9 @@ int matrix_add_dest(struct matrix *a, struct matrix *b, struct matrix *dest);
 /**
  * Matrix subtraction.
  *
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The first matrix object to be subtracted.
- * @param struct matrix* b
+ * @param struct matrix *b
  *   The second matrix object to be subtracted.
  *
  * @return struct matrix*
@@ -670,11 +650,11 @@ struct matrix *matrix_sub(struct matrix *a, struct matrix *b);
 /**
  * Matrix subtraction with destination.
  *
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The first matrix object to be subtracted.
- * @param struct matrix* b
+ * @param struct matrix *b
  *   The second matrix object to be subtracted.
- * @param struct matrix* dest
+ * @param struct matrix *dest
  *   The destination matrix where the results of the operation will be stored.
  *
  * @return int
@@ -685,9 +665,9 @@ int matrix_sub_dest(struct matrix *a, struct matrix *b, struct matrix *dest);
 /**
  * Matrix multiplication.
  *
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The first matrix object to be multiplied.
- * @param struct matrix* b
+ * @param struct matrix *b
  *   The second matrix object to be multiplied.
  *
  * @return struct matrix*
@@ -700,7 +680,7 @@ struct matrix *matrix_mul(struct matrix *a, struct matrix *b);
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The second matrix object to be multiplied.
  *
  * @return struct matrix*
@@ -713,9 +693,9 @@ struct matrix *matrix_scalar_mul(double scalar, struct matrix *a);
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The second matrix object to be multiplied.
- * @param struct matrix* dest
+ * @param struct matrix *dest
  *   The destination matrix where the results of the operation will be stored.
  *
  * @return int
@@ -726,9 +706,9 @@ int matrix_scalar_mul_dest(double scalar, struct matrix *a, struct matrix *dest)
 /**
  * Matrix by vector multiplication.
  *
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The matrix object to be multiplied.
- * @param struct vector* b
+ * @param struct vector *b
  *   The vector object to be multiplied.
  *
  * @return struct vector*
@@ -739,7 +719,7 @@ struct vector *matrix_mul_vector(struct matrix *a, struct vector *b);
 /**
  * Transpose the given matrix.
  *
- * @param struct matrix* a
+ * @param struct matrix *a
  *   The matrix object to transpose.
  *
  * @return struct matrix*
@@ -747,23 +727,13 @@ struct vector *matrix_mul_vector(struct matrix *a, struct vector *b);
  */
 struct matrix *matrix_transpose(struct matrix *a);
 
-#endif
-
-#ifndef MATRIX_PRINT_H
-#define MATRIX_PRINT_H
-
 /**
  * Prints a matrix object.
  *
- * @param struct matrix* object
+ * @param struct matrix *object
  *   The matrix object to be print.
  */
 void matrix_print(struct matrix *object);
-
-#endif
-
-#ifndef MATRIX_CASTING_H
-#define MATRIX_CASTING_H
 
 /**
  * Convert the given matrix into a vector.
@@ -771,7 +741,7 @@ void matrix_print(struct matrix *object);
  * A one-row or one-column matrix gives its values; any other shape has no
  * single vector that holds it.
  *
- * @param struct matrix* m
+ * @param struct matrix *m
  *   The matrix object to be type casted.
  *
  * @return struct vector*
@@ -783,18 +753,13 @@ struct vector *matrix_to_vector(struct matrix *m);
 /**
  * Convert the given vector into a one column matrix.
  *
- * @param struct vector* a
+ * @param struct vector *a
  *   The vector object to be type casted.
  *
  * @return struct matrix*
  *   The pointer to the new matrix instance, otherwise NULL.
  */
 struct matrix *vector_to_matrix(struct vector *a);
-
-#endif
-
-#ifndef MATRIX_CHOLESKY_H
-#define MATRIX_CHOLESKY_H
 
 /**
  * The Cholesky factorization of a symmetric positive-definite matrix.
@@ -859,4 +824,4 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
  */
 int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector *dest);
 
-#endif
+#endif // MATRIXMATH_H

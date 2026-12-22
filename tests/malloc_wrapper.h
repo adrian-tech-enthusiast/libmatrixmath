@@ -47,4 +47,4 @@ int malloc_wrapper_call_count(void);
  */
 void malloc_wrapper_fill_blocks(unsigned char fill_byte);
 
-#endif
+#endif // MALLOC_WRAPPER_H

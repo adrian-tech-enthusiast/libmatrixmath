@@ -3,9 +3,7 @@
 #include <limits.h>
 #include "../../include/matrixmath.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct matrix *matrix_create(const int rows, const int columns) {
   if (rows <= 0 || columns <= 0) {
     // Matrix with no capacity not allowed.
@@ -56,9 +54,7 @@ struct matrix *matrix_create(const int rows, const int columns) {
   return object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, double (*uniform)(void *state), void *state) {
   // Create a new matrix object instance.
   struct matrix *object = matrix_create(rows, columns);
@@ -76,9 +72,7 @@ struct matrix *matrix_create_random(const int rows, const int columns, const dou
   return object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void matrix_destroy(struct matrix *object) {
   if (object == NULL) {
     return;
@@ -93,9 +87,7 @@ void matrix_destroy(struct matrix *object) {
   free(object);
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_check_boundaries(struct matrix *object, int j, int k) {
   if (object == NULL || j < 0 || j >= object->rows || k < 0 || k >= object->columns) {
     return 0;
@@ -103,9 +95,7 @@ int matrix_check_boundaries(struct matrix *object, int j, int k) {
   return 1;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 double *matrix_set(struct matrix *object, int j, int k, double value) {
   // Check if the requested positions are valid.
   if (matrix_check_boundaries(object, j, k) == 0) {
@@ -120,9 +110,7 @@ double *matrix_set(struct matrix *object, int j, int k, double value) {
   return &object->items[item_index];
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 double *matrix_get(struct matrix *object, int j, int k) {
   // Check if the requested positions are valid.
   if (matrix_check_boundaries(object, j, k) == 0) {
@@ -135,9 +123,7 @@ double *matrix_get(struct matrix *object, int j, int k) {
   return &object->items[item_index];
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 struct matrix *matrix_from_array(double *array, const int rows, const int columns) {
   // Check the array and the dimensions before building.
   if (array == NULL || rows <= 0 || columns <= 0) {
@@ -154,9 +140,7 @@ struct matrix *matrix_from_array(double *array, const int rows, const int column
   return object;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_fill(struct matrix *object, const double value) {
   // Check for a NULL matrix object.
   if (object == NULL) {
@@ -174,9 +158,7 @@ int matrix_fill(struct matrix *object, const double value) {
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_fill_random(struct matrix *object, const double min, const double max, double (*uniform)(void *state), void *state) {
   // Check for a NULL object and a NULL generator.
   if (object == NULL || uniform == NULL) {
@@ -197,9 +179,7 @@ int matrix_fill_random(struct matrix *object, const double min, const double max
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_fill_from_array(double *array, struct matrix *object, const int rows, const int columns) {
   // Check the object and the array are present before reading them.
   if (object == NULL || array == NULL) {
@@ -228,9 +208,7 @@ int matrix_fill_from_array(double *array, struct matrix *object, const int rows,
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_copy(struct matrix *src, struct matrix *dest) {
   // Check the source and destination are present before reading them.
   if (src == NULL || dest == NULL) {

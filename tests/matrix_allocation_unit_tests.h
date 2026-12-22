@@ -1,5 +1,5 @@
-#ifndef MATRIX_ALLOCATION_TESTS_H
-#define MATRIX_ALLOCATION_TESTS_H
+#ifndef MATRIX_ALLOCATION_UNIT_TESTS_H
+#define MATRIX_ALLOCATION_UNIT_TESTS_H
 
 /**
  * Matrix allocation failure tests function.
@@ -16,4 +16,4 @@
  */
 int matrix_allocation_tests(void);
 
-#endif
+#endif // MATRIX_ALLOCATION_UNIT_TESTS_H

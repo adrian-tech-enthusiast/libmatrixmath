@@ -1,5 +1,5 @@
-#ifndef VECTOR_ALLOCATION_TESTS_H
-#define VECTOR_ALLOCATION_TESTS_H
+#ifndef VECTOR_ALLOCATION_UNIT_TESTS_H
+#define VECTOR_ALLOCATION_UNIT_TESTS_H
 
 /**
  * Vector allocation checks function.
@@ -19,4 +19,4 @@
  */
 int vector_allocation_tests(void);
 
-#endif
+#endif // VECTOR_ALLOCATION_UNIT_TESTS_H

@@ -1,9 +1,7 @@
 #include <stdio.h>
 #include "../../include/matrixmath.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void matrix_print(struct matrix *object) {
   // Handle a NULL matrix object.
   if (object == NULL) {

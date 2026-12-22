@@ -3,7 +3,7 @@
 #include "../include/matrixmath.h"
 #include "malloc_wrapper.h"
 #include "unit_test_checks.h"
-#include "vector_allocation_tests.h"
+#include "vector_allocation_unit_tests.h"
 
 // These checks need the allocation wrapper, which only the build that defines
 // MATRIXMATH_TEST_MALLOC_WRAPPER and links the test app with -Wl,--wrap=malloc
@@ -125,9 +125,7 @@ static int vector_allocation_tests_create_allocation_failures(void) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int vector_allocation_tests(void) {
   printf("------------ Vector allocation checks. ------------\n");
   // Keep the exit status of every check.

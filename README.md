@@ -1,78 +1,57 @@
-## Lib Matrix Math: A C library for Linear Algebra computations with essential functionality for matrix and vector operations.
+# libmatrixmath
 
-Welcome to the C Matrix Math Library, a robust C library tailored for linear algebra computations, offering essential functionality for matrix and vector operations. Whether you're a beginner or an experienced developer, this library provides a powerful toolkit to handle various mathematical tasks with ease.
+A C library for linear algebra with vectors and matrices of `double`, stored in row-major order.
 
-Equipped with a user-friendly API, it provides the foundation for numerical computations in diverse fields such as scientific computing, machine learning, and computer graphics. Simplify complex mathematical tasks with this versatile and reliable tool.
+## Features
 
-### Features
+- **Vectors:** sums, differences, the dot product, the Hadamard product, scaling, and a function of
+  your own applied to each value.
+- **Matrices:** sums, differences, products, scaling and transposition.
+- **Cholesky factorization:** factor a symmetric positive-definite matrix, and solve A x = b with
+  the factor.
+- **Your storage or a new object:** the functions that end in `_dest` write into an object you pass,
+  and allocate nothing for the result.
+- **Your own random numbers:** filling with random values takes a `double (*uniform)(void *state)`
+  and its state, so the library holds no global state.
 
-- **Matrix Operations**: Perform common matrix operations such as addition, subtraction, multiplication, and transposition.
-- **Vector Operations**: Handle vector manipulations including dot product, Hadamard product, and vector scaling.
-- **Cholesky factorization**: factor a symmetric positive-definite matrix and solve A x = b with the factor, into storage you pass.
-- **Random Values**: Fill a vector or matrix with values in [min, max) from your own generator, a `double (*uniform)(void *state)` with its state, so the library holds no global state and picks no algorithm.
-- **Documentation**: Comprehensive documentation and examples are provided to help you get started quickly and easily.
-- **Open Source**: The library is open source and actively maintained, allowing for community contributions and enhancements.
+## Requirements
 
-### Prerequisites
+You need a C compiler, such as `gcc` or `clang`.
 
-- C compiler (e.g., GCC, Clang)
-- Make build system (optional)
+## Installation
 
-### Getting Started
+The newest version is on the
+[releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
+install version 2.1.0:
 
-To get started with the C Matrix Math Library, simply clone the repository and follow the installation instructions below. Once installed, explore the documentation and examples to start incorporating matrix and vector operations into your C projects.
+1. Download the library and its header:
 
-### Installation
+   ```bash
+   VERSION=v2.1.0
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so -o /usr/local/lib/libmatrixmath.so
+   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/matrixmath.h -o /usr/local/include/matrixmath.h
+   ```
 
-To make sure you obtain the most updated stable version of [shared library](https://en.wikipedia.org/wiki/Library_(computing)#Shared_libraries)(a DLL in Windows or .so in Unix/Linux), you’ll download this software from its [official Github repository](https://github.com/adrian-tech-enthusiast/libmatrixmath).
+2. Tell the system where it is. The second command prints the path when it is found:
 
-First, confirm the latest version available in their [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). At the time of this writing, the most current stable version is `2.1.0`.
+   ```bash
+   sudo ldconfig
+   ldconfig -p | grep libmatrixmath.so
+   ```
 
-1. The following command will download the `2.1.0` release and save the shared library file at /usr/local/lib/libmatrixmath.so, which will make this library globally accessible to clients:
+To put the library into your program instead, link `libmatrixmath.a` from the same release. To build
+both yourself, clone the repository and run `.github/build.sh install`, which writes to
+`/usr/local`, or to the folder in `PREFIX`.
 
-    ```bash
-    sudo curl -L "https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/v2.1.0/libmatrixmath.so" -o /usr/local/lib/libmatrixmath.so
-    ```
+## Usage
 
-2. Next, We need to tell the loader it is available for use, so let us update the cache, invoke the `ldconfig` utility, which configures the system's dynamic loader. This configuration ensures that the loader will find the newly published library:
+### Example
 
-    ```bash
-    sudo ldconfig;
-    ```
-
-    That should create a link to our shared library and update the cache so it is available for immediate use. To verify you can run:
-
-    ```bash
-    ldconfig -p | grep matrixmath
-    ```
-
-3. Copy the library header file(`matrixmath.h`) to where it can be included in one of the C compiler's search path. Typical locations are `/usr/include` and `/usr/local/include`;
-
-    ```bash
-    sudo curl -L "https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/v2.1.0/include/matrixmath.h" -o /usr/local/include/matrixmath.h;
-    ```
-
-    This allows the library header file to be included in your C project as follows:
-
-    ```c
-    #include <stdio.h>  /* standard input/output functions */
-    #include <matrixmath.h> /* C Matrix Math Library functions */
-    ```
-    Without this `#include`, the compiler would complain about missing declarations for functions provided by the C Matrix Math Library. 
-
-4. Finally in order to compile your code with the library, add the link flag to the library during the compilation of your C project: 
-
-    ```bash
-    gcc -o tester tester.c -lmatrixmath
-    ```
-
-### Example Usage
-
-Here's a basic example demonstrating how to use the library to perform matrix multiplication:
+It multiplies two matrices:
 
 ```c
-#include <stdio.h>
 #include <matrixmath.h>
+#include <stdio.h>
 
 int main(void) {
   // Define the values of the two matrices, one row after the other.
@@ -98,7 +77,7 @@ int main(void) {
 }
 ```
 
-It prints the product of the two matrices:
+It prints their product:
 
 ```text
 Result of A * B:
@@ -108,23 +87,46 @@ Result of A * B:
 ]
 ```
 
-### Contributions
+### Compiling
 
-Contributions to the C Matrix Math Library are welcome! Whether it's reporting issues, suggesting new features, or submitting pull requests, we appreciate any and all contributions from the community.
+Save an example as `my_program.c`, and link it with the library:
 
-If you'd like to contribute, please follow these steps:
+```bash
+gcc -o my_program my_program.c -lmatrixmath
+```
 
-1. Fork the repository
-2. Create your feature branch (git checkout -b feature/my-feature)
-3. Commit your changes (git commit -am 'Add my feature')
-4. Push to the branch (git push origin feature/my-feature)
-5. Create a new Pull Request
+## API
 
-### License
+Each function is described in [`include/matrixmath.h`](include/matrixmath.h). The names say what
+they work on:
 
-This library is licensed under the `GNU General Public License v3.0` License. See the LICENSE file for details.
+| Function | What it does |
+|---|---|
+| `vector_create()`, `vector_create_zeros()`, `vector_create_with_value()`, `vector_create_random()`, `vector_create_multiple()` | make vectors |
+| `matrix_create()`, `matrix_create_random()`, `matrix_from_array()` | make matrices |
+| `vector_get()`, `vector_set()`, `matrix_get()`, `matrix_set()` | read and write one value, inside the bounds only |
+| `vector_fill()`, `vector_fill_random()`, `matrix_fill()`, `matrix_fill_random()`, `matrix_fill_from_array()` | set every value |
+| `vector_clone()`, `vector_copy()`, `vector_concatenate()`, `matrix_copy()` | copy and join |
+| `vector_add()`, `vector_sub()`, `vector_scalar_mul()`, `vector_scalar_sub()`, `vector_dot_product()`, `vector_hadamard_product()`, `vector_walk()` | calculate with vectors |
+| `matrix_add()`, `matrix_sub()`, `matrix_mul()`, `matrix_scalar_mul()`, `matrix_mul_vector()`, `matrix_transpose()` | calculate with matrices |
+| `matrix_cholesky_dest()`, `matrix_cholesky_solve_dest()` | factor a matrix, and solve with the factor |
+| `matrix_to_vector()`, `vector_to_matrix()` | convert one into the other |
+| `vector_print()`, `vector_println()`, `matrix_print()` | print |
+| `vector_destroy()`, `vector_destroy_multiple()`, `matrix_destroy()` | free |
 
-### Acknowledgments
+## Contributing
 
-- Inspired by the need for efficient linear algebra operations in C.
-- Special thanks to contributors and open-source libraries that provided inspiration and guidance.
+Bug reports and pull requests are welcome.
+
+1. Fork the repository, and create a branch for your change.
+2. Make the change with a test for it, and run `.github/build.sh`, which builds the library and runs
+   the tests.
+3. Open a pull request that says what you changed and why.
+
+## License
+
+This library is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+## Contact
+
+Mr. Adrián Morelos, <adrian.tech.enthusiast@gmail.com>

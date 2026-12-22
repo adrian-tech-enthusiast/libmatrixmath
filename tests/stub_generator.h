@@ -30,4 +30,4 @@ struct stub_generator_state {
  */
 double stub_uniform(void *state);
 
-#endif
+#endif // STUB_GENERATOR_H

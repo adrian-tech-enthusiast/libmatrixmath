@@ -1,5 +1,5 @@
-#ifndef MATRIX_TESTS_H
-#define MATRIX_TESTS_H
+#ifndef MATRIX_UNIT_TESTS_H
+#define MATRIX_UNIT_TESTS_H
 
 /**
  * Matrixs tests function.
@@ -9,4 +9,4 @@
  */
 int matrix_tests(void);
 
-#endif
+#endif // MATRIX_UNIT_TESTS_H

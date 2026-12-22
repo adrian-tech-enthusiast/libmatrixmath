@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../include/matrixmath.h"
-#include "matrix_tests.h"
+#include "matrix_unit_tests.h"
 #include "stub_generator.h"
 #include "unit_test_checks.h"
 
@@ -2494,6 +2494,48 @@ static int matrix_tests_cholesky_solve_solution_sizes(void) {
 }
 
 /**
+ * Run the test sections of the Cholesky factorization and of its solver.
+ *
+ * @return int
+ *   The constant that represents the exit status.
+ */
+static int matrix_tests_run_cholesky_sections(void) {
+  int exit_status = EXIT_SUCCESS;
+  int section_status = matrix_tests_cholesky_factorization();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_on_a_one_by_one();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_missing_operands();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_non_square_matrix();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_mismatched_dimensions();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_non_finite_pivot();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_ignores_the_upper_triangle();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_factorization_not_positive_definite();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_after_factorization();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_missing_operands();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_bad_factor();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_bad_diagonal_values();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_right_hand_side_sizes();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_cholesky_solve_solution_sizes();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  // Return the exit status.
+  return exit_status;
+}
+
+/**
  * Run every matrix test section on the two 3 * 3 matrices and keep the exit
  * status of every section.
  *
@@ -2558,35 +2600,7 @@ static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *mat
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_transpose();
   exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization_on_a_one_by_one();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization_missing_operands();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization_non_square_matrix();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization_mismatched_dimensions();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization_non_finite_pivot();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization_ignores_the_upper_triangle();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_factorization_not_positive_definite();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_solve();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_solve_after_factorization();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_solve_missing_operands();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_solve_bad_factor();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_solve_bad_diagonal_values();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_solve_right_hand_side_sizes();
-  exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_cholesky_solve_solution_sizes();
+  section_status = matrix_tests_run_cholesky_sections();
   exit_status = unit_test_keep_status(exit_status, section_status);
   // Return the exit status.
   return exit_status;
