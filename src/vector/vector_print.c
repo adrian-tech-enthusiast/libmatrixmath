@@ -1,9 +1,7 @@
 #include <stdio.h>
 #include "../../include/matrixmath.h"
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void vector_print(struct vector *object) {
   // Handle a NULL vector object.
   if (object == NULL) {
@@ -22,9 +20,7 @@ void vector_print(struct vector *object) {
   printf("]");
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 void vector_println(struct vector *object) {
   vector_print(object);
   printf("\n");

@@ -3,8 +3,71 @@
 #include "../../include/matrixmath.h"
 
 /**
- * {@inheritdoc}
+ * Computes A(i, j) minus the sum of L(i, k) * L(j, k) for every k < j.
+ *
+ * @param const struct matrix *a
+ *   The matrix A to factor.
+ * @param const struct matrix *factor
+ *   The factor L, whose entries before (i, j) are already set.
+ * @param int i
+ *   The row of the entry.
+ * @param int j
+ *   The column of the entry.
+ *
+ * @return double
+ *   The remainder that the entry (i, j) of the factor is made from.
  */
+static double matrix_cholesky_remainder(const struct matrix *a, const struct matrix *factor, int i, int j) {
+  int item_index = (i * a->columns) + j;
+  double sum = a->items[item_index];
+  for (int k = 0; k < j; k++) {
+    int l_i_index = (i * a->columns) + k;
+    double l_i_value = factor->items[l_i_index];
+    int l_j_index = (j * a->columns) + k;
+    double l_j_value = factor->items[l_j_index];
+    double term = l_i_value * l_j_value;
+    sum = sum - term;
+  }
+  return sum;
+}
+
+/**
+ * Sets the entry (i, j) of the factor from its remainder.
+ *
+ * @param struct matrix *factor
+ *   The factor L.
+ * @param int i
+ *   The row of the entry.
+ * @param int j
+ *   The column of the entry, at most i.
+ * @param double remainder
+ *   The value matrix_cholesky_remainder() computed for the entry.
+ *
+ * @return int
+ *   0 when the entry is set, or 1 when the pivot isn't a finite positive number.
+ */
+static int matrix_cholesky_set_entry(struct matrix *factor, int i, int j, double remainder) {
+  int item_index = (i * factor->columns) + j;
+  if (i != j) {
+    // The off-diagonal entry is the remainder divided by the diagonal value
+    // L(j, j), which row j computed before this row.
+    int diagonal_index = (j * factor->columns) + j;
+    double diagonal = factor->items[diagonal_index];
+    factor->items[item_index] = remainder / diagonal;
+    return 0;
+  }
+  // The diagonal entry is the square root of the pivot; the pivot must be a
+  // finite positive number, so a NaN, an infinity or a value of 0 or less marks
+  // a matrix that is not positive-definite, or an input that holds a NaN or an
+  // infinity, and the factorization fails.
+  if (isfinite(remainder) == 0 || remainder <= 0.0) {
+    return 1;
+  }
+  factor->items[item_index] = sqrt(remainder);
+  return 0;
+}
+
+/** {@inheritdoc} */
 int matrix_cholesky_dest(struct matrix *a, struct matrix *dest) {
   // Check the operands and the destination are present before reading them.
   if (a == NULL || dest == NULL) {
@@ -27,33 +90,9 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest) {
   // a NaN or an infinity, so the factorization fails.
   for (int i = 0; i < a->rows; i++) {
     for (int j = 0; j <= i; j++) {
-      int item_index = (i * a->columns) + j;
-      double sum = a->items[item_index];
-      for (int k = 0; k < j; k++) {
-        int l_i_index = (i * a->columns) + k;
-        double l_i_value = dest->items[l_i_index];
-        int l_j_index = (j * a->columns) + k;
-        double l_j_value = dest->items[l_j_index];
-        double term = l_i_value * l_j_value;
-        sum = sum - term;
-      }
-      if (i == j) {
-        // The diagonal entry is the square root of the pivot; the pivot must be
-        // a finite positive number, so a NaN, an infinity or a value of 0 or
-        // less marks a matrix that is not positive-definite, or an input that
-        // holds a NaN or an infinity, and the factorization fails.
-        if (!isfinite(sum) || sum <= 0.0) {
-          return 1;
-        }
-        double diagonal = sqrt(sum);
-        dest->items[item_index] = diagonal;
-      } else {
-        // The off-diagonal entry is the pivot divided by the diagonal value
-        // L(j, j), which row j computed before this row.
-        int pivot_index = (j * a->columns) + j;
-        double pivot = dest->items[pivot_index];
-        double factor = sum / pivot;
-        dest->items[item_index] = factor;
+      double remainder = matrix_cholesky_remainder(a, dest, i, j);
+      if (matrix_cholesky_set_entry(dest, i, j, remainder) != 0) {
+        return 1;
       }
     }
   }
@@ -69,9 +108,7 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest) {
   return 0;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector *dest) {
   // Check the operands and the destination are present before reading them.
   if (l == NULL || b == NULL || dest == NULL) {

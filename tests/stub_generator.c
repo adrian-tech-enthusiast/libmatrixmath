@@ -11,9 +11,7 @@ static const double stub_uniform_values[] = {0.0, 0.25, 0.5, 0.75};
  */
 static const size_t stub_uniform_value_count = sizeof(stub_uniform_values) / sizeof(stub_uniform_values[0]);
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 double stub_uniform(void *state) {
   struct stub_generator_state *generator_state = state;
   // The position cycles through the fixed sequence.

@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../include/matrixmath.h"
-#include "matrix_allocation_tests.h"
+#include "matrix_allocation_unit_tests.h"
 #include "malloc_wrapper.h"
 #include "unit_test_checks.h"
 
@@ -93,9 +93,7 @@ static int matrix_allocation_tests_create_past_int_max(void) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int matrix_allocation_tests(void) {
   printf("------------ Matrix allocation failures. ------------\n");
   // Keep the exit status of every check.

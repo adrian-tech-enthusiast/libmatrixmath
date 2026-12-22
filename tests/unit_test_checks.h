@@ -111,4 +111,4 @@ int unit_test_check_vector_item(struct vector *object, int index, double expecte
  */
 int unit_test_check_matrix_item(struct matrix *object, int j, int k, double expected, const char *object_name);
 
-#endif
+#endif // UNIT_TEST_CHECKS_H

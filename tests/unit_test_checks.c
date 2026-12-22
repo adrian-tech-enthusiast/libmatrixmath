@@ -8,9 +8,7 @@
 // and is still tight; every known answer in the tests is exactly representable.
 #define UNIT_TEST_VALUE_TOLERANCE 0.000000001
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_keep_status(int exit_status, int check_status) {
   if (check_status == EXIT_FAILURE) {
     return EXIT_FAILURE;
@@ -18,9 +16,7 @@ int unit_test_keep_status(int exit_status, int check_status) {
   return exit_status;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_check_not_null(const void *result, const char *result_name) {
   if (result == NULL) {
     printf("[Failed] %s failed: expected a pointer, got NULL.\n", result_name);
@@ -30,9 +26,7 @@ int unit_test_check_not_null(const void *result, const char *result_name) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_check_null(const void *result, const char *result_name) {
   if (result != NULL) {
     printf("[Failed] %s failed: expected NULL, got a pointer.\n", result_name);
@@ -42,9 +36,7 @@ int unit_test_check_null(const void *result, const char *result_name) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_check_int(int actual, int expected, const char *check_name) {
   if (actual != expected) {
     printf("[Failed] %s failed: expected %d, got %d.\n", check_name, expected, actual);
@@ -54,9 +46,7 @@ int unit_test_check_int(int actual, int expected, const char *check_name) {
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_check_double(double actual, double expected, const char *check_name) {
   // Use a small tolerance for floating-point comparison; fabs keeps the
   // difference a double.
@@ -70,9 +60,7 @@ int unit_test_check_double(double actual, double expected, const char *check_nam
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_check_vector_item(struct vector *object, int index, double expected, const char *object_name) {
   // Read the item; a missing item fails the check.
   double *item_value = vector_get(object, index);
@@ -92,9 +80,7 @@ int unit_test_check_vector_item(struct vector *object, int index, double expecte
   return EXIT_SUCCESS;
 }
 
-/**
- * {@inheritdoc}
- */
+/** {@inheritdoc} */
 int unit_test_check_matrix_item(struct matrix *object, int j, int k, double expected, const char *object_name) {
   // Read the item; a missing item fails the check.
   double *item_value = matrix_get(object, j, k);
