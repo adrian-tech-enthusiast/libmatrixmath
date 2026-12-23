@@ -2,6 +2,8 @@
 #include "vector_unit_tests.h"
 #include "matrix_unit_tests.h"
 #include "matrix_allocation_unit_tests.h"
+#include "operation_allocation_unit_tests.h"
+#include "operation_refusal_unit_tests.h"
 #include "unit_test_checks.h"
 #include "vector_allocation_unit_tests.h"
 
@@ -26,6 +28,8 @@ int main(int argc, char const *argv[]) {
   exit_status = unit_test_keep_status(exit_status, vector_test_status);
   int matrix_test_status = matrix_tests();
   exit_status = unit_test_keep_status(exit_status, matrix_test_status);
+  int refusal_test_status = operation_refusal_tests();
+  exit_status = unit_test_keep_status(exit_status, refusal_test_status);
   // The allocation checks need the wrapper around malloc, which only
   // the build that defines MATRIXMATH_TEST_MALLOC_WRAPPER provides (see
   // tests/malloc_wrapper.c); every other build skips them.
@@ -34,6 +38,8 @@ int main(int argc, char const *argv[]) {
   allocation_test_status = matrix_allocation_tests();
   int vector_allocation_test_status = vector_allocation_tests();
   allocation_test_status = unit_test_keep_status(allocation_test_status, vector_allocation_test_status);
+  int operation_allocation_test_status = operation_allocation_tests();
+  allocation_test_status = unit_test_keep_status(allocation_test_status, operation_allocation_test_status);
 #endif
   exit_status = unit_test_keep_status(exit_status, allocation_test_status);
   // The output capture test runs last: it redirects standard output into a
