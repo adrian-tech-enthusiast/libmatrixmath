@@ -2,7 +2,7 @@
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
-struct matrix *matrix_add(struct matrix *a, struct matrix *b) {
+struct matrix *matrix_add(const struct matrix *a, const struct matrix *b) {
   // Check the operands are present before reading them.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -31,7 +31,7 @@ struct matrix *matrix_add(struct matrix *a, struct matrix *b) {
 }
 
 /** {@inheritdoc} */
-int matrix_add_dest(struct matrix *a, struct matrix *b, struct matrix *dest) {
+int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
   // Check the operands and the destination are present before reading them.
   if (a == NULL || b == NULL || dest == NULL) {
     return 1;
@@ -59,7 +59,7 @@ int matrix_add_dest(struct matrix *a, struct matrix *b, struct matrix *dest) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_sub(struct matrix *a, struct matrix *b) {
+struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b) {
   // Check the operands are present before reading them.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -88,7 +88,7 @@ struct matrix *matrix_sub(struct matrix *a, struct matrix *b) {
 }
 
 /** {@inheritdoc} */
-int matrix_sub_dest(struct matrix *a, struct matrix *b, struct matrix *dest) {
+int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
   // Check the operands and the destination are present before reading them.
   if (a == NULL || b == NULL || dest == NULL) {
     return 1;
@@ -116,7 +116,7 @@ int matrix_sub_dest(struct matrix *a, struct matrix *b, struct matrix *dest) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_mul(struct matrix *a, struct matrix *b) {
+struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
   // Check the operands are present before reading them.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -152,7 +152,7 @@ struct matrix *matrix_mul(struct matrix *a, struct matrix *b) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_scalar_mul(double scalar, struct matrix *a) {
+struct matrix *matrix_scalar_mul(double scalar, const struct matrix *a) {
   // Check the operand is present before reading it.
   if (a == NULL) {
     return NULL;
@@ -176,7 +176,7 @@ struct matrix *matrix_scalar_mul(double scalar, struct matrix *a) {
 }
 
 /** {@inheritdoc} */
-int matrix_scalar_mul_dest(double scalar, struct matrix *a, struct matrix *dest) {
+int matrix_scalar_mul_dest(double scalar, const struct matrix *a, struct matrix *dest) {
   // Check the operand and the destination are present before reading them.
   if (a == NULL || dest == NULL) {
     return 1;
@@ -199,7 +199,7 @@ int matrix_scalar_mul_dest(double scalar, struct matrix *a, struct matrix *dest)
 }
 
 /** {@inheritdoc} */
-struct vector *matrix_mul_vector(struct matrix *a, struct vector *b) {
+struct vector *matrix_mul_vector(const struct matrix *a, const struct vector *b) {
   // Check the operands are present before reading them.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -231,7 +231,7 @@ struct vector *matrix_mul_vector(struct matrix *a, struct vector *b) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_transpose(struct matrix *a) {
+struct matrix *matrix_transpose(const struct matrix *a) {
   // Check if the input matrix is NULL.
   if (a == NULL) {
     return NULL;

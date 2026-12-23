@@ -1,8 +1,17 @@
+#include <float.h>
 #include <limits.h>
 #include <math.h>
 #include <stddef.h>
 #include <allocator.h>
 #include "../../include/matrixmath.h"
+
+/**
+ * What the library assumes about the machine. A compiler that has it otherwise
+ * stops here with the message.
+ */
+_Static_assert(CHAR_BIT == 8, "libmatrixmath needs bytes of 8 bits: the sizes of its values are counted in them");
+_Static_assert(INT_MAX == 2147483647, "libmatrixmath needs an int of 32 bits: it counts the values of a matrix, and a long long holds the product of two");
+_Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath needs the usual double of 64 bits (IEEE 754): its results depend on how that rounds");
 
 /** {@inheritdoc} */
 struct vector *vector_create(const int capacity) {
@@ -44,13 +53,13 @@ struct vector *vector_create_with_value(const int capacity, double default_value
   }
   // Fill the vector with the provided default value; the fill only fails on a
   // missing vector, which the create above rules out, so the status is ignored.
-  vector_fill(object, default_value);
+  (void)vector_fill(object, default_value);
   // Return the vector object.
   return object;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_create_random(const int capacity, const double min, const double max, double (*uniform)(void *state), void *state) {
+struct vector *vector_create_random(const int capacity, const double min, const double max, vector_uniform_function uniform, void *state) {
   // Create a new vector object instance.
   struct vector *object = vector_create(capacity);
   if (object == NULL) {
@@ -122,7 +131,7 @@ double *vector_set(struct vector *object, int index, double value) {
 }
 
 /** {@inheritdoc} */
-double *vector_get(struct vector *object, int index) {
+double *vector_get(const struct vector *object, int index) {
   // Check for valid index.
   if (object == NULL || index < 0 || index >= object->capacity) {
     // Index out of bounds.
@@ -133,7 +142,7 @@ double *vector_get(struct vector *object, int index) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_concatenate(struct vector *a, struct vector *b) {
+struct vector *vector_concatenate(const struct vector *a, const struct vector *b) {
   // Ensure both vectors are valid.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -163,7 +172,7 @@ struct vector *vector_concatenate(struct vector *a, struct vector *b) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_clone(struct vector *a) {
+struct vector *vector_clone(const struct vector *a) {
   // Ensure the source vector is valid.
   if (a == NULL) {
     return NULL;
@@ -182,7 +191,7 @@ struct vector *vector_clone(struct vector *a) {
 }
 
 /** {@inheritdoc} */
-int vector_walk(struct vector *a, double (*callback)(double)) {
+int vector_walk(struct vector *a, vector_walk_function callback) {
   // Check for NULL pointers.
   if (a == NULL || callback == NULL) {
     return 1;
@@ -212,7 +221,7 @@ int vector_fill(struct vector *object, const double value) {
 }
 
 /** {@inheritdoc} */
-int vector_fill_random(struct vector *object, const double min, const double max, double (*uniform)(void *state), void *state) {
+int vector_fill_random(struct vector *object, const double min, const double max, vector_uniform_function uniform, void *state) {
   // Check for a NULL object and a NULL generator.
   if (object == NULL || uniform == NULL) {
     return 1;
@@ -235,7 +244,7 @@ int vector_fill_random(struct vector *object, const double min, const double max
 }
 
 /** {@inheritdoc} */
-int vector_copy(struct vector *src, struct vector *dest) {
+int vector_copy(const struct vector *src, struct vector *dest) {
   // Ensure both source and destination are valid.
   if (src == NULL || dest == NULL) {
     return 1;

@@ -2,6 +2,23 @@
 #define MATRIXMATH_H
 
 /**
+ * Every vector and matrix that these functions give comes from liballocator, and
+ * goes back with vector_destroy(), vector_destroy_multiple() or
+ * matrix_destroy().
+ */
+
+/**
+ * The caller's generator of random numbers: it returns a value in [0, 1), and
+ * keeps its state where the caller says.
+ */
+typedef double (*vector_uniform_function)(void *state);
+
+/**
+ * What vector_walk() does with each value: it gets one, and returns the new one.
+ */
+typedef double (*vector_walk_function)(double value);
+
+/**
  * The data struct definition for an individual vector object.
  *
  * Definition: A vector is a list of numbers.
@@ -82,7 +99,7 @@ struct vector *vector_create_with_value(const int capacity, double default_value
  *   The minimum value for random initialization.
  * @param const double max
  *   The maximum value for random initialization.
- * @param double (*uniform)(void *state)
+ * @param vector_uniform_function uniform
  *   The caller's generator, returning a value in [0, 1).
  * @param void *state
  *   The caller's state for the generator.
@@ -90,7 +107,7 @@ struct vector *vector_create_with_value(const int capacity, double default_value
  * @return struct vector*
  *   The pointer to the vector instance, otherwise NULL.
  */
-struct vector *vector_create_random(const int capacity, const double min, const double max, double (*uniform)(void *state), void *state);
+struct vector *vector_create_random(const int capacity, const double min, const double max, vector_uniform_function uniform, void *state);
 
 /**
  * Creates multiple vectors.
@@ -143,7 +160,7 @@ double *vector_set(struct vector *object, int index, double value);
 /**
  * Gets the double value stored at the given index in the given vector.
  *
- * @param struct vector *object
+ * @param const struct vector *object
  *   The vector object.
  * @param int index
  *   The position to read the value from.
@@ -152,7 +169,7 @@ double *vector_set(struct vector *object, int index, double value);
  *   The pointer to the double value stored at the given position, a pointer
  *   into the vector's storage; otherwise NULL when the index is out of range.
  */
-double *vector_get(struct vector *object, int index);
+double *vector_get(const struct vector *object, int index);
 
 /**
  * Concatenate two given vectors.
@@ -160,39 +177,39 @@ double *vector_get(struct vector *object, int index);
  * Concatenates the elements of one or more vectors together so that the values
  * of one are appended to the end of the previous one.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The first vector to concatenate.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The second vector to concatenate.
  *
  * @return struct vector*
  *   The pointer to the new vector instance, otherwise NULL.
  */
-struct vector *vector_concatenate(struct vector *a, struct vector *b);
+struct vector *vector_concatenate(const struct vector *a, const struct vector *b);
 
 /**
  * Creating a copy of the given vector.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The vector to copy.
  *
  * @return struct vector*
  *   The pointer to the copy of the vector, otherwise NULL.
  */
-struct vector *vector_clone(struct vector *a);
+struct vector *vector_clone(const struct vector *a);
 
 /**
  * Apply a user supplied function to every member of a vector.
  *
  * @param struct vector *a
  *   The vector to run through the callback function.
- * @param double (*callback)(double)
+ * @param vector_walk_function callback
  *   A callable to run for each element in each array.
  *
  * @return int
  *   Returns 0 if the walk operation succeeded, otherwise 1.
  */
-int vector_walk(struct vector *a, double (*callback)(double));
+int vector_walk(struct vector *a, vector_walk_function callback);
 
 /**
  * Set the given value in all elements of the given vector.
@@ -223,7 +240,7 @@ int vector_fill(struct vector *object, const double value);
  *   The minimum random value.
  * @param const double max
  *   The maximum random value.
- * @param double (*uniform)(void *state)
+ * @param vector_uniform_function uniform
  *   The caller's generator, returning a value in [0, 1).
  * @param void *state
  *   The caller's state for the generator.
@@ -231,14 +248,14 @@ int vector_fill(struct vector *object, const double value);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int vector_fill_random(struct vector *object, const double min, const double max, double (*uniform)(void *state), void *state);
+int vector_fill_random(struct vector *object, const double min, const double max, vector_uniform_function uniform, void *state);
 
 /**
  * Copies the contents of one vector to another.
  *
  * This function assumes that both vectors have the same length.
  *
- * @param struct vector *src
+ * @param const struct vector *src
  *   Pointer to the source vector.
  * @param struct vector *dest
  *   Pointer to the destination vector.
@@ -246,27 +263,27 @@ int vector_fill_random(struct vector *object, const double min, const double max
  * @return int
  *   Returns 0 if successful, otherwise 1 if an error occurred.
  */
-int vector_copy(struct vector *src, struct vector *dest);
+int vector_copy(const struct vector *src, struct vector *dest);
 
 /**
  * Vector addition.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The first vector object to be added.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The second vector object to be added.
  *
  * @return struct vector*
  *   The new vector instance with the sum of the two given vectors; otherwise NULL.
  */
-struct vector *vector_add(struct vector *a, struct vector *b);
+struct vector *vector_add(const struct vector *a, const struct vector *b);
 
 /**
  * Vector addition with destination.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The first vector object to be added.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The second vector object to be added.
  * @param struct vector *dest
  *   The destination vector where the results of the operation will be stored.
@@ -274,26 +291,27 @@ struct vector *vector_add(struct vector *a, struct vector *b);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int vector_add_dest(struct vector *a, struct vector *b, struct vector *dest);
+int vector_add_dest(const struct vector *a, const struct vector *b, struct vector *dest);
 
 /**
  * Vector subtraction.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The first vector object to be subtracted.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The second vector object to be subtracted.
  *
  * @return struct vector*
  *   The new vector instance with the subtraction of the two given vectors; otherwise NULL.
  */
-struct vector *vector_sub(struct vector *a, struct vector *b);
+struct vector *vector_sub(const struct vector *a, const struct vector *b);
+
 /**
  * Vector subtraction with destination.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The first vector object to be subtracted.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The second vector object to be subtracted.
  * @param struct vector *dest
  *   The destination vector where the results of the operation will be stored.
@@ -301,16 +319,16 @@ struct vector *vector_sub(struct vector *a, struct vector *b);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest);
+int vector_sub_dest(const struct vector *a, const struct vector *b, struct vector *dest);
 
 /**
  * Vector multiplication: dot product.
  *
  * The product is written into the double the caller provides.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The first vector object to be multiplied.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The second vector object to be multiplied.
  * @param double *result
  *   The storage the caller provides for the product.
@@ -318,7 +336,7 @@ int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int vector_dot_product(struct vector *a, struct vector *b, double *result);
+int vector_dot_product(const struct vector *a, const struct vector *b, double *result);
 
 /**
  * Vector Hadamard product (also known as the element-wise product or entrywise product).
@@ -327,35 +345,35 @@ int vector_dot_product(struct vector *a, struct vector *b, double *result);
  * a vector b = [9, 10, 11], then the Hadamard product would be
  * c = a * b = [(1*9), (2*10), (3*11)] = [9, 20, 33].
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The first vector object to be multiplied.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The second vector object to be multiplied.
  *
  * @return struct vector*
  *   The new vector instance with the Hadamard product of the two given vectors; otherwise NULL.
  */
-struct vector *vector_hadamard_product(struct vector *a, struct vector *b);
+struct vector *vector_hadamard_product(const struct vector *a, const struct vector *b);
 
 /**
  * Vector multiplication by a scalar.
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct vector *a
+ * @param const struct vector *a
  *   The second vector object to be multiplied.
  *
  * @return struct vector*
  *   The new vector instance with the multiplication; otherwise NULL.
  */
-struct vector *vector_scalar_mul(double scalar, struct vector *a);
+struct vector *vector_scalar_mul(double scalar, const struct vector *a);
 
 /**
  * Vector multiplication by a scalar with destination.
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct vector *a
+ * @param const struct vector *a
  *   The second vector object to be multiplied.
  * @param struct vector *dest
  *   The destination vector where the results of the operation will be stored.
@@ -363,36 +381,36 @@ struct vector *vector_scalar_mul(double scalar, struct vector *a);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int vector_scalar_mul_dest(double scalar, struct vector *a, struct vector *dest);
+int vector_scalar_mul_dest(double scalar, const struct vector *a, struct vector *dest);
 
 /**
- * Vector subtraction by a scalar.
+ * Subtraction of a vector from a scalar: result[i] = scalar - a[i].
  *
  * @param double scalar
- *   The scalar to be subtracted.
- * @param struct vector *a
- *   The first vector object to be subtracted.
+ *   The scalar to subtract from.
+ * @param const struct vector *a
+ *   The vector whose values are subtracted.
  *
  * @return struct vector*
  *   The new vector instance with the subtraction; otherwise NULL.
  */
-struct vector *vector_scalar_sub(double scalar, struct vector *a);
+struct vector *vector_scalar_sub(double scalar, const struct vector *a);
 
 /**
  * Prints a vector object.
  *
- * @param struct vector *object
+ * @param const struct vector *object
  *   The vector object to be print.
  */
-void vector_print(struct vector *object);
+void vector_print(const struct vector *object);
 
 /**
  * Prints a vector object followed by a newline.
  *
- * @param struct vector *object
+ * @param const struct vector *object
  *   The vector object to be printed.
  */
-void vector_println(struct vector *object);
+void vector_println(const struct vector *object);
 
 /**
  * The data struct definition for a matrix object using row-major order.
@@ -465,7 +483,7 @@ struct matrix *matrix_create(const int rows, const int columns);
  *   The minimum value for random initialization.
  * @param const double max
  *   The maximum value for random initialization.
- * @param double (*uniform)(void *state)
+ * @param vector_uniform_function uniform
  *   The caller's generator, returning a value in [0, 1).
  * @param void *state
  *   The caller's state for the generator.
@@ -473,7 +491,7 @@ struct matrix *matrix_create(const int rows, const int columns);
  * @return struct matrix*
  *   The pointer to the matrix instance, otherwise NULL.
  */
-struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, double (*uniform)(void *state), void *state);
+struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, vector_uniform_function uniform, void *state);
 
 /**
  * Free the memory associated to a matrix object.
@@ -486,7 +504,7 @@ void matrix_destroy(struct matrix *object);
 /**
  * Check if the given positions j and k are valid in the given matrix object.
  *
- * @param struct matrix *object
+ * @param const struct matrix *object
  *   The matrix object.
  * @param int j
  *   The j position to check.
@@ -496,7 +514,7 @@ void matrix_destroy(struct matrix *object);
  * @return int
  *   Returns 1 if the given positions j and k are valid, otherwise 0.
  */
-int matrix_check_boundaries(struct matrix *object, int j, int k);
+int matrix_check_boundaries(const struct matrix *object, int j, int k);
 
 /**
  * Sets the double value at the specified index in the given matrix.
@@ -519,7 +537,7 @@ double *matrix_set(struct matrix *object, int j, int k, double value);
 /**
  * Gets the double value stored at the given index in the given matrix.
  *
- * @param struct matrix *object
+ * @param const struct matrix *object
  *   The matrix object.
  * @param int j
  *   The row position to read the value from.
@@ -530,12 +548,12 @@ double *matrix_set(struct matrix *object, int j, int k, double value);
  *   The pointer to the double value stored at the given position, a pointer
  *   into the matrix's storage; otherwise NULL when a position is out of range.
  */
-double *matrix_get(struct matrix *object, int j, int k);
+double *matrix_get(const struct matrix *object, int j, int k);
 
 /**
  * Create a new matrix object instance from the given array values.
  *
- * @param double *array
+ * @param const double *array
  *   The pointer to the tip(first) value on the array, row after row.
  * @param const int rows
  *   The number of rows in the matrix.
@@ -545,7 +563,7 @@ double *matrix_get(struct matrix *object, int j, int k);
  * @return struct matrix*
  *   The pointer to the matrix instance, otherwise NULL.
  */
-struct matrix *matrix_from_array(double *array, const int rows, const int columns);
+struct matrix *matrix_from_array(const double *array, const int rows, const int columns);
 
 /**
  * Set the given value in all elements of the given matrix.
@@ -576,7 +594,7 @@ int matrix_fill(struct matrix *object, const double value);
  *   The minimum random value.
  * @param const double max
  *   The maximum random value.
- * @param double (*uniform)(void *state)
+ * @param vector_uniform_function uniform
  *   The caller's generator, returning a value in [0, 1).
  * @param void *state
  *   The caller's state for the generator.
@@ -584,15 +602,15 @@ int matrix_fill(struct matrix *object, const double value);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int matrix_fill_random(struct matrix *object, const double min, const double max, double (*uniform)(void *state), void *state);
+int matrix_fill_random(struct matrix *object, const double min, const double max, vector_uniform_function uniform, void *state);
 
 /**
  * Set the values of the matrix from the given array.
  *
- * @param double *array
- *   The pointer to the tip(first) value on the array, row after row.
  * @param struct matrix *object
  *   The matrix object.
+ * @param const double *array
+ *   The pointer to the tip(first) value on the array, row after row.
  * @param const int rows
  *   The number of rows in the matrix.
  * @param const int columns
@@ -601,14 +619,14 @@ int matrix_fill_random(struct matrix *object, const double min, const double max
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int matrix_fill_from_array(double *array, struct matrix *object, const int rows, const int columns);
+int matrix_fill_from_array(struct matrix *object, const double *array, const int rows, const int columns);
 
 /**
  * Copies the contents of one matrix to another.
  *
  * This function assumes that both matrices have the same dimensions.
  *
- * @param struct matrix *src
+ * @param const struct matrix *src
  *   Pointer to the source matrix.
  * @param struct matrix *dest
  *   Pointer to the destination matrix.
@@ -616,27 +634,27 @@ int matrix_fill_from_array(double *array, struct matrix *object, const int rows,
  * @return int
  *   Returns 0 if successful, otherwise 1 if an error occurred.
  */
-int matrix_copy(struct matrix *src, struct matrix *dest);
+int matrix_copy(const struct matrix *src, struct matrix *dest);
 
 /**
  * Matrix addition.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The first matrix object to be added.
- * @param struct matrix *b
+ * @param const struct matrix *b
  *   The second matrix object to be added.
  *
  * @return struct matrix*
  *   The new matrix instance with the sum of the two given matrices; otherwise NULL.
  */
-struct matrix *matrix_add(struct matrix *a, struct matrix *b);
+struct matrix *matrix_add(const struct matrix *a, const struct matrix *b);
 
 /**
  * Matrix addition with destination.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The first matrix object to be added.
- * @param struct matrix *b
+ * @param const struct matrix *b
  *   The second matrix object to be added.
  * @param struct matrix *dest
  *   The destination matrix where the results of the operation will be stored.
@@ -644,27 +662,27 @@ struct matrix *matrix_add(struct matrix *a, struct matrix *b);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int matrix_add_dest(struct matrix *a, struct matrix *b, struct matrix *dest);
+int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
 
 /**
  * Matrix subtraction.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The first matrix object to be subtracted.
- * @param struct matrix *b
+ * @param const struct matrix *b
  *   The second matrix object to be subtracted.
  *
  * @return struct matrix*
  *   The new matrix instance with the subtraction of the two given matrices; otherwise NULL.
  */
-struct matrix *matrix_sub(struct matrix *a, struct matrix *b);
+struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b);
 
 /**
  * Matrix subtraction with destination.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The first matrix object to be subtracted.
- * @param struct matrix *b
+ * @param const struct matrix *b
  *   The second matrix object to be subtracted.
  * @param struct matrix *dest
  *   The destination matrix where the results of the operation will be stored.
@@ -672,40 +690,40 @@ struct matrix *matrix_sub(struct matrix *a, struct matrix *b);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int matrix_sub_dest(struct matrix *a, struct matrix *b, struct matrix *dest);
+int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
 
 /**
  * Matrix multiplication.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The first matrix object to be multiplied.
- * @param struct matrix *b
+ * @param const struct matrix *b
  *   The second matrix object to be multiplied.
  *
  * @return struct matrix*
  *   The new matrix instance with the product of two matrices; otherwise NULL.
  */
-struct matrix *matrix_mul(struct matrix *a, struct matrix *b);
+struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b);
 
 /**
  * Matrix multiplication by a scalar.
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The second matrix object to be multiplied.
  *
  * @return struct matrix*
  *   The new matrix instance with the result of the multiplication; otherwise NULL.
  */
-struct matrix *matrix_scalar_mul(double scalar, struct matrix *a);
+struct matrix *matrix_scalar_mul(double scalar, const struct matrix *a);
 
 /**
  * Matrix multiplication by a scalar with destination.
  *
  * @param double scalar
  *   The scalar to be multiplied.
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The second matrix object to be multiplied.
  * @param struct matrix *dest
  *   The destination matrix where the results of the operation will be stored.
@@ -713,39 +731,39 @@ struct matrix *matrix_scalar_mul(double scalar, struct matrix *a);
  * @return int
  *   Returns 0 when the operation succeeded, otherwise 1.
  */
-int matrix_scalar_mul_dest(double scalar, struct matrix *a, struct matrix *dest);
+int matrix_scalar_mul_dest(double scalar, const struct matrix *a, struct matrix *dest);
 
 /**
  * Matrix by vector multiplication.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The matrix object to be multiplied.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The vector object to be multiplied.
  *
  * @return struct vector*
  *   The new vector instance with the product result; otherwise NULL.
  */
-struct vector *matrix_mul_vector(struct matrix *a, struct vector *b);
+struct vector *matrix_mul_vector(const struct matrix *a, const struct vector *b);
 
 /**
  * Transpose the given matrix.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The matrix object to transpose.
  *
  * @return struct matrix*
  *   The new transposed matrix instance; otherwise NULL.
  */
-struct matrix *matrix_transpose(struct matrix *a);
+struct matrix *matrix_transpose(const struct matrix *a);
 
 /**
  * Prints a matrix object.
  *
- * @param struct matrix *object
+ * @param const struct matrix *object
  *   The matrix object to be print.
  */
-void matrix_print(struct matrix *object);
+void matrix_print(const struct matrix *object);
 
 /**
  * Convert the given matrix into a vector.
@@ -753,25 +771,25 @@ void matrix_print(struct matrix *object);
  * A one-row or one-column matrix gives its values; any other shape has no
  * single vector that holds it.
  *
- * @param struct matrix *m
+ * @param const struct matrix *m
  *   The matrix object to be type casted.
  *
  * @return struct vector*
  *   The pointer to the new vector instance holding the matrix values; otherwise
  *   NULL when the matrix is NULL or has more than one row and more than one column.
  */
-struct vector *matrix_to_vector(struct matrix *m);
+struct vector *matrix_to_vector(const struct matrix *m);
 
 /**
  * Convert the given vector into a one column matrix.
  *
- * @param struct vector *a
+ * @param const struct vector *a
  *   The vector object to be type casted.
  *
  * @return struct matrix*
  *   The pointer to the new matrix instance, otherwise NULL.
  */
-struct matrix *vector_to_matrix(struct vector *a);
+struct matrix *vector_to_matrix(const struct vector *a);
 
 /**
  * The Cholesky factorization of a symmetric positive-definite matrix.
@@ -793,7 +811,7 @@ struct matrix *vector_to_matrix(struct vector *a);
  * of dest are unspecified: the rows before the failing pivot hold values. Every
  * other failure is found before anything is written and leaves dest as it was.
  *
- * @param struct matrix *a
+ * @param const struct matrix *a
  *   The symmetric positive-definite matrix to factorize.
  * @param struct matrix *dest
  *   The matrix that receives the lower-triangular factor L; it must have the
@@ -805,7 +823,7 @@ struct matrix *vector_to_matrix(struct vector *a);
  *   finite positive number, which marks a that is not positive-definite or that
  *   holds a NaN or an infinity.
  */
-int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
+int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
 
 /**
  * The solve with a Cholesky factorization: solve A x = b with A = L * L^T.
@@ -820,10 +838,10 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
  * A failed solve writes nothing: every failure is found before anything is
  * written and leaves dest as it was.
  *
- * @param struct matrix *l
+ * @param const struct matrix *l
  *   The lower-triangular Cholesky factor of A, as matrix_cholesky_dest writes
  *   it; it must be square.
- * @param struct vector *b
+ * @param const struct vector *b
  *   The right-hand side of the system; its capacity must be the factor's size.
  * @param struct vector *dest
  *   The vector that receives the solution x; its capacity must be the factor's
@@ -834,6 +852,6 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest);
  *   NULL, a dimension does not match, l is not square, or l has a diagonal
  *   value that is zero, NaN or infinite.
  */
-int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector *dest);
+int matrix_cholesky_solve_dest(const struct matrix *l, const struct vector *b, struct vector *dest);
 
 #endif // MATRIXMATH_H

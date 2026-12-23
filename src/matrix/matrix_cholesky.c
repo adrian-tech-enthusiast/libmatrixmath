@@ -68,7 +68,7 @@ static int matrix_cholesky_set_entry(struct matrix *factor, int i, int j, double
 }
 
 /** {@inheritdoc} */
-int matrix_cholesky_dest(struct matrix *a, struct matrix *dest) {
+int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
   // Check the operands and the destination are present before reading them.
   if (a == NULL || dest == NULL) {
     return 1;
@@ -109,7 +109,7 @@ int matrix_cholesky_dest(struct matrix *a, struct matrix *dest) {
 }
 
 /** {@inheritdoc} */
-int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector *dest) {
+int matrix_cholesky_solve_dest(const struct matrix *l, const struct vector *b, struct vector *dest) {
   // Check the operands and the destination are present before reading them.
   if (l == NULL || b == NULL || dest == NULL) {
     return 1;
@@ -128,7 +128,7 @@ int matrix_cholesky_solve_dest(struct matrix *l, struct vector *b, struct vector
   for (int i = 0; i < l->rows; i++) {
     int diagonal_index = (i * l->columns) + i;
     double pivot = l->items[diagonal_index];
-    if (!isfinite(pivot) || pivot == 0.0) {
+    if (isfinite(pivot) == 0 || pivot == 0.0) {
       return 1;
     }
   }

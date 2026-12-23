@@ -1,5 +1,4 @@
 #include <limits.h>
-#include <math.h>
 #include <stddef.h>
 #include <allocator.h>
 #include "../../include/matrixmath.h"
@@ -40,7 +39,7 @@ struct matrix *matrix_create(const int rows, const int columns) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, double (*uniform)(void *state), void *state) {
+struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, vector_uniform_function uniform, void *state) {
   // Create a new matrix object instance.
   struct matrix *object = matrix_create(rows, columns);
   if (object == NULL) {
@@ -68,7 +67,7 @@ void matrix_destroy(struct matrix *object) {
 }
 
 /** {@inheritdoc} */
-int matrix_check_boundaries(struct matrix *object, int j, int k) {
+int matrix_check_boundaries(const struct matrix *object, int j, int k) {
   if (object == NULL || j < 0 || j >= object->rows || k < 0 || k >= object->columns) {
     return 0;
   }
@@ -91,7 +90,7 @@ double *matrix_set(struct matrix *object, int j, int k, double value) {
 }
 
 /** {@inheritdoc} */
-double *matrix_get(struct matrix *object, int j, int k) {
+double *matrix_get(const struct matrix *object, int j, int k) {
   // Check if the requested positions are valid.
   if (matrix_check_boundaries(object, j, k) == 0) {
     return NULL;
@@ -104,7 +103,7 @@ double *matrix_get(struct matrix *object, int j, int k) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_from_array(double *array, const int rows, const int columns) {
+struct matrix *matrix_from_array(const double *array, const int rows, const int columns) {
   // Check the array and the dimensions before building.
   if (array == NULL || rows <= 0 || columns <= 0) {
     return NULL;
@@ -115,7 +114,7 @@ struct matrix *matrix_from_array(double *array, const int rows, const int column
   }
   // Fill the matrix from the array; the fill only fails on a missing object or
   // array, which the checks above rule out, so the status is ignored.
-  (void)matrix_fill_from_array(array, object, rows, columns);
+  (void)matrix_fill_from_array(object, array, rows, columns);
   // Return the matrix object.
   return object;
 }
@@ -139,34 +138,18 @@ int matrix_fill(struct matrix *object, const double value) {
 }
 
 /** {@inheritdoc} */
-int matrix_fill_random(struct matrix *object, const double min, const double max, double (*uniform)(void *state), void *state) {
-  // Check for a NULL object and a NULL generator.
-  if (object == NULL || uniform == NULL) {
+int matrix_fill_random(struct matrix *object, const double min, const double max, vector_uniform_function uniform, void *state) {
+  if (object == NULL) {
     return 1;
   }
-  // Refuse limits that give no range: one that isn't finite, a lower one above
-  // the upper one, or two whose difference is too large for a double.
-  const double range = max - min;
-  if (isfinite(range) == 0 || range < 0.0) {
-    return 1;
-  }
-  // Assign a random value to each element, writing the storage directly. The
-  // generator gives a value in [0, 1); scale it linearly into [min, max).
-  for (int j = 0; j < object->rows; j++) {
-    for (int k = 0; k < object->columns; k++) {
-      double scale = uniform(state);
-      double value = min + scale * range;
-      int row_start = j * object->columns;
-      int item_index = row_start + k;
-      object->items[item_index] = value;
-    }
-  }
-  // The fill succeeded.
-  return 0;
+  // The rows lie one after the other in one block, so they are filled like one
+  // long vector. matrix_create() made sure that an int can count the values.
+  struct vector values = {.items = object->items, .capacity = object->rows * object->columns};
+  return vector_fill_random(&values, min, max, uniform, state);
 }
 
 /** {@inheritdoc} */
-int matrix_fill_from_array(double *array, struct matrix *object, const int rows, const int columns) {
+int matrix_fill_from_array(struct matrix *object, const double *array, const int rows, const int columns) {
   // Check the object and the array are present before reading them.
   if (object == NULL || array == NULL) {
     return 1;
@@ -195,7 +178,7 @@ int matrix_fill_from_array(double *array, struct matrix *object, const int rows,
 }
 
 /** {@inheritdoc} */
-int matrix_copy(struct matrix *src, struct matrix *dest) {
+int matrix_copy(const struct matrix *src, struct matrix *dest) {
   // Check the source and destination are present before reading them.
   if (src == NULL || dest == NULL) {
     return 1;
