@@ -1,0 +1,108 @@
+# The lines and branches that no test runs; c-library-ci's README explains the check.
+# <file> | <function> | <the line's text> | <the reason>
+src/matrix/matrix.c | matrix_create | if (row_count > SIZE_MAX / column_count) { | no test yet
+src/matrix/matrix.c | matrix_create | matrix_destroy(object); | no test yet
+src/matrix/matrix.c | matrix_create | return NULL; | no test yet
+src/matrix/matrix.c | matrix_create | if (item_count > SIZE_MAX / sizeof(double)) { | no test yet
+src/matrix/matrix.c | matrix_create | matrix_destroy(object); | no test yet
+src/matrix/matrix.c | matrix_create | return NULL; | no test yet
+src/matrix/matrix.c | matrix_create_random | if (object == NULL) { | no test yet
+src/matrix/matrix.c | matrix_create_random | return NULL; | no test yet
+src/matrix/matrix.c | matrix_from_array | if (array == NULL || rows <= 0 || columns <= 0) { | no test yet
+src/matrix/matrix.c | matrix_from_array | return NULL; | no test yet
+src/matrix/matrix.c | matrix_from_array | if (object == NULL) { | no test yet
+src/matrix/matrix.c | matrix_from_array | return NULL; | no test yet
+src/matrix/matrix.c | matrix_fill_from_array | if (rows <= 0 || columns <= 0) { | no test yet
+src/matrix/matrix.c | matrix_fill_from_array | return 1; | no test yet
+src/matrix/matrix.c | matrix_fill_from_array | if (rows != object->rows || columns != object->columns) { | no test yet
+src/matrix/matrix.c | matrix_copy | if (src->rows != dest->rows || src->columns != dest->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_add | if (a->rows != b->rows || a->columns != b->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_add | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_add | if (result == NULL) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_add | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_add_dest | if (a->rows != b->rows || a->columns != b->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_add_dest | return 1; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_add_dest | if (dest->rows != a->rows || dest->columns != a->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_sub | if (a->rows != b->rows || a->columns != b->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_sub | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_sub | if (result == NULL) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_sub | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_sub_dest | if (a->rows != b->rows || a->columns != b->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_sub_dest | return 1; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_sub_dest | if (dest->rows != a->rows || dest->columns != a->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul | if (a->columns != b->rows) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul | if (result == NULL) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_scalar_mul | if (result == NULL) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_scalar_mul | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_scalar_mul_dest | if (dest->rows != a->rows || dest->columns != a->columns) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_scalar_mul_dest | return 1; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul_vector | if (a->columns != b->capacity) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul_vector | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul_vector | if (result == NULL) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_mul_vector | return NULL; | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_transpose | if (transposed == NULL) { | no test yet
+src/matrix/matrix_algebraic_operations.c | matrix_transpose | return NULL; | no test yet
+src/matrix/matrix_casting.c | vector_to_matrix | if (object == NULL) { | no test yet
+src/matrix/matrix_casting.c | vector_to_matrix | return NULL; | no test yet
+src/matrix/matrix_casting.c | matrix_to_vector | if (result == NULL) { | no test yet
+src/matrix/matrix_casting.c | matrix_to_vector | return NULL; | no test yet
+src/matrix/matrix_print.c | matrix_print | if (object == NULL) { | no test yet
+src/matrix/matrix_print.c | matrix_print | return; | no test yet
+src/vector/vector.c | vector_create | if (object == NULL) { | no test yet
+src/vector/vector.c | vector_create | return NULL; | no test yet
+src/vector/vector.c | vector_create | if (items_count > SIZE_MAX / sizeof(double)) { | no test yet
+src/vector/vector.c | vector_create | vector_destroy(object); | no test yet
+src/vector/vector.c | vector_create | return NULL; | no test yet
+src/vector/vector.c | vector_create | if (object->items == NULL) { | no test yet
+src/vector/vector.c | vector_create | vector_destroy(object); | no test yet
+src/vector/vector.c | vector_create | return NULL; | no test yet
+src/vector/vector.c | vector_create_random | if (object == NULL) { | no test yet
+src/vector/vector.c | vector_create_random | return NULL; | no test yet
+src/vector/vector.c | vector_create_multiple | if (items_count > SIZE_MAX / sizeof(struct vector *)) { | no test yet
+src/vector/vector.c | vector_create_multiple | return NULL; | no test yet
+src/vector/vector.c | vector_destroy | if (object->items != NULL) { | no test yet
+src/vector/vector.c | vector_destroy_multiple | if (items == NULL || size <= 0) { | no test yet
+src/vector/vector.c | vector_set | if (object == NULL || index < 0 || index >= object->capacity) { | no test yet
+src/vector/vector.c | vector_set | return NULL; | no test yet
+src/vector/vector.c | vector_get | if (object == NULL || index < 0 || index >= object->capacity) { | no test yet
+src/vector/vector.c | vector_concatenate | if (a == NULL || b == NULL) { | no test yet
+src/vector/vector.c | vector_concatenate | return NULL; | no test yet
+src/vector/vector.c | vector_concatenate | if (result == NULL) { | no test yet
+src/vector/vector.c | vector_concatenate | return NULL; | no test yet
+src/vector/vector.c | vector_clone | if (a == NULL) { | no test yet
+src/vector/vector.c | vector_clone | return NULL; | no test yet
+src/vector/vector.c | vector_clone | if (result == NULL) { | no test yet
+src/vector/vector.c | vector_clone | return NULL; | no test yet
+src/vector/vector.c | vector_walk | if (a == NULL || callback == NULL) { | no test yet
+src/vector/vector.c | vector_walk | return 1; | no test yet
+src/vector/vector.c | vector_copy | if (src == NULL || dest == NULL) { | no test yet
+src/vector/vector.c | vector_copy | return 1; | no test yet
+src/vector/vector_algebraic_operations.c | vector_add | if (a->capacity != b->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_add | return NULL; | no test yet
+src/vector/vector_algebraic_operations.c | vector_add | if (result == NULL) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_add | return NULL; | no test yet
+src/vector/vector_algebraic_operations.c | vector_add_dest | if (a->capacity != b->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_add_dest | return 1; | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub | if (a->capacity != b->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub | return NULL; | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub | if (result == NULL) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub | return NULL; | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub_dest | if (a == NULL || b == NULL || dest == NULL) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub_dest | if (a->capacity != b->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub_dest | return 1; | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub_dest | if (dest->capacity != a->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_sub_dest | return 1; | no test yet
+src/vector/vector_algebraic_operations.c | vector_dot_product | if (a->capacity != b->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_dot_product | return 1; | no test yet
+src/vector/vector_algebraic_operations.c | vector_hadamard_product | if (a->capacity != b->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_hadamard_product | return NULL; | no test yet
+src/vector/vector_algebraic_operations.c | vector_hadamard_product | if (result == NULL) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_hadamard_product | return NULL; | no test yet
+src/vector/vector_algebraic_operations.c | vector_scalar_mul | if (result == NULL) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_scalar_mul | return NULL; | no test yet
+src/vector/vector_algebraic_operations.c | vector_scalar_mul_dest | if (dest->capacity != a->capacity) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_scalar_mul_dest | return 1; | no test yet
+src/vector/vector_algebraic_operations.c | vector_scalar_sub | if (result == NULL) { | no test yet
+src/vector/vector_algebraic_operations.c | vector_scalar_sub | return NULL; | no test yet
