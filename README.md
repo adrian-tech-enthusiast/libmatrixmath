@@ -1,5 +1,9 @@
 # libmatrixmath
 
+| **Language** | **Coverage** |
+|---|---|
+| ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libmatrixmath/actions/workflows/unit-tests.yml) |
+
 A C library for linear algebra with vectors and matrices of `double`, stored in row-major order.
 
 ## Features
