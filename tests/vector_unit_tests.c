@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <allocator.h>
 #include "../include/matrixmath.h"
 #include "stub_generator.h"
 #include "unit_test_checks.h"
@@ -1296,7 +1297,7 @@ int vector_tests(void) {
  *   The file to read.
  * @param char **captured_text
  *   On success, points to the file's text in a heap block, NUL-terminated;
- *   the caller frees it with free(). The helper sets it to NULL on failure.
+ *   the caller frees it with allocator_free(). The helper sets it to NULL on failure.
  *
  * @return int
  *   The constant that represent the exit status.
@@ -1327,7 +1328,7 @@ static int vector_tests_read_capture_file(const char *file_name, char **captured
     return EXIT_FAILURE;
   }
   // Read the text into a heap block, with its NUL terminator.
-  char *text = malloc((size_t)captured_size + 1);
+  char *text = allocator_allocate((size_t)captured_size + 1, sizeof(char));
   if (text == NULL) {
     fclose(capture_file);
     return EXIT_FAILURE;
@@ -1402,7 +1403,7 @@ int vector_tests_output_capture(void) {
       fprintf(stderr, "[Passed] vector_print(NULL) and vector_print of [4, 3] wrote the expected text.\n");
     }
     // Clear the used memory.
-    free(captured_text);
+    allocator_free(captured_text);
   }
   // Remove the capture file; the test leaves nothing behind.
   int remove_status = remove(VECTOR_PRINT_CAPTURE_FILE);

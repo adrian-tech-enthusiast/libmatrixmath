@@ -1,7 +1,7 @@
-#include <stdlib.h>
-#include <stdint.h>
 #include <limits.h>
 #include <math.h>
+#include <stddef.h>
+#include <allocator.h>
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
@@ -18,31 +18,15 @@ struct matrix *matrix_create(const int rows, const int columns) {
   if (value_count > INT_MAX) {
     return NULL;
   }
-  // Allocate memory for the matrix structure.
-  size_t size = sizeof(struct matrix);
-  struct matrix *object = malloc(size);
+  struct matrix *object = allocator_allocate(1, sizeof(*object));
   if (object == NULL) {
     return NULL;
   }
-  // Init matrix object properties; the values block starts missing.
   object->rows = rows;
   object->columns = columns;
-  object->items = NULL;
-  // Check the values block size against overflow before the multiplications.
-  size_t row_count = (size_t)rows;
-  size_t column_count = (size_t)columns;
-  if (row_count > SIZE_MAX / column_count) {
-    matrix_destroy(object);
-    return NULL;
-  }
-  size_t item_count = row_count * column_count;
-  if (item_count > SIZE_MAX / sizeof(double)) {
-    matrix_destroy(object);
-    return NULL;
-  }
-  // Try to set the requested matrix capacity: one contiguous block of doubles.
-  size_t items_size = item_count * sizeof(double);
-  object->items = malloc(items_size);
+  // The values are one contiguous block, row after row.
+  const size_t item_count = (size_t)value_count;
+  object->items = allocator_allocate(item_count, sizeof(double));
   if (object->items == NULL) {
     matrix_destroy(object);
     return NULL;
@@ -78,14 +62,9 @@ void matrix_destroy(struct matrix *object) {
   if (object == NULL) {
     return;
   }
-  // Free the contiguous values block; it can be missing when the create failed
-  // on its allocation, so check it before the free.
-  if (object->items != NULL) {
-    free(object->items);
-    object->items = NULL;
-  }
-  // Free the matrix structure itself.
-  free(object);
+  // The values are missing when their allocation failed; freeing NULL is fine.
+  allocator_free(object->items);
+  allocator_free(object);
 }
 
 /** {@inheritdoc} */

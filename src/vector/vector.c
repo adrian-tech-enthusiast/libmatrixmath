@@ -1,7 +1,7 @@
-#include <stdlib.h>
-#include <stdint.h>
 #include <limits.h>
 #include <math.h>
+#include <stddef.h>
+#include <allocator.h>
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
@@ -10,24 +10,13 @@ struct vector *vector_create(const int capacity) {
     // Vector with no capacity not allowed.
     return NULL;
   }
-  // Allocate vector memory space.
-  size_t size = sizeof(struct vector);
-  struct vector *object = malloc(size);
+  struct vector *object = allocator_allocate(1, sizeof(*object));
   if (object == NULL) {
     return NULL;
   }
-  // Init vector object properties; the values block starts missing.
   object->capacity = capacity;
-  object->items = NULL;
-  // Check the values block size against overflow before the multiplication.
-  size_t items_count = (size_t)capacity;
-  if (items_count > SIZE_MAX / sizeof(double)) {
-    vector_destroy(object);
-    return NULL;
-  }
-  // Try to set the requested vector capacity: one contiguous block of doubles.
-  size_t items_size = items_count * sizeof(double);
-  object->items = malloc(items_size);
+  // The values are one contiguous block.
+  object->items = allocator_allocate((size_t)capacity, sizeof(double));
   if (object->items == NULL) {
     vector_destroy(object);
     return NULL;
@@ -84,19 +73,12 @@ struct vector **vector_create_multiple(int size) {
   if (size <= 0) {
     return NULL;
   }
-  // Check the size of the list against overflow before the multiplication.
-  size_t items_count = (size_t)size;
-  if (items_count > SIZE_MAX / sizeof(struct vector *)) {
-    return NULL;
-  }
-  // Try to set the requested the items memory.
-  size_t items_size = items_count * sizeof(struct vector *);
-  struct vector **items = malloc(items_size);
+  struct vector **items = allocator_allocate((size_t)size, sizeof(*items));
   if (items == NULL) {
     return NULL;
   }
   // NULL initialize the items, so destroying a half-filled list never reads
-  // an uninitialized pointer (#12).
+  // an uninitialized pointer.
   for (int i = 0; i < size; i++) {
     items[i] = NULL;
   }
@@ -109,14 +91,9 @@ void vector_destroy(struct vector *object) {
   if (object == NULL) {
     return;
   }
-  // Free the contiguous values block.
-  if (object->items != NULL) {
-    free(object->items);
-    object->items = NULL;
-  }
-  object->capacity = 0;
-  // Free the object.
-  free(object);
+  // The values are missing when their allocation failed; freeing NULL is fine.
+  allocator_free(object->items);
+  allocator_free(object);
 }
 
 /** {@inheritdoc} */
@@ -128,7 +105,7 @@ void vector_destroy_multiple(struct vector **items, int size) {
   for (int i = 0; i < size; i++) {
     vector_destroy(items[i]);
   }
-  free(items);
+  allocator_free(items);
 }
 
 /** {@inheritdoc} */
