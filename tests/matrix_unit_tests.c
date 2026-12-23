@@ -112,19 +112,6 @@ static void matrix_tests_nested_destroy(struct vector *vector_a, struct matrix *
 }
 
 /**
- * Fill the nested-section vector with the values 1 to 6; the set function
- * ignores a missing vector.
- *
- * @param struct vector *vector
- *   The vector of the nested section.
- */
-static void matrix_tests_nested_fill(struct vector *vector) {
-  for (int i = 0; i < 6; i++) {
-    vector_set(vector, i, (i + 1));
-  }
-}
-
-/**
  * Print the nested-section objects and check the product and the sum against
  * the known answers: matrix_l holds matrix_i times matrix_j and matrix_m
  * holds matrix_l plus matrix_k.
@@ -579,9 +566,9 @@ static int matrix_tests_matrix_by_vector(void) {
     matrix_destroy(matrix_n);
     return exit_status;
   }
-  for (int i = 0; i < 6; i++) {
-    vector_set(vector_n, i, (i + 1));
-  }
+  const double vector_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  const int set_status = unit_test_set_vector_items(vector_n, vector_values, 6);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   matrix_print(matrix_n);
   vector_println(vector_n);
   struct vector *vector_o = matrix_mul_vector(matrix_n, vector_n);
@@ -631,7 +618,9 @@ static int matrix_tests_nested_operations(void) {
   vector_a = vector_create(6);
   int create_status = unit_test_check_not_null(vector_a, "vector_create(6)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  matrix_tests_nested_fill(vector_a);
+  const double vector_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  const int set_status = unit_test_set_vector_items(vector_a, vector_values, 6);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   double array_i[3][6] = {
       {0, 0, 0, 0, 0, -1},
       {5, 6, 7, 8, 9, 10},
@@ -906,8 +895,9 @@ static int matrix_tests_cast_vector(void) {
   int create_status = unit_test_check_not_null(pair, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (pair != NULL) {
-    vector_set(pair, 0, 4);
-    vector_set(pair, 1, 3);
+    const double pair_values[] = {4.0, 3.0};
+    const int set_status = unit_test_set_vector_items(pair, pair_values, 2);
+    exit_status = unit_test_keep_status(exit_status, set_status);
     struct matrix *pair_matrix = vector_to_matrix(pair);
     int check_status = unit_test_check_not_null(pair_matrix, "vector_to_matrix(pair)");
     exit_status = unit_test_keep_status(exit_status, check_status);
@@ -2198,9 +2188,8 @@ static int matrix_tests_cholesky_solve_bad_diagonal_values(void) {
     vector_destroy(solution);
     return EXIT_FAILURE;
   }
-  for (int i = 0; i < 3; i++) {
-    vector_set(right_hand_side_vector, i, right_hand_side[i]);
-  }
+  const int set_status = unit_test_set_vector_items(right_hand_side_vector, right_hand_side, 3);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   // Each case checks one bad diagonal value of the known factor.
   for (int i = 0; i < case_count; i++) {
     int case_status = matrix_tests_cholesky_check_bad_diagonal(right_hand_side_vector, solution, bad_rows[i], bad_values[i], bad_names[i]);
@@ -2249,9 +2238,8 @@ static int matrix_tests_cholesky_solve(void) {
     vector_destroy(solution);
     return EXIT_FAILURE;
   }
-  for (int i = 0; i < 3; i++) {
-    vector_set(right_hand_side_vector, i, right_hand_side[i]);
-  }
+  const int set_status = unit_test_set_vector_items(right_hand_side_vector, right_hand_side, 3);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   int fill_status = vector_fill(solution, 99.0);
   int check_status = unit_test_check_int(fill_status, 0, "vector_fill(solution, 99.0) return value");
   exit_status = unit_test_keep_status(exit_status, check_status);
@@ -2309,9 +2297,8 @@ static int matrix_tests_cholesky_solve_after_factorization(void) {
     vector_destroy(solution);
     return EXIT_FAILURE;
   }
-  for (int i = 0; i < 3; i++) {
-    vector_set(right_hand_side_vector, i, right_hand_side[i]);
-  }
+  const int set_status = unit_test_set_vector_items(right_hand_side_vector, right_hand_side, 3);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   int fill_status = vector_fill(solution, 99.0);
   int check_status = unit_test_check_int(fill_status, 0, "vector_fill(solution, 99.0) return value");
   exit_status = unit_test_keep_status(exit_status, check_status);
@@ -2368,9 +2355,8 @@ static int matrix_tests_cholesky_solve_missing_operands(void) {
     vector_destroy(solution);
     return EXIT_FAILURE;
   }
-  for (int i = 0; i < 3; i++) {
-    vector_set(right_hand_side_vector, i, right_hand_side[i]);
-  }
+  const int set_status = unit_test_set_vector_items(right_hand_side_vector, right_hand_side, 3);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   // A missing factor, right-hand side or solution fails the solve.
   int solve_status = matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution);
   int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution) return value");
@@ -2434,9 +2420,8 @@ static int matrix_tests_cholesky_solve_bad_factor(void) {
     vector_destroy(solution);
     return EXIT_FAILURE;
   }
-  for (int i = 0; i < 3; i++) {
-    vector_set(right_hand_side_vector, i, right_hand_side[i]);
-  }
+  const int set_status = unit_test_set_vector_items(right_hand_side_vector, right_hand_side, 3);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   // A non-square factor fails the solve.
   int solve_status = matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution);
   int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution) return value");

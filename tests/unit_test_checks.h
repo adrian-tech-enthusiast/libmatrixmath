@@ -111,4 +111,20 @@ int unit_test_check_vector_item(struct vector *object, int index, double expecte
  */
 int unit_test_check_matrix_item(struct matrix *object, int j, int k, double expected, const char *object_name);
 
+/**
+ * Set the first values of a vector, and check what vector_set() gives for each:
+ * the address of the stored value.
+ *
+ * @param struct vector *object
+ *   The vector.
+ * @param const double *values
+ *   The values.
+ * @param int count
+ *   The number of values.
+ *
+ * @return int
+ *   EXIT_SUCCESS when each value is stored, otherwise EXIT_FAILURE.
+ */
+int unit_test_set_vector_items(struct vector *object, const double *values, int count);
+
 #endif // UNIT_TEST_CHECKS_H
