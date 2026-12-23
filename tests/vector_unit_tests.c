@@ -4,18 +4,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <allocator.h>
 #include "../include/matrixmath.h"
 #include "stub_generator.h"
 #include "unit_test_checks.h"
 #include "vector_unit_tests.h"
-
-/**
- * Data min and max value.
- *
- * @todo: move this to the scaler and to the function params.
- */
-#define RANGE_MIN -1.0
-#define RANGE_MAX 1.0
 
 /**
  * The range the random vectors are created with; with the stub generator the
@@ -45,23 +38,6 @@
  * the same capture checks both.
  */
 #define VECTOR_PRINT_EXPECTED_TEXT "[4.0000000000000, 3.0000000000000]"
-
-/**
- * Scale a double value to a range.
- *
- * @param double x
- *   The double value.
- * @param double min
- *   The minimum value of the feature.
- * @param double max
- *   The maximum value of the feature.
- *
- * @return double
- *   The normalized value.
- */
-static double normalize_minmax(double x, double min, double max) {
-  return (RANGE_MAX - RANGE_MIN) * ((x - min) / (max - min)) + RANGE_MIN;
-}
 
 /**
  * Cube callback function.
@@ -103,6 +79,31 @@ static int vector_tests_check_items(struct vector *object, const double *expecte
 }
 
 /**
+ * Set the first values of a vector, and check what vector_set() gives for each:
+ * the address of the stored value.
+ *
+ * @param struct vector *object
+ *   The vector.
+ * @param const double *values
+ *   The values.
+ * @param int count
+ *   The number of values.
+ *
+ * @return int
+ *   EXIT_SUCCESS when each value is stored, otherwise EXIT_FAILURE.
+ */
+static int vector_tests_set_items(struct vector *object, const double *values, int count) {
+  for (int i = 0; i < count; i++) {
+    const double *stored_value = vector_set(object, i, values[i]);
+    if (stored_value == NULL || *stored_value != values[i]) {
+      printf("[Failed] vector_set() did not store %f at position %d.\n", values[i], i);
+      return EXIT_FAILURE;
+    }
+  }
+  return EXIT_SUCCESS;
+}
+
+/**
  * Print the value at one position of a vector.
  *
  * @param struct vector *object
@@ -126,9 +127,9 @@ static int vector_tests_print_item(struct vector *object, int index) {
 /**
  * Check the vector setters and getters: fill a vector and read the values back.
  *
- * The fill value at position i is normalize_minmax(i, 0, 20), which is
- * 2 * (i / 20) - 1: position 2 holds -0.8 and position 10 holds 0. The check
- * also reads a position past the capacity, which must give no item.
+ * The fill value at position i is i / 10 - 1: position 2 holds -0.8 and
+ * position 10 holds 0. The check also reads a position past the capacity, which
+ * must give no item.
  *
  * @return int
  *   The constant that represent the exit status.
@@ -138,7 +139,8 @@ static int vector_tests_setters_and_getters(void) {
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
   // Create a vector of 20 elements.
-  int capacity = 20;
+  double values[20];
+  const int capacity = sizeof(values) / sizeof(values[0]);
   struct vector *vector_object = vector_create(capacity);
   int create_status = unit_test_check_not_null(vector_object, "vector_create(20)");
   exit_status = unit_test_keep_status(exit_status, create_status);
@@ -147,11 +149,11 @@ static int vector_tests_setters_and_getters(void) {
     return EXIT_FAILURE;
   }
   // Fill in the vector.
-  double value = 0;
   for (int i = 0; i < capacity; i++) {
-    value = normalize_minmax(i, 0, capacity);
-    vector_set(vector_object, i, value);
+    values[i] = i / 10.0 - 1.0;
   }
+  const int set_status = vector_tests_set_items(vector_object, values, capacity);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   // Print the vector.
   vector_println(vector_object);
   // Get value at a specific position.
@@ -379,7 +381,8 @@ static int vector_tests_walk(void) {
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
   // Create the vector to walk.
-  int capacity = 5;
+  const double values[] = {1.0, 2.0, 3.0, 4.0, 5.0};
+  const int capacity = sizeof(values) / sizeof(values[0]);
   struct vector *result5 = vector_create(capacity);
   int result_status = unit_test_check_not_null(result5, "vector_create(5)");
   exit_status = unit_test_keep_status(exit_status, result_status);
@@ -387,9 +390,8 @@ static int vector_tests_walk(void) {
     // Nothing to fill, to walk or to free.
     return EXIT_FAILURE;
   }
-  for (int i = 0; i < capacity; i++) {
-    vector_set(result5, i, (i + 1));
-  }
+  const int set_status = vector_tests_set_items(result5, values, capacity);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   vector_println(result5);
   // Walk the vector with the cube callback.
   int walk_status = vector_walk(result5, &cube);
@@ -1265,20 +1267,22 @@ int vector_tests(void) {
   struct vector *a = vector_create(capacity);
   int create_status = unit_test_check_not_null(a, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  // Fill in the vectors.
-  vector_set(a, 0, 4);
-  vector_set(a, 1, 3);
   struct vector *b = vector_create(capacity);
   create_status = unit_test_check_not_null(b, "vector_create(2)");
   exit_status = unit_test_keep_status(exit_status, create_status);
-  vector_set(b, 0, 1);
-  vector_set(b, 1, 2);
   if (a == NULL || b == NULL) {
     // Every operation section needs both vectors; free what exists and fail.
     vector_destroy(a);
     vector_destroy(b);
     return EXIT_FAILURE;
   }
+  // Fill in the vectors.
+  const double a_values[] = {4.0, 3.0};
+  const double b_values[] = {1.0, 2.0};
+  int set_status = vector_tests_set_items(a, a_values, capacity);
+  exit_status = unit_test_keep_status(exit_status, set_status);
+  set_status = vector_tests_set_items(b, b_values, capacity);
+  exit_status = unit_test_keep_status(exit_status, set_status);
   // Run the operation sections and keep the exit status of every check.
   section_status = vector_tests_run_sections(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);
@@ -1296,7 +1300,7 @@ int vector_tests(void) {
  *   The file to read.
  * @param char **captured_text
  *   On success, points to the file's text in a heap block, NUL-terminated;
- *   the caller frees it with free(). The helper sets it to NULL on failure.
+ *   the caller frees it with allocator_free(). The helper sets it to NULL on failure.
  *
  * @return int
  *   The constant that represent the exit status.
@@ -1327,7 +1331,7 @@ static int vector_tests_read_capture_file(const char *file_name, char **captured
     return EXIT_FAILURE;
   }
   // Read the text into a heap block, with its NUL terminator.
-  char *text = malloc((size_t)captured_size + 1);
+  char *text = allocator_allocate((size_t)captured_size + 1, sizeof(char));
   if (text == NULL) {
     fclose(capture_file);
     return EXIT_FAILURE;
@@ -1378,8 +1382,11 @@ int vector_tests_output_capture(void) {
     fprintf(stderr, "[Failed] vector_print capture failed: vector_create(2) returned NULL.\n");
     exit_status = EXIT_FAILURE;
   } else {
-    vector_set(pair, 0, 4);
-    vector_set(pair, 1, 3);
+    const double values[] = {4.0, 3.0};
+    if (vector_tests_set_items(pair, values, 2) != EXIT_SUCCESS) {
+      fprintf(stderr, "[Failed] vector_print capture failed: the vector could not be filled.\n");
+      exit_status = EXIT_FAILURE;
+    }
     vector_print(pair);
     // Clear the used memory.
     vector_destroy(pair);
@@ -1402,7 +1409,7 @@ int vector_tests_output_capture(void) {
       fprintf(stderr, "[Passed] vector_print(NULL) and vector_print of [4, 3] wrote the expected text.\n");
     }
     // Clear the used memory.
-    free(captured_text);
+    allocator_free(captured_text);
   }
   // Remove the capture file; the test leaves nothing behind.
   int remove_status = remove(VECTOR_PRINT_CAPTURE_FILE);

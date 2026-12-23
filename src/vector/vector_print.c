@@ -2,7 +2,7 @@
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
-void vector_print(struct vector *object) {
+void vector_print(const struct vector *object) {
   // Handle a NULL vector object.
   if (object == NULL) {
     return;
@@ -21,7 +21,7 @@ void vector_print(struct vector *object) {
 }
 
 /** {@inheritdoc} */
-void vector_println(struct vector *object) {
+void vector_println(const struct vector *object) {
   vector_print(object);
   printf("\n");
 }

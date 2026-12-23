@@ -2,7 +2,7 @@
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
-void matrix_print(struct matrix *object) {
+void matrix_print(const struct matrix *object) {
   // Handle a NULL matrix object.
   if (object == NULL) {
     return;

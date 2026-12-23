@@ -2,7 +2,7 @@
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
-struct matrix *vector_to_matrix(struct vector *a) {
+struct matrix *vector_to_matrix(const struct vector *a) {
   // Check the operand is present before reading it.
   if (a == NULL) {
     return NULL;
@@ -23,7 +23,7 @@ struct matrix *vector_to_matrix(struct vector *a) {
 }
 
 /** {@inheritdoc} */
-struct vector *matrix_to_vector(struct matrix *m) {
+struct vector *matrix_to_vector(const struct matrix *m) {
   // Check the matrix is present before reading it.
   if (m == NULL) {
     return NULL;

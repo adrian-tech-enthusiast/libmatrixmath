@@ -1,8 +1,17 @@
-#include <stdlib.h>
-#include <stdint.h>
+#include <float.h>
 #include <limits.h>
 #include <math.h>
+#include <stddef.h>
+#include <allocator.h>
 #include "../../include/matrixmath.h"
+
+/**
+ * What the library assumes about the machine. A compiler that has it otherwise
+ * stops here with the message.
+ */
+_Static_assert(CHAR_BIT == 8, "libmatrixmath needs bytes of 8 bits: the sizes of its values are counted in them");
+_Static_assert(INT_MAX == 2147483647, "libmatrixmath needs an int of 32 bits: it counts the values of a matrix, and a long long holds the product of two");
+_Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath needs the usual double of 64 bits (IEEE 754): its results depend on how that rounds");
 
 /** {@inheritdoc} */
 struct vector *vector_create(const int capacity) {
@@ -10,24 +19,13 @@ struct vector *vector_create(const int capacity) {
     // Vector with no capacity not allowed.
     return NULL;
   }
-  // Allocate vector memory space.
-  size_t size = sizeof(struct vector);
-  struct vector *object = malloc(size);
+  struct vector *object = allocator_allocate(1, sizeof(*object));
   if (object == NULL) {
     return NULL;
   }
-  // Init vector object properties; the values block starts missing.
   object->capacity = capacity;
-  object->items = NULL;
-  // Check the values block size against overflow before the multiplication.
-  size_t items_count = (size_t)capacity;
-  if (items_count > SIZE_MAX / sizeof(double)) {
-    vector_destroy(object);
-    return NULL;
-  }
-  // Try to set the requested vector capacity: one contiguous block of doubles.
-  size_t items_size = items_count * sizeof(double);
-  object->items = malloc(items_size);
+  // The values are one contiguous block.
+  object->items = allocator_allocate((size_t)capacity, sizeof(double));
   if (object->items == NULL) {
     vector_destroy(object);
     return NULL;
@@ -55,13 +53,13 @@ struct vector *vector_create_with_value(const int capacity, double default_value
   }
   // Fill the vector with the provided default value; the fill only fails on a
   // missing vector, which the create above rules out, so the status is ignored.
-  vector_fill(object, default_value);
+  (void)vector_fill(object, default_value);
   // Return the vector object.
   return object;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_create_random(const int capacity, const double min, const double max, double (*uniform)(void *state), void *state) {
+struct vector *vector_create_random(const int capacity, const double min, const double max, vector_uniform_function uniform, void *state) {
   // Create a new vector object instance.
   struct vector *object = vector_create(capacity);
   if (object == NULL) {
@@ -84,19 +82,12 @@ struct vector **vector_create_multiple(int size) {
   if (size <= 0) {
     return NULL;
   }
-  // Check the size of the list against overflow before the multiplication.
-  size_t items_count = (size_t)size;
-  if (items_count > SIZE_MAX / sizeof(struct vector *)) {
-    return NULL;
-  }
-  // Try to set the requested the items memory.
-  size_t items_size = items_count * sizeof(struct vector *);
-  struct vector **items = malloc(items_size);
+  struct vector **items = allocator_allocate((size_t)size, sizeof(*items));
   if (items == NULL) {
     return NULL;
   }
   // NULL initialize the items, so destroying a half-filled list never reads
-  // an uninitialized pointer (#12).
+  // an uninitialized pointer.
   for (int i = 0; i < size; i++) {
     items[i] = NULL;
   }
@@ -109,14 +100,9 @@ void vector_destroy(struct vector *object) {
   if (object == NULL) {
     return;
   }
-  // Free the contiguous values block.
-  if (object->items != NULL) {
-    free(object->items);
-    object->items = NULL;
-  }
-  object->capacity = 0;
-  // Free the object.
-  free(object);
+  // The values are missing when their allocation failed; freeing NULL is fine.
+  allocator_free(object->items);
+  allocator_free(object);
 }
 
 /** {@inheritdoc} */
@@ -128,7 +114,7 @@ void vector_destroy_multiple(struct vector **items, int size) {
   for (int i = 0; i < size; i++) {
     vector_destroy(items[i]);
   }
-  free(items);
+  allocator_free(items);
 }
 
 /** {@inheritdoc} */
@@ -145,7 +131,7 @@ double *vector_set(struct vector *object, int index, double value) {
 }
 
 /** {@inheritdoc} */
-double *vector_get(struct vector *object, int index) {
+double *vector_get(const struct vector *object, int index) {
   // Check for valid index.
   if (object == NULL || index < 0 || index >= object->capacity) {
     // Index out of bounds.
@@ -156,7 +142,7 @@ double *vector_get(struct vector *object, int index) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_concatenate(struct vector *a, struct vector *b) {
+struct vector *vector_concatenate(const struct vector *a, const struct vector *b) {
   // Ensure both vectors are valid.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -186,7 +172,7 @@ struct vector *vector_concatenate(struct vector *a, struct vector *b) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_clone(struct vector *a) {
+struct vector *vector_clone(const struct vector *a) {
   // Ensure the source vector is valid.
   if (a == NULL) {
     return NULL;
@@ -205,7 +191,7 @@ struct vector *vector_clone(struct vector *a) {
 }
 
 /** {@inheritdoc} */
-int vector_walk(struct vector *a, double (*callback)(double)) {
+int vector_walk(struct vector *a, vector_walk_function callback) {
   // Check for NULL pointers.
   if (a == NULL || callback == NULL) {
     return 1;
@@ -235,7 +221,7 @@ int vector_fill(struct vector *object, const double value) {
 }
 
 /** {@inheritdoc} */
-int vector_fill_random(struct vector *object, const double min, const double max, double (*uniform)(void *state), void *state) {
+int vector_fill_random(struct vector *object, const double min, const double max, vector_uniform_function uniform, void *state) {
   // Check for a NULL object and a NULL generator.
   if (object == NULL || uniform == NULL) {
     return 1;
@@ -258,7 +244,7 @@ int vector_fill_random(struct vector *object, const double min, const double max
 }
 
 /** {@inheritdoc} */
-int vector_copy(struct vector *src, struct vector *dest) {
+int vector_copy(const struct vector *src, struct vector *dest) {
   // Ensure both source and destination are valid.
   if (src == NULL || dest == NULL) {
     return 1;

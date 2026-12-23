@@ -20,7 +20,11 @@ A C library for linear algebra with vectors and matrices of `double`, stored in 
 
 ## Requirements
 
-You need a C compiler, such as `gcc` or `clang`.
+You need a C compiler, such as `gcc` or `clang`. This library comes first:
+
+| Library | Version | What it does here |
+|---|---|---|
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [1.0.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v1.0.0) or later | gives the memory, and lets your program replace where it comes from |
 
 ## Installation
 
@@ -43,9 +47,9 @@ install version 2.1.0:
    ldconfig -p | grep libmatrixmath.so
    ```
 
-To put the library into your program instead, link `libmatrixmath.a` from the same release. To build
-both yourself, clone the repository and run `.github/build.sh install`, which writes to
-`/usr/local`, or to the folder in `PREFIX`.
+To put the library into your program instead, link `libmatrixmath.a` from the same release, and
+`liballocator.a` after it. To build both yourself, clone the repository and run
+`.github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
 
 ## Usage
 
@@ -93,10 +97,10 @@ Result of A * B:
 
 ### Compiling
 
-Save an example as `my_program.c`, and link it with the library:
+Save an example as `my_program.c`, and link it with both libraries:
 
 ```bash
-gcc -o my_program my_program.c -lmatrixmath
+gcc -o my_program my_program.c -lmatrixmath -lallocator -lm
 ```
 
 ## API

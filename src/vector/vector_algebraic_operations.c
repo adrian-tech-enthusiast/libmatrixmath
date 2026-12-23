@@ -2,7 +2,7 @@
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
-struct vector *vector_add(struct vector *a, struct vector *b) {
+struct vector *vector_add(const struct vector *a, const struct vector *b) {
   // Check the operands are present before reading them.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -28,7 +28,7 @@ struct vector *vector_add(struct vector *a, struct vector *b) {
 }
 
 /** {@inheritdoc} */
-int vector_add_dest(struct vector *a, struct vector *b, struct vector *dest) {
+int vector_add_dest(const struct vector *a, const struct vector *b, struct vector *dest) {
   // Check the operands and the destination are present before reading them.
   if (a == NULL || b == NULL || dest == NULL) {
     return 1;
@@ -53,7 +53,7 @@ int vector_add_dest(struct vector *a, struct vector *b, struct vector *dest) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_sub(struct vector *a, struct vector *b) {
+struct vector *vector_sub(const struct vector *a, const struct vector *b) {
   // Check the operands are present before reading them.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -79,7 +79,7 @@ struct vector *vector_sub(struct vector *a, struct vector *b) {
 }
 
 /** {@inheritdoc} */
-int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest) {
+int vector_sub_dest(const struct vector *a, const struct vector *b, struct vector *dest) {
   // Check the operands and the destination are present before reading them.
   if (a == NULL || b == NULL || dest == NULL) {
     return 1;
@@ -104,7 +104,7 @@ int vector_sub_dest(struct vector *a, struct vector *b, struct vector *dest) {
 }
 
 /** {@inheritdoc} */
-int vector_dot_product(struct vector *a, struct vector *b, double *result) {
+int vector_dot_product(const struct vector *a, const struct vector *b, double *result) {
   // Check the operands and the result storage are present before reading them.
   if (a == NULL || b == NULL || result == NULL) {
     return 1;
@@ -128,7 +128,7 @@ int vector_dot_product(struct vector *a, struct vector *b, double *result) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_hadamard_product(struct vector *a, struct vector *b) {
+struct vector *vector_hadamard_product(const struct vector *a, const struct vector *b) {
   // Check the operands are present before reading them.
   if (a == NULL || b == NULL) {
     return NULL;
@@ -154,7 +154,7 @@ struct vector *vector_hadamard_product(struct vector *a, struct vector *b) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_scalar_mul(double scalar, struct vector *a) {
+struct vector *vector_scalar_mul(double scalar, const struct vector *a) {
   // Check the operand is present before reading it.
   if (a == NULL) {
     return NULL;
@@ -175,7 +175,7 @@ struct vector *vector_scalar_mul(double scalar, struct vector *a) {
 }
 
 /** {@inheritdoc} */
-int vector_scalar_mul_dest(double scalar, struct vector *a, struct vector *dest) {
+int vector_scalar_mul_dest(double scalar, const struct vector *a, struct vector *dest) {
   // Check the operand and the destination are present before reading them.
   if (a == NULL || dest == NULL) {
     return 1;
@@ -195,7 +195,7 @@ int vector_scalar_mul_dest(double scalar, struct vector *a, struct vector *dest)
 }
 
 /** {@inheritdoc} */
-struct vector *vector_scalar_sub(double scalar, struct vector *a) {
+struct vector *vector_scalar_sub(double scalar, const struct vector *a) {
   // Check the operand is present before reading it.
   if (a == NULL) {
     return NULL;
