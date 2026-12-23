@@ -48,8 +48,8 @@ install version 3.0.0:
    ```
 
 To put the library into your program instead, link `libmatrixmath.a` from the same release, and
-`liballocator.a` after it. To build both yourself, clone the repository and run
-`.github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
+`liballocator.a` after it. To build both yourself, clone the repository, run `.github/build.sh`, and
+then `sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
 
 ## Usage
 

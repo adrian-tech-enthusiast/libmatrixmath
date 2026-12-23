@@ -101,3 +101,15 @@ int unit_test_check_matrix_item(struct matrix *object, int j, int k, double expe
   printf("[Passed] %s item (%d, %d) is %.11f.\n", object_name, j, k, actual_value);
   return EXIT_SUCCESS;
 }
+
+/** {@inheritdoc} */
+int unit_test_set_vector_items(struct vector *object, const double *values, int count) {
+  for (int i = 0; i < count; i++) {
+    const double *stored_value = vector_set(object, i, values[i]);
+    if (stored_value == NULL || *stored_value != values[i]) {
+      printf("[Failed] vector_set() did not store %f at position %d.\n", values[i], i);
+      return EXIT_FAILURE;
+    }
+  }
+  return EXIT_SUCCESS;
+}

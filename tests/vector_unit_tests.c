@@ -79,31 +79,6 @@ static int vector_tests_check_items(struct vector *object, const double *expecte
 }
 
 /**
- * Set the first values of a vector, and check what vector_set() gives for each:
- * the address of the stored value.
- *
- * @param struct vector *object
- *   The vector.
- * @param const double *values
- *   The values.
- * @param int count
- *   The number of values.
- *
- * @return int
- *   EXIT_SUCCESS when each value is stored, otherwise EXIT_FAILURE.
- */
-static int vector_tests_set_items(struct vector *object, const double *values, int count) {
-  for (int i = 0; i < count; i++) {
-    const double *stored_value = vector_set(object, i, values[i]);
-    if (stored_value == NULL || *stored_value != values[i]) {
-      printf("[Failed] vector_set() did not store %f at position %d.\n", values[i], i);
-      return EXIT_FAILURE;
-    }
-  }
-  return EXIT_SUCCESS;
-}
-
-/**
  * Print the value at one position of a vector.
  *
  * @param struct vector *object
@@ -152,7 +127,7 @@ static int vector_tests_setters_and_getters(void) {
   for (int i = 0; i < capacity; i++) {
     values[i] = i / 10.0 - 1.0;
   }
-  const int set_status = vector_tests_set_items(vector_object, values, capacity);
+  const int set_status = unit_test_set_vector_items(vector_object, values, capacity);
   exit_status = unit_test_keep_status(exit_status, set_status);
   // Print the vector.
   vector_println(vector_object);
@@ -390,7 +365,7 @@ static int vector_tests_walk(void) {
     // Nothing to fill, to walk or to free.
     return EXIT_FAILURE;
   }
-  const int set_status = vector_tests_set_items(result5, values, capacity);
+  const int set_status = unit_test_set_vector_items(result5, values, capacity);
   exit_status = unit_test_keep_status(exit_status, set_status);
   vector_println(result5);
   // Walk the vector with the cube callback.
@@ -1279,9 +1254,9 @@ int vector_tests(void) {
   // Fill in the vectors.
   const double a_values[] = {4.0, 3.0};
   const double b_values[] = {1.0, 2.0};
-  int set_status = vector_tests_set_items(a, a_values, capacity);
+  int set_status = unit_test_set_vector_items(a, a_values, capacity);
   exit_status = unit_test_keep_status(exit_status, set_status);
-  set_status = vector_tests_set_items(b, b_values, capacity);
+  set_status = unit_test_set_vector_items(b, b_values, capacity);
   exit_status = unit_test_keep_status(exit_status, set_status);
   // Run the operation sections and keep the exit status of every check.
   section_status = vector_tests_run_sections(a, b);
@@ -1383,7 +1358,7 @@ int vector_tests_output_capture(void) {
     exit_status = EXIT_FAILURE;
   } else {
     const double values[] = {4.0, 3.0};
-    if (vector_tests_set_items(pair, values, 2) != EXIT_SUCCESS) {
+    if (unit_test_set_vector_items(pair, values, 2) != EXIT_SUCCESS) {
       fprintf(stderr, "[Failed] vector_print capture failed: the vector could not be filled.\n");
       exit_status = EXIT_FAILURE;
     }
