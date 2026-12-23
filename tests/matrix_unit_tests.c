@@ -702,20 +702,20 @@ static int matrix_tests_fills(void) {
   // The array-fill failure paths: a missing array, a missing object, and
   // dimensions that do not match the matrix.
   double array_values[] = {1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0};
-  fill_status = matrix_fill_from_array(NULL, filled, 3, 3);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(NULL, filled, 3, 3) return value");
+  fill_status = matrix_fill_from_array(filled, NULL, 3, 3);
+  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(filled, NULL, 3, 3) return value");
   exit_status = unit_test_keep_status(exit_status, check_status);
-  fill_status = matrix_fill_from_array(array_values, NULL, 3, 3);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(array_values, NULL, 3, 3) return value");
+  fill_status = matrix_fill_from_array(NULL, array_values, 3, 3);
+  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(NULL, array_values, 3, 3) return value");
   exit_status = unit_test_keep_status(exit_status, check_status);
-  fill_status = matrix_fill_from_array(array_values, filled, 2, 2);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(array_values, filled, 2, 2) return value");
+  fill_status = matrix_fill_from_array(filled, array_values, 2, 2);
+  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(filled, array_values, 2, 2) return value");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The array fill succeeds and lands in the matrix.
-  fill_status = matrix_fill_from_array(array_values, filled, 3, 3);
-  check_status = unit_test_check_int(fill_status, 0, "matrix_fill_from_array(array_values, filled, 3, 3) return value");
+  fill_status = matrix_fill_from_array(filled, array_values, 3, 3);
+  check_status = unit_test_check_int(fill_status, 0, "matrix_fill_from_array(filled, array_values, 3, 3) return value");
   exit_status = unit_test_keep_status(exit_status, check_status);
-  item_status = matrix_tests_check_items(filled, 3, 3, array_values, "matrix_fill_from_array(array_values, filled, 3, 3)");
+  item_status = matrix_tests_check_items(filled, 3, 3, array_values, "matrix_fill_from_array(filled, array_values, 3, 3)");
   exit_status = unit_test_keep_status(exit_status, item_status);
   // Clear the used memory.
   matrix_destroy(filled);
@@ -743,7 +743,7 @@ static int matrix_tests_copy(void) {
     return exit_status;
   }
   double source_values[] = {1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0};
-  matrix_fill_from_array(source_values, source, 3, 3);
+  matrix_fill_from_array(source, source_values, 3, 3);
   int copy_status = matrix_copy(NULL, source);
   int check_status = unit_test_check_int(copy_status, 1, "matrix_copy(NULL, source) return value");
   exit_status = unit_test_keep_status(exit_status, check_status);

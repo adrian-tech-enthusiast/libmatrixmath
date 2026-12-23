@@ -32,23 +32,23 @@ struct operands {
   /**
    * The matrix with the rows [1, 2] and [3, 4].
    *
-   * @var struct matrix *square.
+   * @var const struct matrix *square.
    */
-  struct matrix *square;
+  const struct matrix *square;
 
   /**
    * The matrix with the row [5, 6].
    *
-   * @var struct matrix *row.
+   * @var const struct matrix *row.
    */
-  struct matrix *row;
+  const struct matrix *row;
 
   /**
    * The vector [7, 8].
    *
-   * @var struct vector *pair.
+   * @var const struct vector *pair.
    */
-  struct vector *pair;
+  const struct vector *pair;
 };
 
 /**
@@ -398,7 +398,7 @@ static enum job_result create_random_matrix(const struct operands *operands) {
  */
 static enum job_result create_from_array(const struct operands *operands) {
   (void)operands;
-  double values[] = {1.0, 2.0};
+  const double values[] = {1.0, 2.0};
   struct matrix *result = matrix_from_array(values, 1, 2);
   return check_matrix(result, values, 1, 2);
 }
@@ -518,8 +518,8 @@ static enum job_result create_list(const struct operands *operands) {
 }
 
 /**
- * Asks for a matrix with more values than an int can count. It must be refused
- * before the first allocation.
+ * Asks for sizes that must be refused, before the first allocation: a matrix with
+ * more values than an int can count, and sizes of 0 and less.
  *
  * @param const struct operands *operands
  *   What the jobs calculate with.
@@ -527,12 +527,25 @@ static enum job_result create_list(const struct operands *operands) {
  * @return enum job_result
  *   How the job ended.
  */
-static enum job_result create_too_large_matrix(const struct operands *operands) {
+static enum job_result ask_for_wrong_sizes(const struct operands *operands) {
   (void)operands;
-  struct matrix *result = matrix_create(TOO_MANY_ROWS, TOO_MANY_ROWS);
-  if (result != NULL) {
-    matrix_destroy(result);
-    return JOB_WRONG;
+  const int rows[] = {TOO_MANY_ROWS, 0, 2, -2, 2, -2};
+  const int columns[] = {TOO_MANY_ROWS, 2, 0, 2, -2, -2};
+  for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
+    struct matrix *matrix = matrix_create(rows[i], columns[i]);
+    if (matrix != NULL) {
+      matrix_destroy(matrix);
+      return JOB_WRONG;
+    }
+  }
+  for (int size = -1; size <= 0; size++) {
+    struct vector *vector = vector_create(size);
+    struct vector **list = vector_create_multiple(size);
+    if (vector != NULL || list != NULL) {
+      vector_destroy(vector);
+      vector_destroy_multiple(list, size);
+      return JOB_WRONG;
+    }
   }
   return JOB_DONE;
 }
@@ -610,7 +623,7 @@ static int check_all_jobs(const struct operands *operands, struct allocator_coun
     {"matrix_transpose()", transpose_matrix, 2},
     {"vector_to_matrix()", convert_to_matrix, 2},
     {"vector_create_multiple()", create_list, 1},
-    {"matrix_create() of too many values", create_too_large_matrix, 0}
+    {"Sizes that are refused", ask_for_wrong_sizes, 0}
   };
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(jobs) / sizeof(jobs[0]); i++) {
@@ -622,23 +635,22 @@ static int check_all_jobs(const struct operands *operands, struct allocator_coun
 /** {@inheritdoc} */
 int run_allocation_unit_tests(struct allocator_counter *counter) {
   printf("------------ Each allocation fails. ------------\n");
-  double square_values[] = {1.0, 2.0, 3.0, 4.0};
-  double row_values[] = {5.0, 6.0};
-  struct operands operands = {
-    .square = matrix_from_array(square_values, 2, 2),
-    .row = matrix_from_array(row_values, 1, 2),
-    .pair = vector_create_with_value(2, 7.0)
-  };
+  const double square_values[] = {1.0, 2.0, 3.0, 4.0};
+  const double row_values[] = {5.0, 6.0};
+  struct matrix *square = matrix_from_array(square_values, 2, 2);
+  struct matrix *row = matrix_from_array(row_values, 1, 2);
+  struct vector *pair = vector_create_with_value(2, 7.0);
   int failure_count = 0;
-  if (operands.square == NULL || operands.row == NULL || operands.pair == NULL) {
+  if (square == NULL || row == NULL || pair == NULL) {
     printf("[Failed] The objects for the jobs could not be created.\n");
     failure_count = 1;
   } else {
-    operands.pair->items[1] = 8.0;
+    pair->items[1] = 8.0;
+    const struct operands operands = {.square = square, .row = row, .pair = pair};
     failure_count = check_all_jobs(&operands, counter);
   }
-  matrix_destroy(operands.square);
-  matrix_destroy(operands.row);
-  vector_destroy(operands.pair);
+  matrix_destroy(square);
+  matrix_destroy(row);
+  vector_destroy(pair);
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -140,7 +140,7 @@ static int check_objects_unchanged(struct refusal_objects *objects) {
  *   The constant that represent the exit status.
  */
 static int check_matrix_results(struct refusal_objects *objects) {
-  struct matrix *(*const operations[])(struct matrix *, struct matrix *) = {matrix_add, matrix_sub};
+  struct matrix *(*const operations[])(const struct matrix *, const struct matrix *) = {matrix_add, matrix_sub};
   const char *names[] = {"matrix_add() of two shapes", "matrix_sub() of two shapes"};
   struct matrix *others[] = {objects->square, objects->narrow};
   int exit_status = EXIT_SUCCESS;
@@ -175,7 +175,7 @@ static int check_matrix_results(struct refusal_objects *objects) {
  *   The constant that represent the exit status.
  */
 static int check_matrix_destinations(struct refusal_objects *objects) {
-  int (*const operations[])(struct matrix *, struct matrix *, struct matrix *) = {matrix_add_dest, matrix_sub_dest};
+  int (*const operations[])(const struct matrix *, const struct matrix *, struct matrix *) = {matrix_add_dest, matrix_sub_dest};
   const char *operand_names[] = {"matrix_add_dest() of two shapes", "matrix_sub_dest() of two shapes"};
   const char *destination_names[] = {"matrix_add_dest() into another shape", "matrix_sub_dest() into another shape"};
   struct matrix *others[] = {objects->square, objects->narrow};
@@ -216,7 +216,7 @@ static int check_matrix_arrays(struct refusal_objects *objects) {
   const int columns[] = {3, 0, 3, 2};
   int exit_status = EXIT_SUCCESS;
   for (int i = 0; i < 4; i++) {
-    int status = matrix_fill_from_array(values, objects->wide, rows[i], columns[i]);
+    int status = matrix_fill_from_array(objects->wide, values, rows[i], columns[i]);
     int check_status = unit_test_check_int(status, 1, "matrix_fill_from_array() with another shape");
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
@@ -245,7 +245,7 @@ static int check_matrix_arrays(struct refusal_objects *objects) {
  */
 static int check_vector_results(struct refusal_objects *objects) {
   struct vector *three = objects->three;
-  struct vector *(*const operations[])(struct vector *, struct vector *) = {vector_add, vector_sub, vector_hadamard_product, vector_concatenate, vector_concatenate};
+  struct vector *(*const operations[])(const struct vector *, const struct vector *) = {vector_add, vector_sub, vector_hadamard_product, vector_concatenate, vector_concatenate};
   const char *names[] = {"vector_add() of 3 and 2 items", "vector_sub() of 3 and 2 items", "vector_hadamard_product() of 3 and 2 items", "vector_concatenate() without the first vector", "vector_concatenate() without the second vector"};
   struct vector *first[] = {three, three, three, NULL, three};
   struct vector *second[] = {objects->two, objects->two, objects->two, three, NULL};
@@ -276,7 +276,7 @@ static int check_vector_results(struct refusal_objects *objects) {
 static int check_vector_destinations(struct refusal_objects *objects) {
   struct vector *three = objects->three;
   struct vector *two = objects->two;
-  int (*const operations[])(struct vector *, struct vector *, struct vector *) = {vector_add_dest, vector_sub_dest};
+  int (*const operations[])(const struct vector *, const struct vector *, struct vector *) = {vector_add_dest, vector_sub_dest};
   const char *names[] = {"vector_add_dest() with a vector that is missing or has 2 items", "vector_sub_dest() with a vector that is missing or has 2 items"};
   // In each row one vector doesn't fit to the others.
   struct vector *vectors[][3] = {{NULL, three, three}, {three, NULL, three}, {three, three, NULL}, {three, two, three}, {three, three, two}};
