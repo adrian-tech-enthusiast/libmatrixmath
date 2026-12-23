@@ -1,3 +1,4 @@
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,6 +13,11 @@
  */
 #define RANDOM_MIN 2.0
 #define RANDOM_MAX 4.0
+
+/**
+ * The room for the name of a check of the limits of random values.
+ */
+#define LIMITS_LABEL_SIZE 160
 
 /**
  * The size of the buffer that holds a boundary case's check label, built with
@@ -281,6 +287,28 @@ static int matrix_tests_scalar_multiplication_on_zero_matrix(void) {
   return exit_status;
 }
 /**
+ * Read one item of a matrix.
+ *
+ * @param struct matrix *object
+ *   The matrix.
+ * @param int j
+ *   The row of the item.
+ * @param int k
+ *   The column of the item.
+ *
+ * @return double
+ *   The item, or "not a number" when there is none: every check of a result that
+ *   was computed from it fails then.
+ */
+static double matrix_tests_read_item(struct matrix *object, int j, int k) {
+  double *item_value = matrix_get(object, j, k);
+  if (item_value == NULL) {
+    return NAN;
+  }
+  return *item_value;
+}
+
+/**
  * Check the matrix addition and the subtraction that follows it: matrix_c
  * is matrix_a plus matrix_b, and matrix_d is matrix_c minus matrix_b, so
  * matrix_d holds the scaled matrix_a again.
@@ -310,9 +338,9 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
   // columns each.
   for (int j = 0; j < 3; j++) {
     for (int k = 0; k < 3; k++) {
-      double *value_a = matrix_get(matrix_a, j, k);
-      double *value_b = matrix_get(matrix_b, j, k);
-      double expected_sum = *value_a + *value_b;
+      double value_a = matrix_tests_read_item(matrix_a, j, k);
+      double value_b = matrix_tests_read_item(matrix_b, j, k);
+      double expected_sum = value_a + value_b;
       int item_status = unit_test_check_matrix_item(matrix_c, j, k, expected_sum, "matrix_add(matrix_a, matrix_b)");
       exit_status = unit_test_keep_status(exit_status, item_status);
     }
@@ -331,9 +359,9 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
   // Every item must hold the difference of the two operands.
   for (int j = 0; j < 3; j++) {
     for (int k = 0; k < 3; k++) {
-      double *value_c = matrix_get(matrix_c, j, k);
-      double *value_b = matrix_get(matrix_b, j, k);
-      double expected_difference = *value_c - *value_b;
+      double value_c = matrix_tests_read_item(matrix_c, j, k);
+      double value_b = matrix_tests_read_item(matrix_b, j, k);
+      double expected_difference = value_c - value_b;
       int item_status = unit_test_check_matrix_item(matrix_d, j, k, expected_difference, "matrix_sub(matrix_c, matrix_b)");
       exit_status = unit_test_keep_status(exit_status, item_status);
     }
@@ -1022,6 +1050,68 @@ static int matrix_tests_fill_random(void) {
   // Clear the used memory.
   matrix_destroy(matrix_to_fill);
   // Return the exit status.
+  return exit_status;
+}
+
+/**
+ * Check that random values refuse one pair of limits.
+ *
+ * @param const double min
+ *   The lower limit.
+ * @param const double max
+ *   The upper limit.
+ *
+ * @return int
+ *   EXIT_SUCCESS when the fill and the creation fail, no value changes and the
+ *   generator isn't called, otherwise EXIT_FAILURE.
+ */
+static int matrix_tests_refused_limits(const double min, const double max) {
+  int exit_status = EXIT_SUCCESS;
+  struct stub_generator_state generator_state = {.index = 0};
+  struct matrix *object = matrix_create(1, 2);
+  int fill_status = matrix_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state);
+  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The wrong limits: neither the values nor the generator may move.
+  generator_state.index = 0;
+  char check_name[LIMITS_LABEL_SIZE];
+  snprintf(check_name, sizeof(check_name), "matrix_fill_random(object, %g, %g, stub_uniform, &generator_state) return value", min, max);
+  fill_status = matrix_fill_random(object, min, max, stub_uniform, &generator_state);
+  check_status = unit_test_check_int(fill_status, 1, check_name);
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  check_status = unit_test_check_matrix_item(object, 0, 0, 7.0, "the untouched matrix");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  check_status = unit_test_check_matrix_item(object, 0, 1, 7.0, "the untouched matrix");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  check_status = unit_test_check_int(generator_state.index, 0, "the number of calls to the generator");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  matrix_destroy(object);
+  // The creation fails with the fill.
+  struct matrix *created = matrix_create_random(1, 2, min, max, stub_uniform, &generator_state);
+  check_status = unit_test_check_null(created, "matrix_create_random() with these limits");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  matrix_destroy(created);
+  return exit_status;
+}
+
+/**
+ * Check the limits that give no range for random values: "not a number", an
+ * infinite one, a lower limit above the upper one, and two that lie further
+ * apart than a double can say.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int matrix_tests_random_limits(void) {
+  printf("------------ Matrix Random Limits. ------------\n");
+  const double lower_limits[] = {NAN, 0.0, NAN, -INFINITY, 0.0, INFINITY, 1.0, -DBL_MAX};
+  const double upper_limits[] = {1.0, NAN, NAN, 0.0, INFINITY, INFINITY, 0.5, DBL_MAX};
+  const size_t pair_count = sizeof(lower_limits) / sizeof(lower_limits[0]);
+  int exit_status = EXIT_SUCCESS;
+  for (size_t i = 0; i < pair_count; i++) {
+    int pair_status = matrix_tests_refused_limits(lower_limits[i], upper_limits[i]);
+    exit_status = unit_test_keep_status(exit_status, pair_status);
+  }
   return exit_status;
 }
 
@@ -2585,6 +2675,8 @@ static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *mat
   section_status = matrix_tests_create_random();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_fill_random();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = matrix_tests_random_limits();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_missing_operand_results(matrix_a, matrix_b);
   exit_status = unit_test_keep_status(exit_status, section_status);

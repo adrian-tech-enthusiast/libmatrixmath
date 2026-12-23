@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <limits.h>
+#include <math.h>
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
@@ -135,7 +136,7 @@ struct matrix *matrix_from_array(double *array, const int rows, const int column
   }
   // Fill the matrix from the array; the fill only fails on a missing object or
   // array, which the checks above rule out, so the status is ignored.
-  matrix_fill_from_array(array, object, rows, columns);
+  (void)matrix_fill_from_array(array, object, rows, columns);
   // Return the matrix object.
   return object;
 }
@@ -164,12 +165,18 @@ int matrix_fill_random(struct matrix *object, const double min, const double max
   if (object == NULL || uniform == NULL) {
     return 1;
   }
+  // Refuse limits that give no range: one that isn't finite, a lower one above
+  // the upper one, or two whose difference is too large for a double.
+  const double range = max - min;
+  if (isfinite(range) == 0 || range < 0.0) {
+    return 1;
+  }
   // Assign a random value to each element, writing the storage directly. The
   // generator gives a value in [0, 1); scale it linearly into [min, max).
   for (int j = 0; j < object->rows; j++) {
     for (int k = 0; k < object->columns; k++) {
       double scale = uniform(state);
-      double value = min + scale * (max - min);
+      double value = min + scale * range;
       int row_start = j * object->columns;
       int item_index = row_start + k;
       object->items[item_index] = value;

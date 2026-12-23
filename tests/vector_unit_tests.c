@@ -1,4 +1,6 @@
+#include <float.h>
 #include <limits.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +23,11 @@
  */
 #define RANDOM_MIN 2.0
 #define RANDOM_MAX 4.0
+
+/**
+ * The room for the name of a check of the limits of random values.
+ */
+#define LIMITS_LABEL_SIZE 160
 
 /**
  * The file the vector_print capture test redirects standard output into.
@@ -96,6 +103,27 @@ static int vector_tests_check_items(struct vector *object, const double *expecte
 }
 
 /**
+ * Print the value at one position of a vector.
+ *
+ * @param struct vector *object
+ *   The vector.
+ * @param int index
+ *   The position, counting from 0.
+ *
+ * @return int
+ *   EXIT_SUCCESS when there is a value, otherwise EXIT_FAILURE.
+ */
+static int vector_tests_print_item(struct vector *object, int index) {
+  double *item_value = vector_get(object, index);
+  if (item_value == NULL) {
+    printf("[Failed] The vector has no value at position %d.\n", index);
+    return EXIT_FAILURE;
+  }
+  printf("The value at position %d is: [%f]\n", index, *item_value);
+  return EXIT_SUCCESS;
+}
+
+/**
  * Check the vector setters and getters: fill a vector and read the values back.
  *
  * The fill value at position i is normalize_minmax(i, 0, 20), which is
@@ -127,12 +155,12 @@ static int vector_tests_setters_and_getters(void) {
   // Print the vector.
   vector_println(vector_object);
   // Get value at a specific position.
-  double *item_value = vector_get(vector_object, 2);
-  printf("The value at position 2 is: [%f]\n", *item_value);
-  item_value = vector_get(vector_object, 10);
-  printf("The value at position 10 is: [%f]\n", *item_value);
+  int item_status = vector_tests_print_item(vector_object, 2);
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  item_status = vector_tests_print_item(vector_object, 10);
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Check the two read-back values against the fill formula.
-  int item_status = unit_test_check_vector_item(vector_object, 2, -0.8, "vector_object");
+  item_status = unit_test_check_vector_item(vector_object, 2, -0.8, "vector_object");
   exit_status = unit_test_keep_status(exit_status, item_status);
   item_status = unit_test_check_vector_item(vector_object, 10, 0.0, "vector_object");
   exit_status = unit_test_keep_status(exit_status, item_status);
@@ -862,6 +890,68 @@ static int vector_tests_fill_random(void) {
 }
 
 /**
+ * Check that random values refuse one pair of limits.
+ *
+ * @param const double min
+ *   The lower limit.
+ * @param const double max
+ *   The upper limit.
+ *
+ * @return int
+ *   EXIT_SUCCESS when the fill and the creation fail, no value changes and the
+ *   generator isn't called, otherwise EXIT_FAILURE.
+ */
+static int vector_tests_refused_limits(const double min, const double max) {
+  int exit_status = EXIT_SUCCESS;
+  struct stub_generator_state generator_state = {.index = 0};
+  struct vector *object = vector_create(2);
+  int fill_status = vector_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state);
+  int check_status = unit_test_check_int(fill_status, 0, "vector_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state) return value");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  // The wrong limits: neither the values nor the generator may move.
+  generator_state.index = 0;
+  char check_name[LIMITS_LABEL_SIZE];
+  snprintf(check_name, sizeof(check_name), "vector_fill_random(object, %g, %g, stub_uniform, &generator_state) return value", min, max);
+  fill_status = vector_fill_random(object, min, max, stub_uniform, &generator_state);
+  check_status = unit_test_check_int(fill_status, 1, check_name);
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  check_status = unit_test_check_vector_item(object, 0, 7.0, "the untouched vector");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  check_status = unit_test_check_vector_item(object, 1, 7.0, "the untouched vector");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  check_status = unit_test_check_int(generator_state.index, 0, "the number of calls to the generator");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  vector_destroy(object);
+  // The creation fails with the fill.
+  struct vector *created = vector_create_random(2, min, max, stub_uniform, &generator_state);
+  check_status = unit_test_check_null(created, "vector_create_random() with these limits");
+  exit_status = unit_test_keep_status(exit_status, check_status);
+  vector_destroy(created);
+  return exit_status;
+}
+
+/**
+ * Check the limits that give no range for random values: "not a number", an
+ * infinite one, a lower limit above the upper one, and two that lie further
+ * apart than a double can say.
+ *
+ * @return int
+ *   The constant that represent the exit status.
+ */
+static int vector_tests_random_limits(void) {
+  printf("------------ Vector Random Limits. ------------\n");
+  const double lower_limits[] = {NAN, 0.0, NAN, -INFINITY, 0.0, INFINITY, 1.0, -DBL_MAX};
+  const double upper_limits[] = {1.0, NAN, NAN, 0.0, INFINITY, INFINITY, 0.5, DBL_MAX};
+  const size_t pair_count = sizeof(lower_limits) / sizeof(lower_limits[0]);
+  int exit_status = EXIT_SUCCESS;
+  for (size_t i = 0; i < pair_count; i++) {
+    int pair_status = vector_tests_refused_limits(lower_limits[i], upper_limits[i]);
+    exit_status = unit_test_keep_status(exit_status, pair_status);
+  }
+  return exit_status;
+}
+
+/**
  * Check the zero-filled and value-filled vector creators:
  * vector_create_zeros gives a vector of zeros, vector_create_with_value one
  * of its default value, and a capacity of zero or less fails both with NULL.
@@ -1141,6 +1231,8 @@ static int vector_tests_run_sections(struct vector *a, struct vector *b) {
   section_status = vector_tests_create_random();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_fill_random();
+  exit_status = unit_test_keep_status(exit_status, section_status);
+  section_status = vector_tests_random_limits();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = vector_tests_missing_operand_results(a, b);
   exit_status = unit_test_keep_status(exit_status, section_status);

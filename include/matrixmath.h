@@ -73,6 +73,9 @@ struct vector *vector_create_with_value(const int capacity, double default_value
  * and keeps its state in the caller's state; the library scales each value into
  * [min, max). The library holds no global state and picks no algorithm.
  *
+ * Both limits must be finite, min must not be above max, and their difference
+ * must fit a double. Other limits give NULL.
+ *
  * @param const int capacity
  *   The maximum size of the vector.
  * @param const double min
@@ -210,6 +213,9 @@ int vector_fill(struct vector *object, const double value);
  * The values come from the caller's generator, which returns a value in [0, 1)
  * and keeps its state in the caller's state; the library scales each value into
  * [min, max).
+ *
+ * Both limits must be finite, min must not be above max, and their difference
+ * must fit a double. Other limits fail the fill, and no value changes.
  *
  * @param struct vector *object
  *   The vector object to fill.
@@ -448,6 +454,9 @@ struct matrix *matrix_create(const int rows, const int columns);
  * and keeps its state in the caller's state; the library scales each value into
  * [min, max). The library holds no global state and picks no algorithm.
  *
+ * Both limits must be finite, min must not be above max, and their difference
+ * must fit a double. Other limits give NULL.
+ *
  * @param const int rows
  *   The number of rows in the matrix.
  * @param const int columns
@@ -557,6 +566,9 @@ int matrix_fill(struct matrix *object, const double value);
  * The values come from the caller's generator, which returns a value in [0, 1)
  * and keeps its state in the caller's state; the library scales each value into
  * [min, max).
+ *
+ * Both limits must be finite, min must not be above max, and their difference
+ * must fit a double. Other limits fail the fill, and no value changes.
  *
  * @param struct matrix *object
  *   The matrix object to fill.
