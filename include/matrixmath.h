@@ -1,3 +1,11 @@
+/**
+ * @file matrixmath.h
+ * @brief Linear algebra with vectors and matrices of doubles.
+ *
+ * @see https://doi.org/10.1002/wics.18
+ *   Nicholas J. Higham, "Cholesky factorization", 2009. Also at
+ *   https://eprints.maths.manchester.ac.uk/1199/
+ */
 #ifndef MATRIXMATH_H
 #define MATRIXMATH_H
 
@@ -796,10 +804,11 @@ struct matrix *vector_to_matrix(const struct vector *a);
  *
  * A symmetric positive-definite matrix A factors as A = L * L^T, where L is
  * lower-triangular with positive diagonal values; this function writes that L
- * into dest, with the Cholesky-Banachiewicz algorithm.
+ * into dest, one row after the other: the Cholesky-Banachiewicz algorithm. It is the
+ * algorithm in the section "Computation" of Higham (2009), which writes A = R^T * R
+ * and computes R one column after the other. R is the transpose of L.
  *
- * Formula: A = L * L^T, the Cholesky decomposition
- * (https://en.wikipedia.org/wiki/Cholesky_decomposition).
+ * Formula: A = L * L^T, the Cholesky decomposition.
  *
  * The strictly upper triangle of dest is set to zero, so dest holds the full
  * factor and the product of dest with its transpose is A again. Only the lower
@@ -832,8 +841,8 @@ int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
  * matrix A, this function solves A x = b for x and writes x into dest: the
  * forward substitution L y = b, then the backward substitution L^T x = y.
  *
- * Formula: L y = b, then L^T x = y, the Cholesky solve
- * (https://en.wikipedia.org/wiki/Cholesky_decomposition#Solving_linear_equations).
+ * Formula: L y = b, then L^T x = y. These are the two steps at the end of the section
+ * "Computation" of Higham (2009).
  *
  * A failed solve writes nothing: every failure is found before anything is
  * written and leaves dest as it was.

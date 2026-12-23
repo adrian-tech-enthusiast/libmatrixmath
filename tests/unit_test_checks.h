@@ -4,6 +4,13 @@
 #include "../include/matrixmath.h"
 
 /**
+ * The tolerance of every value check: 1e-9 sits above double's rounding for
+ * the test magnitudes (values up to about 3000 have a spacing near 4.5e-13)
+ * and is still tight; every known answer in the tests is exactly representable.
+ */
+#define UNIT_TEST_VALUE_TOLERANCE 0.000000001
+
+/**
  * Keep the exit status of every check.
  *
  * @param int exit_status
@@ -15,63 +22,6 @@
  *   The constant that represent the exit status.
  */
 int unit_test_keep_status(int exit_status, int check_status);
-
-/**
- * Check that a result pointer is not NULL and report the check.
- *
- * @param const void *result
- *   The pointer the checked operation returned.
- * @param const char *result_name
- *   The name of the checked operation, for the report.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-int unit_test_check_not_null(const void *result, const char *result_name);
-
-/**
- * Check that a result pointer is NULL and report the check.
- *
- * @param const void *result
- *   The pointer the checked operation returned.
- * @param const char *result_name
- *   The name of the checked operation, for the report.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-int unit_test_check_null(const void *result, const char *result_name);
-
-/**
- * Check that an integer value equals the expected one and report the check.
- *
- * @param int actual
- *   The value the checked operation produced.
- * @param int expected
- *   The expected value.
- * @param const char *check_name
- *   The name of the checked value, for the report.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-int unit_test_check_int(int actual, int expected, const char *check_name);
-
-/**
- * Check that a double value equals the expected one within the tolerance and
- * report the check.
- *
- * @param double actual
- *   The value the checked operation produced.
- * @param double expected
- *   The expected value.
- * @param const char *check_name
- *   The name of the checked value, for the report.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-int unit_test_check_double(double actual, double expected, const char *check_name);
 
 /**
  * Check that a vector item equals the expected one within the tolerance and

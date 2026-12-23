@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <allocator.h>
+#include <test.h>
 #include "../include/matrixmath.h"
 #include "stub_generator.h"
 #include "unit_test_checks.h"
@@ -117,7 +118,7 @@ static int vector_tests_setters_and_getters(void) {
   double values[20];
   const int capacity = sizeof(values) / sizeof(values[0]);
   struct vector *vector_object = vector_create(capacity);
-  int create_status = unit_test_check_not_null(vector_object, "vector_create(20)");
+  int create_status = unit_test_report("vector_create(20)", vector_object != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_object == NULL) {
     // Nothing to fill or to free.
@@ -143,7 +144,7 @@ static int vector_tests_setters_and_getters(void) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A position past the capacity gives no item.
   double *missing_item = vector_get(vector_object, capacity);
-  int check_status = unit_test_check_null(missing_item, "vector_get(vector_object, 20) past the capacity");
+  int check_status = unit_test_report("vector_get(vector_object, 20) past the capacity", missing_item == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   vector_destroy(vector_object);
@@ -168,7 +169,7 @@ static int vector_tests_addition(struct vector *a, struct vector *b) {
   int exit_status = EXIT_SUCCESS;
   // Add the two vectors.
   struct vector *result1 = vector_add(a, b);
-  int result_status = unit_test_check_not_null(result1, "vector_add(a, b)");
+  int result_status = unit_test_report("vector_add(a, b)", result1 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result1 == NULL) {
     // Nothing to print or to free.
@@ -205,7 +206,7 @@ static int vector_tests_subtraction(struct vector *a, struct vector *b) {
   int exit_status = EXIT_SUCCESS;
   // Subtract the two vectors.
   struct vector *result2 = vector_sub(a, b);
-  int result_status = unit_test_check_not_null(result2, "vector_sub(a, b)");
+  int result_status = unit_test_report("vector_sub(a, b)", result2 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result2 == NULL) {
     // Nothing to print or to free.
@@ -248,13 +249,13 @@ static int vector_tests_dot_product(struct vector *a, struct vector *b) {
   double product = 99.0;
   // Multiply the two vectors into the provided double.
   int product_status = vector_dot_product(a, b, &product);
-  int status_check = unit_test_check_int(product_status, 0, "vector_dot_product(a, b, &product) return value");
+  int status_check = unit_test_value("vector_dot_product(a, b, &product) return value", product_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, status_check);
   vector_println(a);
   vector_println(b);
   printf("Vector multiplication - Dot product result is: [%f]\n", product);
   // The dot product of a = [4, 3] and b = [1, 2] is 4 * 1 + 3 * 2 = 10.
-  int value_status = unit_test_check_double(product, 10.0, "vector_dot_product(a, b, &product)");
+  int value_status = unit_test_value("vector_dot_product(a, b, &product)", product, 10.0, UNIT_TEST_VALUE_TOLERANCE);
   exit_status = unit_test_keep_status(exit_status, value_status);
   // Return the exit status.
   return exit_status;
@@ -274,7 +275,7 @@ static int vector_tests_scalar_multiplication(struct vector *a) {
   int exit_status = EXIT_SUCCESS;
   // Multiply the vector by the scalar.
   struct vector *result3 = vector_scalar_mul(4.5, a);
-  int result_status = unit_test_check_not_null(result3, "vector_scalar_mul(4.5, a)");
+  int result_status = unit_test_report("vector_scalar_mul(4.5, a)", result3 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result3 == NULL) {
     // Nothing to print or to free.
@@ -312,7 +313,7 @@ static int vector_tests_concatenation(struct vector *a, struct vector *b) {
   int exit_status = EXIT_SUCCESS;
   // Concatenate the two vectors.
   struct vector *result4 = vector_concatenate(a, b);
-  int result_status = unit_test_check_not_null(result4, "vector_concatenate(a, b)");
+  int result_status = unit_test_report("vector_concatenate(a, b)", result4 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result4 == NULL) {
     // Nothing to print or to free.
@@ -338,7 +339,7 @@ static int vector_tests_concatenation(struct vector *a, struct vector *b) {
   wide_b.capacity = 1;
   wide_b.items = NULL;
   struct vector *wide_result = vector_concatenate(&wide_a, &wide_b);
-  int wide_status = unit_test_check_null(wide_result, "vector_concatenate(capacity INT_MAX vector, capacity 1 vector)");
+  int wide_status = unit_test_report("vector_concatenate(capacity INT_MAX vector, capacity 1 vector)", wide_result == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, wide_status);
   // Return the exit status.
   return exit_status;
@@ -359,7 +360,7 @@ static int vector_tests_walk(void) {
   const double values[] = {1.0, 2.0, 3.0, 4.0, 5.0};
   const int capacity = sizeof(values) / sizeof(values[0]);
   struct vector *result5 = vector_create(capacity);
-  int result_status = unit_test_check_not_null(result5, "vector_create(5)");
+  int result_status = unit_test_report("vector_create(5)", result5 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result5 == NULL) {
     // Nothing to fill, to walk or to free.
@@ -370,7 +371,7 @@ static int vector_tests_walk(void) {
   vector_println(result5);
   // Walk the vector with the cube callback.
   int walk_status = vector_walk(result5, &cube);
-  int walk_check = unit_test_check_int(walk_status, 0, "vector_walk(result5, &cube) return value");
+  int walk_check = unit_test_value("vector_walk(result5, &cube) return value", walk_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, walk_check);
   vector_println(result5);
   // The cube of [1, 2, 3, 4, 5] is [1, 8, 27, 64, 125].
@@ -403,7 +404,7 @@ static int vector_tests_hadamard_product(struct vector *a, struct vector *b) {
   vector_println(b);
   // Multiply the two vectors item by item.
   struct vector *result6 = vector_hadamard_product(a, b);
-  int result_status = unit_test_check_not_null(result6, "vector_hadamard_product(a, b)");
+  int result_status = unit_test_report("vector_hadamard_product(a, b)", result6 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result6 == NULL) {
     // Nothing to print or to free.
@@ -437,7 +438,7 @@ static int vector_tests_clone(struct vector *a) {
   vector_println(a);
   // Clone the vector.
   struct vector *result7 = vector_clone(a);
-  int result_status = unit_test_check_not_null(result7, "vector_clone(a)");
+  int result_status = unit_test_report("vector_clone(a)", result7 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result7 == NULL) {
     // Nothing to print or to free.
@@ -471,10 +472,10 @@ static int vector_tests_binary_operations_on_zero_vectors(void) {
   // The two vectors were never filled; their storage reads as zeros.
   int capacity = 2;
   struct vector *zero_vector_a = vector_create(capacity);
-  int create_status = unit_test_check_not_null(zero_vector_a, "vector_create(2)");
+  int create_status = unit_test_report("vector_create(2)", zero_vector_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *zero_vector_b = vector_create(capacity);
-  create_status = unit_test_check_not_null(zero_vector_b, "vector_create(2)");
+  create_status = unit_test_report("vector_create(2)", zero_vector_b != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (zero_vector_a == NULL || zero_vector_b == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -484,7 +485,7 @@ static int vector_tests_binary_operations_on_zero_vectors(void) {
   }
   // The sum of two zero vectors is [0, 0].
   struct vector *sum = vector_add(zero_vector_a, zero_vector_b);
-  create_status = unit_test_check_not_null(sum, "vector_add(zero_vector_a, zero_vector_b)");
+  create_status = unit_test_report("vector_add(zero_vector_a, zero_vector_b)", sum != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (sum != NULL) {
     double expected_values[] = {0.0, 0.0};
@@ -495,7 +496,7 @@ static int vector_tests_binary_operations_on_zero_vectors(void) {
   }
   // The difference of two zero vectors is [0, 0].
   struct vector *difference = vector_sub(zero_vector_a, zero_vector_b);
-  create_status = unit_test_check_not_null(difference, "vector_sub(zero_vector_a, zero_vector_b)");
+  create_status = unit_test_report("vector_sub(zero_vector_a, zero_vector_b)", difference != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (difference != NULL) {
     double expected_values[] = {0.0, 0.0};
@@ -506,7 +507,7 @@ static int vector_tests_binary_operations_on_zero_vectors(void) {
   }
   // The Hadamard product of two zero vectors is [0, 0].
   struct vector *product = vector_hadamard_product(zero_vector_a, zero_vector_b);
-  create_status = unit_test_check_not_null(product, "vector_hadamard_product(zero_vector_a, zero_vector_b)");
+  create_status = unit_test_report("vector_hadamard_product(zero_vector_a, zero_vector_b)", product != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (product != NULL) {
     double expected_values[] = {0.0, 0.0};
@@ -538,7 +539,7 @@ static int vector_tests_scalar_operations_on_zero_vector(void) {
   // The vector was never filled; its storage reads as zeros.
   int capacity = 2;
   struct vector *zero_vector = vector_create(capacity);
-  int create_status = unit_test_check_not_null(zero_vector, "vector_create(2)");
+  int create_status = unit_test_report("vector_create(2)", zero_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (zero_vector == NULL) {
     // The creation failed; fail the suite.
@@ -546,7 +547,7 @@ static int vector_tests_scalar_operations_on_zero_vector(void) {
   }
   // The zero vector scaled by 4.5 is [0, 0].
   struct vector *scaled = vector_scalar_mul(4.5, zero_vector);
-  create_status = unit_test_check_not_null(scaled, "vector_scalar_mul(4.5, zero_vector)");
+  create_status = unit_test_report("vector_scalar_mul(4.5, zero_vector)", scaled != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (scaled != NULL) {
     double expected_values[] = {0.0, 0.0};
@@ -557,7 +558,7 @@ static int vector_tests_scalar_operations_on_zero_vector(void) {
   }
   // 4.5 minus the zero vector is [4.5, 4.5].
   struct vector *subtracted = vector_scalar_sub(4.5, zero_vector);
-  create_status = unit_test_check_not_null(subtracted, "vector_scalar_sub(4.5, zero_vector)");
+  create_status = unit_test_report("vector_scalar_sub(4.5, zero_vector)", subtracted != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (subtracted != NULL) {
     double expected_values[] = {4.5, 4.5};
@@ -587,7 +588,7 @@ static int vector_tests_print_never_filled(void) {
   // Create the vector that was never filled.
   int capacity = 3;
   struct vector *fresh_vector = vector_create(capacity);
-  int create_status = unit_test_check_not_null(fresh_vector, "vector_create(3)");
+  int create_status = unit_test_report("vector_create(3)", fresh_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (fresh_vector == NULL) {
     // Nothing to print or to free.
@@ -622,7 +623,7 @@ static int vector_tests_dest_operations(struct vector *a, struct vector *b) {
   // The destination starts filled with a value no expected result holds, so a
   // write the operation misses leaves the checks below failing.
   struct vector *dest = vector_create(2);
-  int create_status = unit_test_check_not_null(dest, "vector_create(2)");
+  int create_status = unit_test_report("vector_create(2)", dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (dest == NULL) {
     // Nothing to operate on or to free.
@@ -631,7 +632,7 @@ static int vector_tests_dest_operations(struct vector *a, struct vector *b) {
   vector_fill(dest, 99.0);
   // The sum lands in the destination: [5, 5].
   int sum_status = vector_add_dest(a, b, dest);
-  int check_status = unit_test_check_int(sum_status, 0, "vector_add_dest(a, b, dest) return value");
+  int check_status = unit_test_value("vector_add_dest(a, b, dest) return value", sum_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   double sum_expected[] = {5.0, 5.0};
   int expected_count = sizeof(sum_expected) / sizeof(sum_expected[0]);
@@ -639,25 +640,25 @@ static int vector_tests_dest_operations(struct vector *a, struct vector *b) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // The difference lands in the destination: [3, 1].
   int sub_status = vector_sub_dest(a, b, dest);
-  check_status = unit_test_check_int(sub_status, 0, "vector_sub_dest(a, b, dest) return value");
+  check_status = unit_test_value("vector_sub_dest(a, b, dest) return value", sub_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   double difference_expected[] = {3.0, 1.0};
   item_status = vector_tests_check_items(dest, difference_expected, expected_count, "vector_sub_dest(a, b, dest)");
   exit_status = unit_test_keep_status(exit_status, item_status);
   // The scaled values land in the destination: [18, 13.5].
   int scale_status = vector_scalar_mul_dest(4.5, a, dest);
-  check_status = unit_test_check_int(scale_status, 0, "vector_scalar_mul_dest(4.5, a, dest) return value");
+  check_status = unit_test_value("vector_scalar_mul_dest(4.5, a, dest) return value", scale_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   double scaled_expected[] = {18.0, 13.5};
   item_status = vector_tests_check_items(dest, scaled_expected, expected_count, "vector_scalar_mul_dest(4.5, a, dest)");
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A destination of the wrong size fails the operation.
   struct vector *small_dest = vector_create(1);
-  create_status = unit_test_check_not_null(small_dest, "vector_create(1)");
+  create_status = unit_test_report("vector_create(1)", small_dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (small_dest != NULL) {
     sum_status = vector_add_dest(a, b, small_dest);
-    check_status = unit_test_check_int(sum_status, 1, "vector_add_dest(a, b, small_dest) return value");
+    check_status = unit_test_value("vector_add_dest(a, b, small_dest) return value", sum_status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     vector_destroy(small_dest);
   }
@@ -684,18 +685,18 @@ static int vector_tests_fill_and_copy(struct vector *a) {
   int exit_status = EXIT_SUCCESS;
   // A missing object fails the fill with the error value.
   int fill_status = vector_fill(NULL, 4.5);
-  int check_status = unit_test_check_int(fill_status, 1, "vector_fill(NULL, 4.5) return value");
+  int check_status = unit_test_value("vector_fill(NULL, 4.5) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Fill a created vector with 4.5.
   struct vector *filled = vector_create(2);
-  int create_status = unit_test_check_not_null(filled, "vector_create(2)");
+  int create_status = unit_test_report("vector_create(2)", filled != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (filled == NULL) {
     // Nothing to fill or to free.
     return exit_status;
   }
   fill_status = vector_fill(filled, 4.5);
-  check_status = unit_test_check_int(fill_status, 0, "vector_fill(filled, 4.5) return value");
+  check_status = unit_test_value("vector_fill(filled, 4.5) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   double expected_values[] = {4.5, 4.5};
   int expected_count = sizeof(expected_values) / sizeof(expected_values[0]);
@@ -703,11 +704,11 @@ static int vector_tests_fill_and_copy(struct vector *a) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // Copy a into a fresh destination of the same capacity: [4, 3].
   struct vector *copy_dest = vector_create(2);
-  create_status = unit_test_check_not_null(copy_dest, "vector_create(2)");
+  create_status = unit_test_report("vector_create(2)", copy_dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (copy_dest != NULL) {
     int copy_status = vector_copy(a, copy_dest);
-    check_status = unit_test_check_int(copy_status, 0, "vector_copy(a, copy_dest) return value");
+    check_status = unit_test_value("vector_copy(a, copy_dest) return value", copy_status, 0, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     double copy_expected[] = {4.0, 3.0};
     item_status = vector_tests_check_items(copy_dest, copy_expected, expected_count, "vector_copy(a, copy_dest)");
@@ -716,11 +717,11 @@ static int vector_tests_fill_and_copy(struct vector *a) {
   }
   // A destination too small for the source fails the copy.
   struct vector *small_dest = vector_create(1);
-  create_status = unit_test_check_not_null(small_dest, "vector_create(1)");
+  create_status = unit_test_report("vector_create(1)", small_dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (small_dest != NULL) {
     int copy_status = vector_copy(a, small_dest);
-    check_status = unit_test_check_int(copy_status, 1, "vector_copy(a, small_dest) return value");
+    check_status = unit_test_value("vector_copy(a, small_dest) return value", copy_status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     vector_destroy(small_dest);
   }
@@ -750,7 +751,7 @@ static int vector_tests_copy_into_larger_destination(struct vector *a) {
   // The destination is larger than the source: capacity 5 for the source's 2.
   int dest_capacity = 5;
   struct vector *dest = vector_create(dest_capacity);
-  int create_status = unit_test_check_not_null(dest, "vector_create(5)");
+  int create_status = unit_test_report("vector_create(5)", dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (dest == NULL) {
     // Nothing to copy into or to free.
@@ -758,11 +759,11 @@ static int vector_tests_copy_into_larger_destination(struct vector *a) {
   }
   // The fill writes the sentinel over the whole destination.
   int fill_status = vector_fill(dest, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "vector_fill(dest, 99.0) return value");
+  int check_status = unit_test_value("vector_fill(dest, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The copy into the larger destination succeeds.
   int copy_status = vector_copy(a, dest);
-  check_status = unit_test_check_int(copy_status, 0, "vector_copy(a, dest) return value");
+  check_status = unit_test_value("vector_copy(a, dest) return value", copy_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The copy fills the first values, [4, 3]; the rest keep the sentinel.
   double expected_values[] = {4.0, 3.0, 99.0, 99.0, 99.0};
@@ -795,7 +796,7 @@ static int vector_tests_create_random(void) {
   // Create the random vector with the stub generator.
   int capacity = 5;
   struct vector *vector_p = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  int create_status = unit_test_check_not_null(vector_p, "vector_create_random(5, 2.0, 4.0, stub_uniform, &generator_state)");
+  int create_status = unit_test_report("vector_create_random(5, 2.0, 4.0, stub_uniform, &generator_state)", vector_p != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_p == NULL) {
     // Nothing to print or to free.
@@ -809,7 +810,7 @@ static int vector_tests_create_random(void) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A missing generator fails the creation with NULL.
   struct vector *vector_q = vector_create_random(capacity, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
-  int check_status = unit_test_check_null(vector_q, "vector_create_random(5, 2.0, 4.0, NULL, NULL)");
+  int check_status = unit_test_report("vector_create_random(5, 2.0, 4.0, NULL, NULL)", vector_q == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   vector_destroy(vector_p);
@@ -836,7 +837,7 @@ static int vector_tests_fill_random(void) {
   // Create the vector to fill.
   int capacity = 4;
   struct vector *vector_to_fill = vector_create(capacity);
-  int create_status = unit_test_check_not_null(vector_to_fill, "vector_create(4)");
+  int create_status = unit_test_report("vector_create(4)", vector_to_fill != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_to_fill == NULL) {
     // Nothing to fill or to free.
@@ -844,7 +845,7 @@ static int vector_tests_fill_random(void) {
   }
   // Fill the vector with the scaled stub values.
   int fill_status = vector_fill_random(vector_to_fill, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  int check_status = unit_test_check_int(fill_status, 0, "vector_fill_random(vector_to_fill, 2.0, 4.0, stub_uniform, &generator_state) return value");
+  int check_status = unit_test_value("vector_fill_random(vector_to_fill, 2.0, 4.0, stub_uniform, &generator_state) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   vector_println(vector_to_fill);
   // The four items are the scaled stub values: [2, 2.5, 3, 3.5].
@@ -854,11 +855,11 @@ static int vector_tests_fill_random(void) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A missing object fails the fill with the error value.
   fill_status = vector_fill_random(NULL, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  check_status = unit_test_check_int(fill_status, 1, "vector_fill_random(NULL, 2.0, 4.0, stub_uniform, &generator_state) return value");
+  check_status = unit_test_value("vector_fill_random(NULL, 2.0, 4.0, stub_uniform, &generator_state) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A missing generator fails the fill with the error value.
   fill_status = vector_fill_random(vector_to_fill, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
-  check_status = unit_test_check_int(fill_status, 1, "vector_fill_random(vector_to_fill, 2.0, 4.0, NULL, NULL) return value");
+  check_status = unit_test_value("vector_fill_random(vector_to_fill, 2.0, 4.0, NULL, NULL) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   vector_destroy(vector_to_fill);
@@ -883,25 +884,25 @@ static int vector_tests_refused_limits(const double min, const double max) {
   struct stub_generator_state generator_state = {.index = 0};
   struct vector *object = vector_create(2);
   int fill_status = vector_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state);
-  int check_status = unit_test_check_int(fill_status, 0, "vector_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state) return value");
+  int check_status = unit_test_value("vector_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The wrong limits: neither the values nor the generator may move.
   generator_state.index = 0;
   char check_name[LIMITS_LABEL_SIZE];
   snprintf(check_name, sizeof(check_name), "vector_fill_random(object, %g, %g, stub_uniform, &generator_state) return value", min, max);
   fill_status = vector_fill_random(object, min, max, stub_uniform, &generator_state);
-  check_status = unit_test_check_int(fill_status, 1, check_name);
+  check_status = unit_test_value(check_name, fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   check_status = unit_test_check_vector_item(object, 0, 7.0, "the untouched vector");
   exit_status = unit_test_keep_status(exit_status, check_status);
   check_status = unit_test_check_vector_item(object, 1, 7.0, "the untouched vector");
   exit_status = unit_test_keep_status(exit_status, check_status);
-  check_status = unit_test_check_int(generator_state.index, 0, "the number of calls to the generator");
+  check_status = unit_test_value("the number of calls to the generator", generator_state.index, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   vector_destroy(object);
   // The creation fails with the fill.
   struct vector *created = vector_create_random(2, min, max, stub_uniform, &generator_state);
-  check_status = unit_test_check_null(created, "vector_create_random() with these limits");
+  check_status = unit_test_report("vector_create_random() with these limits", created == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   vector_destroy(created);
   return exit_status;
@@ -943,7 +944,7 @@ static int vector_tests_create_zeros_and_with_value(void) {
   // The zero-filled vector: every item reads as 0.0.
   int capacity = 3;
   struct vector *zero_vector = vector_create_zeros(capacity);
-  int create_status = unit_test_check_not_null(zero_vector, "vector_create_zeros(3)");
+  int create_status = unit_test_report("vector_create_zeros(3)", zero_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (zero_vector == NULL) {
     // Nothing to check or to free.
@@ -957,7 +958,7 @@ static int vector_tests_create_zeros_and_with_value(void) {
   vector_destroy(zero_vector);
   // The value-filled vector: every item holds the default value.
   struct vector *value_vector = vector_create_with_value(capacity, 4.5);
-  create_status = unit_test_check_not_null(value_vector, "vector_create_with_value(3, 4.5)");
+  create_status = unit_test_report("vector_create_with_value(3, 4.5)", value_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (value_vector != NULL) {
     double value_values[] = {4.5, 4.5, 4.5};
@@ -968,10 +969,10 @@ static int vector_tests_create_zeros_and_with_value(void) {
   }
   // A capacity of zero or less fails both creators with NULL.
   struct vector *missing_vector = vector_create_zeros(0);
-  create_status = unit_test_check_null(missing_vector, "vector_create_zeros(0)");
+  create_status = unit_test_report("vector_create_zeros(0)", missing_vector == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   missing_vector = vector_create_with_value(-1, 4.5);
-  create_status = unit_test_check_null(missing_vector, "vector_create_with_value(-1, 4.5)");
+  create_status = unit_test_report("vector_create_with_value(-1, 4.5)", missing_vector == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // Return the exit status.
   return exit_status;
@@ -993,15 +994,15 @@ static int vector_tests_create_multiple_and_destroy_multiple(void) {
   int exit_status = EXIT_SUCCESS;
   // A size of zero or less fails the creator with NULL.
   struct vector **missing_list = vector_create_multiple(0);
-  int create_status = unit_test_check_null(missing_list, "vector_create_multiple(0)");
+  int create_status = unit_test_report("vector_create_multiple(0)", missing_list == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   missing_list = vector_create_multiple(-1);
-  create_status = unit_test_check_null(missing_list, "vector_create_multiple(-1)");
+  create_status = unit_test_report("vector_create_multiple(-1)", missing_list == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The list of three items starts NULL-initialized.
   int list_size = 3;
   struct vector **items = vector_create_multiple(list_size);
-  create_status = unit_test_check_not_null(items, "vector_create_multiple(3)");
+  create_status = unit_test_report("vector_create_multiple(3)", items != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (items == NULL) {
     // Nothing to fill or to destroy.
@@ -1017,7 +1018,7 @@ static int vector_tests_create_multiple_and_destroy_multiple(void) {
   }
   // One of the three items takes a vector; the others stay missing.
   struct vector *listed_vector = vector_create(2);
-  create_status = unit_test_check_not_null(listed_vector, "vector_create(2)");
+  create_status = unit_test_report("vector_create(2)", listed_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   items[1] = listed_vector;
   // The destroyer releases the whole list, the vector and the list block.
@@ -1046,7 +1047,7 @@ static int vector_tests_scalar_subtraction(struct vector *a) {
   int exit_status = EXIT_SUCCESS;
   // 4.5 minus each item of a = [4, 3] is [0.5, 1.5].
   struct vector *result = vector_scalar_sub(4.5, a);
-  int result_status = unit_test_check_not_null(result, "vector_scalar_sub(4.5, a)");
+  int result_status = unit_test_report("vector_scalar_sub(4.5, a)", result != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (result == NULL) {
     // Nothing to check or to free.
@@ -1080,28 +1081,28 @@ static int vector_tests_missing_operand_results(struct vector *a, struct vector 
   int exit_status = EXIT_SUCCESS;
   // Each missing-operand case below must return NULL.
   struct vector *missing_add = vector_add(NULL, b);
-  int check_status = unit_test_check_null(missing_add, "vector_add(NULL, b)");
+  int check_status = unit_test_report("vector_add(NULL, b)", missing_add == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   missing_add = vector_add(a, NULL);
-  check_status = unit_test_check_null(missing_add, "vector_add(a, NULL)");
+  check_status = unit_test_report("vector_add(a, NULL)", missing_add == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct vector *missing_sub = vector_sub(NULL, b);
-  check_status = unit_test_check_null(missing_sub, "vector_sub(NULL, b)");
+  check_status = unit_test_report("vector_sub(NULL, b)", missing_sub == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   missing_sub = vector_sub(a, NULL);
-  check_status = unit_test_check_null(missing_sub, "vector_sub(a, NULL)");
+  check_status = unit_test_report("vector_sub(a, NULL)", missing_sub == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct vector *missing_product = vector_hadamard_product(NULL, b);
-  check_status = unit_test_check_null(missing_product, "vector_hadamard_product(NULL, b)");
+  check_status = unit_test_report("vector_hadamard_product(NULL, b)", missing_product == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   missing_product = vector_hadamard_product(a, NULL);
-  check_status = unit_test_check_null(missing_product, "vector_hadamard_product(a, NULL)");
+  check_status = unit_test_report("vector_hadamard_product(a, NULL)", missing_product == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct vector *missing_scaled = vector_scalar_mul(4.5, NULL);
-  check_status = unit_test_check_null(missing_scaled, "vector_scalar_mul(4.5, NULL)");
+  check_status = unit_test_report("vector_scalar_mul(4.5, NULL)", missing_scaled == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   missing_scaled = vector_scalar_sub(4.5, NULL);
-  check_status = unit_test_check_null(missing_scaled, "vector_scalar_sub(4.5, NULL)");
+  check_status = unit_test_report("vector_scalar_sub(4.5, NULL)", missing_scaled == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Return the exit status.
   return exit_status;
@@ -1128,34 +1129,34 @@ static int vector_tests_missing_operand_status(struct vector *a, struct vector *
   double product = 99.0;
   // Each missing-operand case below must return the error value, 1.
   int dot_status = vector_dot_product(NULL, b, &product);
-  int check_status = unit_test_check_int(dot_status, 1, "vector_dot_product(NULL, b, &product) return value");
+  int check_status = unit_test_value("vector_dot_product(NULL, b, &product) return value", dot_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   dot_status = vector_dot_product(a, NULL, &product);
-  check_status = unit_test_check_int(dot_status, 1, "vector_dot_product(a, NULL, &product) return value");
+  check_status = unit_test_value("vector_dot_product(a, NULL, &product) return value", dot_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   dot_status = vector_dot_product(a, b, NULL);
-  check_status = unit_test_check_int(dot_status, 1, "vector_dot_product(a, b, NULL) return value");
+  check_status = unit_test_value("vector_dot_product(a, b, NULL) return value", dot_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int add_status = vector_add_dest(NULL, b, a);
-  check_status = unit_test_check_int(add_status, 1, "vector_add_dest(NULL, b, a) return value");
+  check_status = unit_test_value("vector_add_dest(NULL, b, a) return value", add_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   add_status = vector_add_dest(a, NULL, a);
-  check_status = unit_test_check_int(add_status, 1, "vector_add_dest(a, NULL, a) return value");
+  check_status = unit_test_value("vector_add_dest(a, NULL, a) return value", add_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   add_status = vector_add_dest(a, b, NULL);
-  check_status = unit_test_check_int(add_status, 1, "vector_add_dest(a, b, NULL) return value");
+  check_status = unit_test_value("vector_add_dest(a, b, NULL) return value", add_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int sub_status = vector_sub_dest(NULL, b, a);
-  check_status = unit_test_check_int(sub_status, 1, "vector_sub_dest(NULL, b, a) return value");
+  check_status = unit_test_value("vector_sub_dest(NULL, b, a) return value", sub_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   sub_status = vector_sub_dest(a, NULL, a);
-  check_status = unit_test_check_int(sub_status, 1, "vector_sub_dest(a, NULL, a) return value");
+  check_status = unit_test_value("vector_sub_dest(a, NULL, a) return value", sub_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int scale_status = vector_scalar_mul_dest(4.5, NULL, a);
-  check_status = unit_test_check_int(scale_status, 1, "vector_scalar_mul_dest(4.5, NULL, a) return value");
+  check_status = unit_test_value("vector_scalar_mul_dest(4.5, NULL, a) return value", scale_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   scale_status = vector_scalar_mul_dest(4.5, a, NULL);
-  check_status = unit_test_check_int(scale_status, 1, "vector_scalar_mul_dest(4.5, a, NULL) return value");
+  check_status = unit_test_value("vector_scalar_mul_dest(4.5, a, NULL) return value", scale_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Return the exit status.
   return exit_status;
@@ -1240,10 +1241,10 @@ int vector_tests(void) {
   // Create the two vectors the operation sections use: a = [4, 3] and b = [1, 2].
   int capacity = 2;
   struct vector *a = vector_create(capacity);
-  int create_status = unit_test_check_not_null(a, "vector_create(2)");
+  int create_status = unit_test_report("vector_create(2)", a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *b = vector_create(capacity);
-  create_status = unit_test_check_not_null(b, "vector_create(2)");
+  create_status = unit_test_report("vector_create(2)", b != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (a == NULL || b == NULL) {
     // Every operation section needs both vectors; free what exists and fail.

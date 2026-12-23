@@ -81,7 +81,8 @@ int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
   if (dest->rows != a->rows || dest->columns != a->columns) {
     return 1;
   }
-  // The Cholesky-Banachiewicz factorization: for every row i it computes the
+  // The Cholesky-Banachiewicz factorization (Higham, 2009, the first algorithm
+  // of "Computation", with L = R^T): for every row i it computes the
   // lower-triangular entries L(i, j) of the factor from the entries of A.
   // L(i, j) is A(i, j) minus the sum of L(i, k) * L(j, k) for k < j, divided
   // by L(j, j); the diagonal L(i, i) is the square root of A(i, i) minus the
