@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <limits.h>
+#include <math.h>
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
@@ -83,8 +84,13 @@ struct vector **vector_create_multiple(int size) {
   if (size <= 0) {
     return NULL;
   }
+  // Check the size of the list against overflow before the multiplication.
+  size_t items_count = (size_t)size;
+  if (items_count > SIZE_MAX / sizeof(struct vector *)) {
+    return NULL;
+  }
   // Try to set the requested the items memory.
-  size_t items_size = sizeof(struct vector *) * (size_t)size;
+  size_t items_size = items_count * sizeof(struct vector *);
   struct vector **items = malloc(items_size);
   if (items == NULL) {
     return NULL;
@@ -234,11 +240,17 @@ int vector_fill_random(struct vector *object, const double min, const double max
   if (object == NULL || uniform == NULL) {
     return 1;
   }
+  // Refuse limits that give no range: one that isn't finite, a lower one above
+  // the upper one, or two whose difference is too large for a double.
+  const double range = max - min;
+  if (isfinite(range) == 0 || range < 0.0) {
+    return 1;
+  }
   // Assign a random value to each element, writing the storage directly. The
   // generator gives a value in [0, 1); scale it linearly into [min, max).
   for (int i = 0; i < object->capacity; i++) {
     double scale = uniform(state);
-    double value = min + scale * (max - min);
+    double value = min + scale * range;
     object->items[i] = value;
   }
   // The fill succeeded.
