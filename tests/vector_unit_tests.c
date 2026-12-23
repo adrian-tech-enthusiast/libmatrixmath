@@ -96,6 +96,27 @@ static int vector_tests_check_items(struct vector *object, const double *expecte
 }
 
 /**
+ * Print the value at one position of a vector.
+ *
+ * @param struct vector *object
+ *   The vector.
+ * @param int index
+ *   The position, counting from 0.
+ *
+ * @return int
+ *   EXIT_SUCCESS when there is a value, otherwise EXIT_FAILURE.
+ */
+static int vector_tests_print_item(struct vector *object, int index) {
+  double *item_value = vector_get(object, index);
+  if (item_value == NULL) {
+    printf("[Failed] The vector has no value at position %d.\n", index);
+    return EXIT_FAILURE;
+  }
+  printf("The value at position %d is: [%f]\n", index, *item_value);
+  return EXIT_SUCCESS;
+}
+
+/**
  * Check the vector setters and getters: fill a vector and read the values back.
  *
  * The fill value at position i is normalize_minmax(i, 0, 20), which is
@@ -127,12 +148,12 @@ static int vector_tests_setters_and_getters(void) {
   // Print the vector.
   vector_println(vector_object);
   // Get value at a specific position.
-  double *item_value = vector_get(vector_object, 2);
-  printf("The value at position 2 is: [%f]\n", *item_value);
-  item_value = vector_get(vector_object, 10);
-  printf("The value at position 10 is: [%f]\n", *item_value);
+  int item_status = vector_tests_print_item(vector_object, 2);
+  exit_status = unit_test_keep_status(exit_status, item_status);
+  item_status = vector_tests_print_item(vector_object, 10);
+  exit_status = unit_test_keep_status(exit_status, item_status);
   // Check the two read-back values against the fill formula.
-  int item_status = unit_test_check_vector_item(vector_object, 2, -0.8, "vector_object");
+  item_status = unit_test_check_vector_item(vector_object, 2, -0.8, "vector_object");
   exit_status = unit_test_keep_status(exit_status, item_status);
   item_status = unit_test_check_vector_item(vector_object, 10, 0.0, "vector_object");
   exit_status = unit_test_keep_status(exit_status, item_status);

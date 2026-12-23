@@ -281,6 +281,28 @@ static int matrix_tests_scalar_multiplication_on_zero_matrix(void) {
   return exit_status;
 }
 /**
+ * Read one item of a matrix.
+ *
+ * @param struct matrix *object
+ *   The matrix.
+ * @param int j
+ *   The row of the item.
+ * @param int k
+ *   The column of the item.
+ *
+ * @return double
+ *   The item, or "not a number" when there is none: every check of a result that
+ *   was computed from it fails then.
+ */
+static double matrix_tests_read_item(struct matrix *object, int j, int k) {
+  double *item_value = matrix_get(object, j, k);
+  if (item_value == NULL) {
+    return NAN;
+  }
+  return *item_value;
+}
+
+/**
  * Check the matrix addition and the subtraction that follows it: matrix_c
  * is matrix_a plus matrix_b, and matrix_d is matrix_c minus matrix_b, so
  * matrix_d holds the scaled matrix_a again.
@@ -310,9 +332,9 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
   // columns each.
   for (int j = 0; j < 3; j++) {
     for (int k = 0; k < 3; k++) {
-      double *value_a = matrix_get(matrix_a, j, k);
-      double *value_b = matrix_get(matrix_b, j, k);
-      double expected_sum = *value_a + *value_b;
+      double value_a = matrix_tests_read_item(matrix_a, j, k);
+      double value_b = matrix_tests_read_item(matrix_b, j, k);
+      double expected_sum = value_a + value_b;
       int item_status = unit_test_check_matrix_item(matrix_c, j, k, expected_sum, "matrix_add(matrix_a, matrix_b)");
       exit_status = unit_test_keep_status(exit_status, item_status);
     }
@@ -331,9 +353,9 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
   // Every item must hold the difference of the two operands.
   for (int j = 0; j < 3; j++) {
     for (int k = 0; k < 3; k++) {
-      double *value_c = matrix_get(matrix_c, j, k);
-      double *value_b = matrix_get(matrix_b, j, k);
-      double expected_difference = *value_c - *value_b;
+      double value_c = matrix_tests_read_item(matrix_c, j, k);
+      double value_b = matrix_tests_read_item(matrix_b, j, k);
+      double expected_difference = value_c - value_b;
       int item_status = unit_test_check_matrix_item(matrix_d, j, k, expected_difference, "matrix_sub(matrix_c, matrix_b)");
       exit_status = unit_test_keep_status(exit_status, item_status);
     }
