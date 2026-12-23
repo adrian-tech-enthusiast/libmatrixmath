@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <test.h>
 #include "../include/matrixmath.h"
 #include "matrix_unit_tests.h"
 #include "stub_generator.h"
@@ -185,7 +186,7 @@ static int matrix_tests_setters_and_getters(struct matrix *matrix_a, struct matr
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A position outside the matrix gives no item.
   double *missing_item = matrix_get(matrix_a, 3, 0);
-  int check_status = unit_test_check_null(missing_item, "matrix_get(matrix_a, 3, 0) past the rows");
+  int check_status = unit_test_report("matrix_get(matrix_a, 3, 0) past the rows", missing_item == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Return the exit status.
   return exit_status;
@@ -211,7 +212,7 @@ static int matrix_tests_scalar_multiplication(struct matrix *matrix_a) {
   double expected_values[] = {4.5, 9.0, 13.5, 22.5, 27.0, 31.5, 40.5, 45.0, 49.5};
   // The variant that returns the scaled matrix; it leaves matrix_a alone.
   struct matrix *scaled_matrix = matrix_scalar_mul(4.5, matrix_a);
-  int result_status = unit_test_check_not_null(scaled_matrix, "matrix_scalar_mul(4.5, matrix_a)");
+  int result_status = unit_test_report("matrix_scalar_mul(4.5, matrix_a)", scaled_matrix != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (scaled_matrix == NULL) {
     // Nothing to print or to free.
@@ -227,7 +228,7 @@ static int matrix_tests_scalar_multiplication(struct matrix *matrix_a) {
   // The variant that scales the matrix in place; it returns 0 when it
   // succeeded.
   int scale_status = matrix_scalar_mul_dest(4.5, matrix_a, matrix_a);
-  int status_check = unit_test_check_int(scale_status, 0, "matrix_scalar_mul_dest(4.5, matrix_a, matrix_a) return value");
+  int status_check = unit_test_value("matrix_scalar_mul_dest(4.5, matrix_a, matrix_a) return value", scale_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, status_check);
   matrix_print(matrix_a);
   // Every item of the scaled matrix must hold the same value as the returned
@@ -252,7 +253,7 @@ static int matrix_tests_scalar_multiplication_on_zero_matrix(void) {
   int exit_status = EXIT_SUCCESS;
   // The matrix was never filled; its storage reads as zeros.
   struct matrix *zero_matrix = matrix_create(3, 3);
-  int create_status = unit_test_check_not_null(zero_matrix, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", zero_matrix != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (zero_matrix == NULL) {
     // Nothing to multiply or to free.
@@ -260,7 +261,7 @@ static int matrix_tests_scalar_multiplication_on_zero_matrix(void) {
   }
   // The zero matrix scaled by 4.5 holds zeros.
   struct matrix *scaled_matrix = matrix_scalar_mul(4.5, zero_matrix);
-  create_status = unit_test_check_not_null(scaled_matrix, "matrix_scalar_mul(4.5, zero_matrix)");
+  create_status = unit_test_report("matrix_scalar_mul(4.5, zero_matrix)", scaled_matrix != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (scaled_matrix != NULL) {
     double expected_values[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
@@ -314,7 +315,7 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
   int exit_status = EXIT_SUCCESS;
   // Test Matrix addition.
   struct matrix *matrix_c = matrix_add(matrix_a, matrix_b);
-  int result_status = unit_test_check_not_null(matrix_c, "matrix_add(matrix_a, matrix_b)");
+  int result_status = unit_test_report("matrix_add(matrix_a, matrix_b)", matrix_c != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (matrix_c == NULL) {
     // Nothing to print or to free.
@@ -335,7 +336,7 @@ static int matrix_tests_addition_and_subtraction(struct matrix *matrix_a, struct
   printf("------------ Matrix subtraction. ------------\n");
   // Test Matrix subtraction.
   struct matrix *matrix_d = matrix_sub(matrix_c, matrix_b);
-  result_status = unit_test_check_not_null(matrix_d, "matrix_sub(matrix_c, matrix_b)");
+  result_status = unit_test_report("matrix_sub(matrix_c, matrix_b)", matrix_d != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (matrix_d == NULL) {
     // Free the sum and stop.
@@ -376,10 +377,10 @@ static int matrix_tests_addition_and_subtraction_on_zero_matrices(void) {
   int rows = 3;
   int columns = 3;
   struct matrix *zero_matrix_a = matrix_create(rows, columns);
-  int create_status = unit_test_check_not_null(zero_matrix_a, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", zero_matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct matrix *zero_matrix_b = matrix_create(rows, columns);
-  create_status = unit_test_check_not_null(zero_matrix_b, "matrix_create(3, 3)");
+  create_status = unit_test_report("matrix_create(3, 3)", zero_matrix_b != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (zero_matrix_a == NULL || zero_matrix_b == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -389,7 +390,7 @@ static int matrix_tests_addition_and_subtraction_on_zero_matrices(void) {
   }
   // Two zero matrices add up to zeros.
   struct matrix *sum = matrix_add(zero_matrix_a, zero_matrix_b);
-  create_status = unit_test_check_not_null(sum, "matrix_add(zero_matrix_a, zero_matrix_b)");
+  create_status = unit_test_report("matrix_add(zero_matrix_a, zero_matrix_b)", sum != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (sum != NULL) {
     double expected_values[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
@@ -399,7 +400,7 @@ static int matrix_tests_addition_and_subtraction_on_zero_matrices(void) {
   }
   // Two zero matrices subtract to zeros.
   struct matrix *difference = matrix_sub(zero_matrix_a, zero_matrix_b);
-  create_status = unit_test_check_not_null(difference, "matrix_sub(zero_matrix_a, zero_matrix_b)");
+  create_status = unit_test_report("matrix_sub(zero_matrix_a, zero_matrix_b)", difference != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (difference != NULL) {
     double expected_values[] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
@@ -430,7 +431,7 @@ static int matrix_tests_print_never_filled(void) {
   int rows = 2;
   int columns = 2;
   struct matrix *fresh_matrix = matrix_create(rows, columns);
-  int create_status = unit_test_check_not_null(fresh_matrix, "matrix_create(2, 2)");
+  int create_status = unit_test_report("matrix_create(2, 2)", fresh_matrix != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (fresh_matrix == NULL) {
     // Nothing to print or to free.
@@ -463,10 +464,10 @@ static int matrix_tests_multiplication(void) {
       {1, 1, 1},
       {2, 2, 2}};
   struct matrix *matrix_e = matrix_from_array(&array_e[0][0], 2, 2);
-  int create_status = unit_test_check_not_null(matrix_e, "matrix_from_array(array_e, 2, 2)");
+  int create_status = unit_test_report("matrix_from_array(array_e, 2, 2)", matrix_e != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct matrix *matrix_f = matrix_from_array(&array_f[0][0], 2, 3);
-  create_status = unit_test_check_not_null(matrix_f, "matrix_from_array(array_f, 2, 3)");
+  create_status = unit_test_report("matrix_from_array(array_f, 2, 3)", matrix_f != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_e == NULL || matrix_f == NULL) {
     // Free the matrices that exist and stop.
@@ -477,7 +478,7 @@ static int matrix_tests_multiplication(void) {
   matrix_print(matrix_e);
   matrix_print(matrix_f);
   struct matrix *matrix_g = matrix_mul(matrix_e, matrix_f);
-  create_status = unit_test_check_not_null(matrix_g, "matrix_mul(matrix_e, matrix_f)");
+  create_status = unit_test_report("matrix_mul(matrix_e, matrix_f)", matrix_g != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_g == NULL) {
     // Free the operands and stop.
@@ -517,7 +518,7 @@ static int matrix_tests_square_multiplication(struct matrix *matrix_a, struct ma
   matrix_print(matrix_a);
   matrix_print(matrix_b);
   struct matrix *matrix_h = matrix_mul(matrix_a, matrix_b);
-  int result_status = unit_test_check_not_null(matrix_h, "matrix_mul(matrix_a, matrix_b)");
+  int result_status = unit_test_report("matrix_mul(matrix_a, matrix_b)", matrix_h != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, result_status);
   if (matrix_h == NULL) {
     // Nothing to print or to free.
@@ -552,14 +553,14 @@ static int matrix_tests_matrix_by_vector(void) {
       {2, 2, 2, 2, 2, 2},
       {3, 3, 3, 3, 3, 3}};
   struct matrix *matrix_n = matrix_from_array(&array_n[0][0], 3, 6);
-  int create_status = unit_test_check_not_null(matrix_n, "matrix_from_array(array_n, 3, 6)");
+  int create_status = unit_test_report("matrix_from_array(array_n, 3, 6)", matrix_n != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_n == NULL) {
     // Nothing to create or to free.
     return exit_status;
   }
   struct vector *vector_n = vector_create(6);
-  create_status = unit_test_check_not_null(vector_n, "vector_create(6)");
+  create_status = unit_test_report("vector_create(6)", vector_n != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_n == NULL) {
     // Free the matrix and stop.
@@ -572,7 +573,7 @@ static int matrix_tests_matrix_by_vector(void) {
   matrix_print(matrix_n);
   vector_println(vector_n);
   struct vector *vector_o = matrix_mul_vector(matrix_n, vector_n);
-  create_status = unit_test_check_not_null(vector_o, "matrix_mul_vector(matrix_n, vector_n)");
+  create_status = unit_test_report("matrix_mul_vector(matrix_n, vector_n)", vector_o != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (vector_o == NULL) {
     // Free the operands and stop.
@@ -616,7 +617,7 @@ static int matrix_tests_nested_operations(void) {
   struct matrix *matrix_m = NULL;
   // Test Matix and Vector Nested Operations.
   vector_a = vector_create(6);
-  int create_status = unit_test_check_not_null(vector_a, "vector_create(6)");
+  int create_status = unit_test_report("vector_create(6)", vector_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   const double vector_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
   const int set_status = unit_test_set_vector_items(vector_a, vector_values, 6);
@@ -637,11 +638,11 @@ static int matrix_tests_nested_operations(void) {
     return EXIT_FAILURE;
   }
   matrix_l = matrix_mul(matrix_i, matrix_j);
-  int product_status = unit_test_check_not_null(matrix_l, "matrix_mul(matrix_i, matrix_j)");
+  int product_status = unit_test_report("matrix_mul(matrix_i, matrix_j)", matrix_l != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, product_status);
   if (matrix_l != NULL) {
     matrix_m = matrix_add(matrix_l, matrix_k);
-    int sum_status = unit_test_check_not_null(matrix_m, "matrix_add(matrix_l, matrix_k)");
+    int sum_status = unit_test_report("matrix_add(matrix_l, matrix_k)", matrix_m != NULL, "gives a result");
     exit_status = unit_test_keep_status(exit_status, sum_status);
   }
   if (matrix_l == NULL || matrix_m == NULL) {
@@ -672,18 +673,18 @@ static int matrix_tests_fills(void) {
   int exit_status = EXIT_SUCCESS;
   // A missing object fails the fill with the error value.
   int fill_status = matrix_fill(NULL, 4.5);
-  int check_status = unit_test_check_int(fill_status, 1, "matrix_fill(NULL, 4.5) return value");
+  int check_status = unit_test_value("matrix_fill(NULL, 4.5) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Fill a created matrix with 4.5.
   struct matrix *filled = matrix_create(3, 3);
-  int create_status = unit_test_check_not_null(filled, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", filled != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (filled == NULL) {
     // Nothing to fill or to free.
     return exit_status;
   }
   fill_status = matrix_fill(filled, 4.5);
-  check_status = unit_test_check_int(fill_status, 0, "matrix_fill(filled, 4.5) return value");
+  check_status = unit_test_value("matrix_fill(filled, 4.5) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   double filled_values[] = {4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5};
   int item_status = matrix_tests_check_items(filled, 3, 3, filled_values, "matrix_fill(filled, 4.5)");
@@ -692,17 +693,17 @@ static int matrix_tests_fills(void) {
   // dimensions that do not match the matrix.
   double array_values[] = {1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0};
   fill_status = matrix_fill_from_array(filled, NULL, 3, 3);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(filled, NULL, 3, 3) return value");
+  check_status = unit_test_value("matrix_fill_from_array(filled, NULL, 3, 3) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   fill_status = matrix_fill_from_array(NULL, array_values, 3, 3);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(NULL, array_values, 3, 3) return value");
+  check_status = unit_test_value("matrix_fill_from_array(NULL, array_values, 3, 3) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   fill_status = matrix_fill_from_array(filled, array_values, 2, 2);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_from_array(filled, array_values, 2, 2) return value");
+  check_status = unit_test_value("matrix_fill_from_array(filled, array_values, 2, 2) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The array fill succeeds and lands in the matrix.
   fill_status = matrix_fill_from_array(filled, array_values, 3, 3);
-  check_status = unit_test_check_int(fill_status, 0, "matrix_fill_from_array(filled, array_values, 3, 3) return value");
+  check_status = unit_test_value("matrix_fill_from_array(filled, array_values, 3, 3) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   item_status = matrix_tests_check_items(filled, 3, 3, array_values, "matrix_fill_from_array(filled, array_values, 3, 3)");
   exit_status = unit_test_keep_status(exit_status, item_status);
@@ -725,7 +726,7 @@ static int matrix_tests_copy(void) {
   int exit_status = EXIT_SUCCESS;
   // A missing source or destination fails the copy with the error value.
   struct matrix *source = matrix_create(3, 3);
-  int create_status = unit_test_check_not_null(source, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", source != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (source == NULL) {
     // Nothing to copy or to free.
@@ -734,28 +735,28 @@ static int matrix_tests_copy(void) {
   double source_values[] = {1.0, 2.0, 3.0, 5.0, 6.0, 7.0, 9.0, 10.0, 11.0};
   matrix_fill_from_array(source, source_values, 3, 3);
   int copy_status = matrix_copy(NULL, source);
-  int check_status = unit_test_check_int(copy_status, 1, "matrix_copy(NULL, source) return value");
+  int check_status = unit_test_value("matrix_copy(NULL, source) return value", copy_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   copy_status = matrix_copy(source, NULL);
-  check_status = unit_test_check_int(copy_status, 1, "matrix_copy(source, NULL) return value");
+  check_status = unit_test_value("matrix_copy(source, NULL) return value", copy_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A destination of other dimensions fails the copy.
   struct matrix *small_dest = matrix_create(2, 2);
-  create_status = unit_test_check_not_null(small_dest, "matrix_create(2, 2)");
+  create_status = unit_test_report("matrix_create(2, 2)", small_dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (small_dest != NULL) {
     copy_status = matrix_copy(source, small_dest);
-    check_status = unit_test_check_int(copy_status, 1, "matrix_copy(source, small_dest) return value");
+    check_status = unit_test_value("matrix_copy(source, small_dest) return value", copy_status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     matrix_destroy(small_dest);
   }
   // The copy succeeds and lands in the destination.
   struct matrix *copy_dest = matrix_create(3, 3);
-  create_status = unit_test_check_not_null(copy_dest, "matrix_create(3, 3)");
+  create_status = unit_test_report("matrix_create(3, 3)", copy_dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (copy_dest != NULL) {
     copy_status = matrix_copy(source, copy_dest);
-    check_status = unit_test_check_int(copy_status, 0, "matrix_copy(source, copy_dest) return value");
+    check_status = unit_test_value("matrix_copy(source, copy_dest) return value", copy_status, 0, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     int item_status = matrix_tests_check_items(copy_dest, 3, 3, source_values, "matrix_copy(source, copy_dest)");
     exit_status = unit_test_keep_status(exit_status, item_status);
@@ -778,10 +779,10 @@ static int matrix_tests_cast_missing_objects(void) {
   int exit_status = EXIT_SUCCESS;
   // A missing object fails the cast with NULL.
   struct vector *null_vector = matrix_to_vector(NULL);
-  int check_status = unit_test_check_null(null_vector, "matrix_to_vector(NULL)");
+  int check_status = unit_test_report("matrix_to_vector(NULL)", null_vector == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct matrix *null_matrix = vector_to_matrix(NULL);
-  check_status = unit_test_check_null(null_matrix, "vector_to_matrix(NULL)");
+  check_status = unit_test_report("vector_to_matrix(NULL)", null_matrix == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Return the exit status.
   return exit_status;
@@ -799,11 +800,11 @@ static int matrix_tests_cast_wide_matrix(void) {
   int exit_status = EXIT_SUCCESS;
   double array_square[] = {1.0, 2.0, 3.0, 4.0};
   struct matrix *square = matrix_from_array(array_square, 2, 2);
-  int create_status = unit_test_check_not_null(square, "matrix_from_array(array_square, 2, 2)");
+  int create_status = unit_test_report("matrix_from_array(array_square, 2, 2)", square != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (square != NULL) {
     struct vector *wide_vector = matrix_to_vector(square);
-    int check_status = unit_test_check_null(wide_vector, "matrix_to_vector(2x2 matrix)");
+    int check_status = unit_test_report("matrix_to_vector(2x2 matrix)", wide_vector == NULL, "gives NULL");
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
   // Clear the used memory.
@@ -825,11 +826,11 @@ static int matrix_tests_cast_row_matrix(void) {
   // A one-row matrix gives its values: [12, 20, 3].
   double array_row[] = {12.0, 20.0, 3.0};
   struct matrix *row = matrix_from_array(array_row, 1, 3);
-  int create_status = unit_test_check_not_null(row, "matrix_from_array(array_row, 1, 3)");
+  int create_status = unit_test_report("matrix_from_array(array_row, 1, 3)", row != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (row != NULL) {
     struct vector *row_vector = matrix_to_vector(row);
-    int check_status = unit_test_check_not_null(row_vector, "matrix_to_vector(1x3 matrix)");
+    int check_status = unit_test_report("matrix_to_vector(1x3 matrix)", row_vector != NULL, "gives a result");
     exit_status = unit_test_keep_status(exit_status, check_status);
     if (row_vector != NULL) {
       double expected_values[] = {12.0, 20.0, 3.0};
@@ -859,11 +860,11 @@ static int matrix_tests_cast_column_matrix(void) {
   // A one-column matrix gives its values: [9, 5, 11].
   double array_column[] = {9.0, 5.0, 11.0};
   struct matrix *column = matrix_from_array(array_column, 3, 1);
-  int create_status = unit_test_check_not_null(column, "matrix_from_array(array_column, 3, 1)");
+  int create_status = unit_test_report("matrix_from_array(array_column, 3, 1)", column != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (column != NULL) {
     struct vector *column_vector = matrix_to_vector(column);
-    int check_status = unit_test_check_not_null(column_vector, "matrix_to_vector(3x1 matrix)");
+    int check_status = unit_test_report("matrix_to_vector(3x1 matrix)", column_vector != NULL, "gives a result");
     exit_status = unit_test_keep_status(exit_status, check_status);
     if (column_vector != NULL) {
       double expected_values[] = {9.0, 5.0, 11.0};
@@ -892,14 +893,14 @@ static int matrix_tests_cast_vector(void) {
   int exit_status = EXIT_SUCCESS;
   // The vector [4, 3] casts to a one-column matrix holding 4 and 3.
   struct vector *pair = vector_create(2);
-  int create_status = unit_test_check_not_null(pair, "vector_create(2)");
+  int create_status = unit_test_report("vector_create(2)", pair != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (pair != NULL) {
     const double pair_values[] = {4.0, 3.0};
     const int set_status = unit_test_set_vector_items(pair, pair_values, 2);
     exit_status = unit_test_keep_status(exit_status, set_status);
     struct matrix *pair_matrix = vector_to_matrix(pair);
-    int check_status = unit_test_check_not_null(pair_matrix, "vector_to_matrix(pair)");
+    int check_status = unit_test_report("vector_to_matrix(pair)", pair_matrix != NULL, "gives a result");
     exit_status = unit_test_keep_status(exit_status, check_status);
     if (pair_matrix != NULL) {
       int item_status = unit_test_check_matrix_item(pair_matrix, 0, 0, 4.0, "vector_to_matrix(pair)");
@@ -908,7 +909,7 @@ static int matrix_tests_cast_vector(void) {
       exit_status = unit_test_keep_status(exit_status, item_status);
       // The one-column matrix has no second column.
       double *missing_item = matrix_get(pair_matrix, 0, 1);
-      check_status = unit_test_check_null(missing_item, "matrix_get(pair_matrix, 0, 1) past the columns");
+      check_status = unit_test_report("matrix_get(pair_matrix, 0, 1) past the columns", missing_item == NULL, "gives NULL");
       exit_status = unit_test_keep_status(exit_status, check_status);
       matrix_destroy(pair_matrix);
     }
@@ -972,7 +973,7 @@ static int matrix_tests_create_random(void) {
   int rows = 3;
   int columns = 3;
   struct matrix *matrix_p = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  int create_status = unit_test_check_not_null(matrix_p, "matrix_create_random(3, 3, 2.0, 4.0, stub_uniform, &generator_state)");
+  int create_status = unit_test_report("matrix_create_random(3, 3, 2.0, 4.0, stub_uniform, &generator_state)", matrix_p != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_p == NULL) {
     // Nothing to print or to free.
@@ -985,7 +986,7 @@ static int matrix_tests_create_random(void) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A missing generator fails the creation with NULL.
   struct matrix *matrix_q = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
-  int check_status = unit_test_check_null(matrix_q, "matrix_create_random(3, 3, 2.0, 4.0, NULL, NULL)");
+  int check_status = unit_test_report("matrix_create_random(3, 3, 2.0, 4.0, NULL, NULL)", matrix_q == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(matrix_p);
@@ -1014,7 +1015,7 @@ static int matrix_tests_fill_random(void) {
   int rows = 3;
   int columns = 3;
   struct matrix *matrix_to_fill = matrix_create(rows, columns);
-  int create_status = unit_test_check_not_null(matrix_to_fill, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", matrix_to_fill != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_to_fill == NULL) {
     // Nothing to fill or to free.
@@ -1022,7 +1023,7 @@ static int matrix_tests_fill_random(void) {
   }
   // Fill the matrix with the scaled stub values.
   int fill_status = matrix_fill_random(matrix_to_fill, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill_random(matrix_to_fill, 2.0, 4.0, stub_uniform, &generator_state) return value");
+  int check_status = unit_test_value("matrix_fill_random(matrix_to_fill, 2.0, 4.0, stub_uniform, &generator_state) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   matrix_print(matrix_to_fill);
   // The nine items are the scaled stub values, row after row.
@@ -1031,11 +1032,11 @@ static int matrix_tests_fill_random(void) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A missing object fails the fill with the error value.
   fill_status = matrix_fill_random(NULL, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_random(NULL, 2.0, 4.0, stub_uniform, &generator_state) return value");
+  check_status = unit_test_value("matrix_fill_random(NULL, 2.0, 4.0, stub_uniform, &generator_state) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A missing generator fails the fill with the error value.
   fill_status = matrix_fill_random(matrix_to_fill, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
-  check_status = unit_test_check_int(fill_status, 1, "matrix_fill_random(matrix_to_fill, 2.0, 4.0, NULL, NULL) return value");
+  check_status = unit_test_value("matrix_fill_random(matrix_to_fill, 2.0, 4.0, NULL, NULL) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(matrix_to_fill);
@@ -1060,25 +1061,25 @@ static int matrix_tests_refused_limits(const double min, const double max) {
   struct stub_generator_state generator_state = {.index = 0};
   struct matrix *object = matrix_create(1, 2);
   int fill_status = matrix_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state) return value");
+  int check_status = unit_test_value("matrix_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The wrong limits: neither the values nor the generator may move.
   generator_state.index = 0;
   char check_name[LIMITS_LABEL_SIZE];
   snprintf(check_name, sizeof(check_name), "matrix_fill_random(object, %g, %g, stub_uniform, &generator_state) return value", min, max);
   fill_status = matrix_fill_random(object, min, max, stub_uniform, &generator_state);
-  check_status = unit_test_check_int(fill_status, 1, check_name);
+  check_status = unit_test_value(check_name, fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   check_status = unit_test_check_matrix_item(object, 0, 0, 7.0, "the untouched matrix");
   exit_status = unit_test_keep_status(exit_status, check_status);
   check_status = unit_test_check_matrix_item(object, 0, 1, 7.0, "the untouched matrix");
   exit_status = unit_test_keep_status(exit_status, check_status);
-  check_status = unit_test_check_int(generator_state.index, 0, "the number of calls to the generator");
+  check_status = unit_test_value("the number of calls to the generator", generator_state.index, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   matrix_destroy(object);
   // The creation fails with the fill.
   struct matrix *created = matrix_create_random(1, 2, min, max, stub_uniform, &generator_state);
-  check_status = unit_test_check_null(created, "matrix_create_random() with these limits");
+  check_status = unit_test_report("matrix_create_random() with these limits", created == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   matrix_destroy(created);
   return exit_status;
@@ -1118,7 +1119,7 @@ static int matrix_tests_create(void) {
   int exit_status = EXIT_SUCCESS;
   // The created matrix reads as zeros: every item is 0.0.
   struct matrix *created = matrix_create(3, 3);
-  int create_status = unit_test_check_not_null(created, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", created != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (created == NULL) {
     // Nothing to check or to free.
@@ -1131,13 +1132,13 @@ static int matrix_tests_create(void) {
   matrix_destroy(created);
   // A dimension of zero or less fails the creator with NULL.
   struct matrix *missing_matrix = matrix_create(0, 3);
-  create_status = unit_test_check_null(missing_matrix, "matrix_create(0, 3)");
+  create_status = unit_test_report("matrix_create(0, 3)", missing_matrix == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   missing_matrix = matrix_create(3, 0);
-  create_status = unit_test_check_null(missing_matrix, "matrix_create(3, 0)");
+  create_status = unit_test_report("matrix_create(3, 0)", missing_matrix == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   missing_matrix = matrix_create(-1, -1);
-  create_status = unit_test_check_null(missing_matrix, "matrix_create(-1, -1)");
+  create_status = unit_test_report("matrix_create(-1, -1)", missing_matrix == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // Return the exit status.
   return exit_status;
@@ -1157,7 +1158,7 @@ static int matrix_tests_set(void) {
   int exit_status = EXIT_SUCCESS;
   // Create the matrix to set: two rows and three columns.
   struct matrix *object = matrix_create(2, 3);
-  int create_status = unit_test_check_not_null(object, "matrix_create(2, 3)");
+  int create_status = unit_test_report("matrix_create(2, 3)", object != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (object == NULL) {
     // Nothing to set or to free.
@@ -1165,10 +1166,10 @@ static int matrix_tests_set(void) {
   }
   // Store the value at row 1, column 2; the set returns the stored pointer.
   double *stored_value = matrix_set(object, 1, 2, 7.5);
-  int status = unit_test_check_not_null(stored_value, "matrix_set(object, 1, 2, 7.5)");
+  int status = unit_test_report("matrix_set(object, 1, 2, 7.5)", stored_value != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, status);
   if (stored_value != NULL) {
-    int value_status = unit_test_check_double(*stored_value, 7.5, "matrix_set(object, 1, 2, 7.5) stored value");
+    int value_status = unit_test_value("matrix_set(object, 1, 2, 7.5) stored value", *stored_value, 7.5, UNIT_TEST_VALUE_TOLERANCE);
     exit_status = unit_test_keep_status(exit_status, value_status);
   }
   // The getter reads the stored value back at the same position.
@@ -1179,16 +1180,16 @@ static int matrix_tests_set(void) {
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A position outside the matrix fails the set with NULL.
   double *missing_value = matrix_set(object, 2, 0, 1.0);
-  status = unit_test_check_null(missing_value, "matrix_set(object, 2, 0, 1.0) past the rows");
+  status = unit_test_report("matrix_set(object, 2, 0, 1.0) past the rows", missing_value == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, status);
   missing_value = matrix_set(object, 0, 3, 1.0);
-  status = unit_test_check_null(missing_value, "matrix_set(object, 0, 3, 1.0) past the columns");
+  status = unit_test_report("matrix_set(object, 0, 3, 1.0) past the columns", missing_value == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, status);
   missing_value = matrix_set(object, -1, 0, 1.0);
-  status = unit_test_check_null(missing_value, "matrix_set(object, -1, 0, 1.0) below the rows");
+  status = unit_test_report("matrix_set(object, -1, 0, 1.0) below the rows", missing_value == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, status);
   missing_value = matrix_set(NULL, 0, 0, 1.0);
-  status = unit_test_check_null(missing_value, "matrix_set(NULL, 0, 0, 1.0)");
+  status = unit_test_report("matrix_set(NULL, 0, 0, 1.0)", missing_value == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, status);
   // Clear the used memory.
   matrix_destroy(object);
@@ -1209,7 +1210,7 @@ static int matrix_tests_check_boundaries(void) {
   int exit_status = EXIT_SUCCESS;
   // The matrix of the position checks: two rows and three columns.
   struct matrix *object = matrix_create(2, 3);
-  int create_status = unit_test_check_not_null(object, "matrix_create(2, 3)");
+  int create_status = unit_test_report("matrix_create(2, 3)", object != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (object == NULL) {
     // Nothing to check or to free.
@@ -1234,12 +1235,12 @@ static int matrix_tests_check_boundaries(void) {
     char case_label[BOUNDARY_CASE_LABEL_SIZE];
     snprintf(case_label, sizeof(case_label), "matrix_check_boundaries(object, %d, %d)", row_position, column_position);
     int actual_answer = matrix_check_boundaries(object, row_position, column_position);
-    int check_status = unit_test_check_int(actual_answer, expected_answer, case_label);
+    int check_status = unit_test_value(case_label, actual_answer, expected_answer, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
   // A missing matrix fails the check with 0.
   int actual_answer = matrix_check_boundaries(NULL, 0, 0);
-  int check_status = unit_test_check_int(actual_answer, 0, "matrix_check_boundaries(NULL, 0, 0)");
+  int check_status = unit_test_value("matrix_check_boundaries(NULL, 0, 0)", actual_answer, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(object);
@@ -1286,14 +1287,14 @@ static int matrix_tests_dest_check_results(struct matrix *matrix_a, struct matri
   int exit_status = EXIT_SUCCESS;
   // The sum lands in the destination: [[11, 22], [33, 44]].
   int add_status = matrix_add_dest(matrix_a, matrix_b, dest);
-  int check_status = unit_test_check_int(add_status, 0, "matrix_add_dest(matrix_a, matrix_b, dest) return value");
+  int check_status = unit_test_value("matrix_add_dest(matrix_a, matrix_b, dest) return value", add_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   double sum_values[] = {11.0, 22.0, 33.0, 44.0};
   int item_status = matrix_tests_check_items(dest, 2, 2, sum_values, "matrix_add_dest(matrix_a, matrix_b, dest)");
   exit_status = unit_test_keep_status(exit_status, item_status);
   // The difference lands in the destination: [[-9, -18], [-27, -36]].
   int sub_status = matrix_sub_dest(matrix_a, matrix_b, dest);
-  check_status = unit_test_check_int(sub_status, 0, "matrix_sub_dest(matrix_a, matrix_b, dest) return value");
+  check_status = unit_test_value("matrix_sub_dest(matrix_a, matrix_b, dest) return value", sub_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   double difference_values[] = {-9.0, -18.0, -27.0, -36.0};
   item_status = matrix_tests_check_items(dest, 2, 2, difference_values, "matrix_sub_dest(matrix_a, matrix_b, dest)");
@@ -1318,15 +1319,15 @@ static int matrix_tests_dest_operations(void) {
   // The two operands: a = [[1, 2], [3, 4]] and b = [[10, 20], [30, 40]].
   double array_a[] = {1.0, 2.0, 3.0, 4.0};
   struct matrix *matrix_a = matrix_from_array(array_a, 2, 2);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 2, 2)");
+  int create_status = unit_test_report("matrix_from_array(array_a, 2, 2)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   double array_b[] = {10.0, 20.0, 30.0, 40.0};
   struct matrix *matrix_b = matrix_from_array(array_b, 2, 2);
-  create_status = unit_test_check_not_null(matrix_b, "matrix_from_array(array_b, 2, 2)");
+  create_status = unit_test_report("matrix_from_array(array_b, 2, 2)", matrix_b != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The destination starts filled with 99.0, a value no expected result holds.
   struct matrix *dest = matrix_create(2, 2);
-  create_status = unit_test_check_not_null(dest, "matrix_create(2, 2)");
+  create_status = unit_test_report("matrix_create(2, 2)", dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_tests_dest_objects_missing(matrix_a, matrix_b, dest)) {
     // A creation failed; free what exists and fail the suite.
@@ -1337,21 +1338,21 @@ static int matrix_tests_dest_operations(void) {
   }
   // The fill writes the sentinel; it fails only on a missing object.
   int fill_status = matrix_fill(dest, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(dest, 99.0) return value");
+  int check_status = unit_test_value("matrix_fill(dest, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The sums and differences land in the destination.
   int result_status = matrix_tests_dest_check_results(matrix_a, matrix_b, dest);
   exit_status = unit_test_keep_status(exit_status, result_status);
   // A destination of other dimensions fails both operations.
   struct matrix *small_dest = matrix_create(1, 1);
-  create_status = unit_test_check_not_null(small_dest, "matrix_create(1, 1)");
+  create_status = unit_test_report("matrix_create(1, 1)", small_dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (small_dest != NULL) {
     int add_status = matrix_add_dest(matrix_a, matrix_b, small_dest);
-    check_status = unit_test_check_int(add_status, 1, "matrix_add_dest(matrix_a, matrix_b, small_dest) return value");
+    check_status = unit_test_value("matrix_add_dest(matrix_a, matrix_b, small_dest) return value", add_status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     int sub_status = matrix_sub_dest(matrix_a, matrix_b, small_dest);
-    check_status = unit_test_check_int(sub_status, 1, "matrix_sub_dest(matrix_a, matrix_b, small_dest) return value");
+    check_status = unit_test_value("matrix_sub_dest(matrix_a, matrix_b, small_dest) return value", sub_status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     matrix_destroy(small_dest);
   }
@@ -1377,7 +1378,7 @@ static int matrix_tests_transpose(void) {
   // The matrix to transpose: two rows and three columns.
   double array_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
   struct matrix *object = matrix_from_array(array_values, 2, 3);
-  int create_status = unit_test_check_not_null(object, "matrix_from_array(array_values, 2, 3)");
+  int create_status = unit_test_report("matrix_from_array(array_values, 2, 3)", object != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (object == NULL) {
     // Nothing to transpose or to free.
@@ -1387,7 +1388,7 @@ static int matrix_tests_transpose(void) {
   // The transpose has three rows and two columns: row j of the source is
   // column j of the result, so the result is [[1, 4], [2, 5], [3, 6]].
   struct matrix *transposed = matrix_transpose(object);
-  create_status = unit_test_check_not_null(transposed, "matrix_transpose(object)");
+  create_status = unit_test_report("matrix_transpose(object)", transposed != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (transposed != NULL) {
     matrix_print(transposed);
@@ -1398,7 +1399,7 @@ static int matrix_tests_transpose(void) {
   }
   // A missing matrix fails the transpose with NULL.
   struct matrix *missing_transpose = matrix_transpose(NULL);
-  create_status = unit_test_check_null(missing_transpose, "matrix_transpose(NULL)");
+  create_status = unit_test_report("matrix_transpose(NULL)", missing_transpose == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // Clear the used memory.
   matrix_destroy(object);
@@ -1424,35 +1425,35 @@ static int matrix_tests_missing_operand_results(struct matrix *matrix_a, struct 
   int exit_status = EXIT_SUCCESS;
   // Each missing-operand case below must return NULL.
   struct matrix *missing_add = matrix_add(NULL, matrix_b);
-  int check_status = unit_test_check_null(missing_add, "matrix_add(NULL, matrix_b)");
+  int check_status = unit_test_report("matrix_add(NULL, matrix_b)", missing_add == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   missing_add = matrix_add(matrix_a, NULL);
-  check_status = unit_test_check_null(missing_add, "matrix_add(matrix_a, NULL)");
+  check_status = unit_test_report("matrix_add(matrix_a, NULL)", missing_add == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct matrix *missing_sub = matrix_sub(NULL, matrix_b);
-  check_status = unit_test_check_null(missing_sub, "matrix_sub(NULL, matrix_b)");
+  check_status = unit_test_report("matrix_sub(NULL, matrix_b)", missing_sub == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   missing_sub = matrix_sub(matrix_a, NULL);
-  check_status = unit_test_check_null(missing_sub, "matrix_sub(matrix_a, NULL)");
+  check_status = unit_test_report("matrix_sub(matrix_a, NULL)", missing_sub == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct matrix *missing_mul = matrix_mul(NULL, matrix_b);
-  check_status = unit_test_check_null(missing_mul, "matrix_mul(NULL, matrix_b)");
+  check_status = unit_test_report("matrix_mul(NULL, matrix_b)", missing_mul == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   missing_mul = matrix_mul(matrix_a, NULL);
-  check_status = unit_test_check_null(missing_mul, "matrix_mul(matrix_a, NULL)");
+  check_status = unit_test_report("matrix_mul(matrix_a, NULL)", missing_mul == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct matrix *missing_scaled = matrix_scalar_mul(4.5, NULL);
-  check_status = unit_test_check_null(missing_scaled, "matrix_scalar_mul(4.5, NULL)");
+  check_status = unit_test_report("matrix_scalar_mul(4.5, NULL)", missing_scaled == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   struct vector *operand_vector = vector_create(3);
-  int create_status = unit_test_check_not_null(operand_vector, "vector_create(3)");
+  int create_status = unit_test_report("vector_create(3)", operand_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (operand_vector != NULL) {
     struct vector *missing_product = matrix_mul_vector(NULL, operand_vector);
-    check_status = unit_test_check_null(missing_product, "matrix_mul_vector(NULL, operand_vector)");
+    check_status = unit_test_report("matrix_mul_vector(NULL, operand_vector)", missing_product == NULL, "gives NULL");
     exit_status = unit_test_keep_status(exit_status, check_status);
     missing_product = matrix_mul_vector(matrix_a, NULL);
-    check_status = unit_test_check_null(missing_product, "matrix_mul_vector(matrix_a, NULL)");
+    check_status = unit_test_report("matrix_mul_vector(matrix_a, NULL)", missing_product == NULL, "gives NULL");
     exit_status = unit_test_keep_status(exit_status, check_status);
     vector_destroy(operand_vector);
   }
@@ -1479,7 +1480,7 @@ static int matrix_tests_missing_operand_status(struct matrix *matrix_a, struct m
   // The destination for the checks below; it must not be written, so it keeps
   // a value no expected result holds.
   struct matrix *dest = matrix_create(3, 3);
-  int create_status = unit_test_check_not_null(dest, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (dest == NULL) {
     // Nothing to operate on or to free.
@@ -1488,28 +1489,28 @@ static int matrix_tests_missing_operand_status(struct matrix *matrix_a, struct m
   matrix_fill(dest, 99.0);
   // Each missing-operand case below must return the error value, 1.
   int add_status = matrix_add_dest(NULL, matrix_b, dest);
-  int check_status = unit_test_check_int(add_status, 1, "matrix_add_dest(NULL, matrix_b, dest) return value");
+  int check_status = unit_test_value("matrix_add_dest(NULL, matrix_b, dest) return value", add_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   add_status = matrix_add_dest(matrix_a, NULL, dest);
-  check_status = unit_test_check_int(add_status, 1, "matrix_add_dest(matrix_a, NULL, dest) return value");
+  check_status = unit_test_value("matrix_add_dest(matrix_a, NULL, dest) return value", add_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   add_status = matrix_add_dest(matrix_a, matrix_b, NULL);
-  check_status = unit_test_check_int(add_status, 1, "matrix_add_dest(matrix_a, matrix_b, NULL) return value");
+  check_status = unit_test_value("matrix_add_dest(matrix_a, matrix_b, NULL) return value", add_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int sub_status = matrix_sub_dest(NULL, matrix_b, dest);
-  check_status = unit_test_check_int(sub_status, 1, "matrix_sub_dest(NULL, matrix_b, dest) return value");
+  check_status = unit_test_value("matrix_sub_dest(NULL, matrix_b, dest) return value", sub_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   sub_status = matrix_sub_dest(matrix_a, NULL, dest);
-  check_status = unit_test_check_int(sub_status, 1, "matrix_sub_dest(matrix_a, NULL, dest) return value");
+  check_status = unit_test_value("matrix_sub_dest(matrix_a, NULL, dest) return value", sub_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   sub_status = matrix_sub_dest(matrix_a, matrix_b, NULL);
-  check_status = unit_test_check_int(sub_status, 1, "matrix_sub_dest(matrix_a, matrix_b, NULL) return value");
+  check_status = unit_test_value("matrix_sub_dest(matrix_a, matrix_b, NULL) return value", sub_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int scale_status = matrix_scalar_mul_dest(4.5, NULL, dest);
-  check_status = unit_test_check_int(scale_status, 1, "matrix_scalar_mul_dest(4.5, NULL, dest) return value");
+  check_status = unit_test_value("matrix_scalar_mul_dest(4.5, NULL, dest) return value", scale_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   scale_status = matrix_scalar_mul_dest(4.5, matrix_a, NULL);
-  check_status = unit_test_check_int(scale_status, 1, "matrix_scalar_mul_dest(4.5, matrix_a, NULL) return value");
+  check_status = unit_test_value("matrix_scalar_mul_dest(4.5, matrix_a, NULL) return value", scale_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(dest);
@@ -1691,7 +1692,7 @@ static int matrix_tests_cholesky_factorization(void) {
       {12.0, 37.0, -43.0},
       {-16.0, -43.0, 98.0}};
   struct matrix *matrix_a = matrix_from_array(&array_a[0][0], 3, 3);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(array_a, 3, 3)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_a == NULL) {
     // Nothing to factorize or to free.
@@ -1707,7 +1708,7 @@ static int matrix_tests_cholesky_factorization(void) {
   // expected factor item holds, so a write the factorization misses fails the
   // item checks below.
   struct matrix *factor = matrix_create(3, 3);
-  create_status = unit_test_check_not_null(factor, "matrix_create(3, 3)");
+  create_status = unit_test_report("matrix_create(3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (factor == NULL) {
     // Free what exists and fail the suite.
@@ -1715,11 +1716,11 @@ static int matrix_tests_cholesky_factorization(void) {
     return EXIT_FAILURE;
   }
   int fill_status = matrix_fill(factor, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(factor, 99.0) return value");
+  int check_status = unit_test_value("matrix_fill(factor, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The factorization writes the factor into the destination.
   int factor_status = matrix_cholesky_dest(matrix_a, factor);
-  check_status = unit_test_check_int(factor_status, 0, "matrix_cholesky_dest(matrix_a, factor) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(matrix_a, factor) return value", factor_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   matrix_print(factor);
   // Every item of the factor must hold the known value, the zeros above the
@@ -1747,7 +1748,7 @@ static int matrix_tests_cholesky_factorization_on_a_one_by_one(void) {
   // The one-by-one matrix [[4]]: its factor is [[sqrt(4)]] = [[2]].
   double array_a[] = {4.0};
   struct matrix *matrix_a = matrix_from_array(array_a, 1, 1);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 1, 1)");
+  int create_status = unit_test_report("matrix_from_array(array_a, 1, 1)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_a == NULL) {
     // Nothing to factorize or to free.
@@ -1757,7 +1758,7 @@ static int matrix_tests_cholesky_factorization_on_a_one_by_one(void) {
   // The destination starts filled with 99.0, a value no expected factor item
   // holds, so a write the factorization misses fails the item check below.
   struct matrix *factor = matrix_create(1, 1);
-  create_status = unit_test_check_not_null(factor, "matrix_create(1, 1)");
+  create_status = unit_test_report("matrix_create(1, 1)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (factor == NULL) {
     // Free what exists and fail the suite.
@@ -1765,10 +1766,10 @@ static int matrix_tests_cholesky_factorization_on_a_one_by_one(void) {
     return EXIT_FAILURE;
   }
   int fill_status = matrix_fill(factor, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(factor, 99.0) return value");
+  int check_status = unit_test_value("matrix_fill(factor, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int factor_status = matrix_cholesky_dest(matrix_a, factor);
-  check_status = unit_test_check_int(factor_status, 0, "matrix_cholesky_dest(matrix_a, factor) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(matrix_a, factor) return value", factor_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int item_status = matrix_tests_check_items(factor, 1, 1, expected_factor, "matrix_cholesky_dest(matrix_a, factor)");
   exit_status = unit_test_keep_status(exit_status, item_status);
@@ -1794,12 +1795,12 @@ static int matrix_tests_cholesky_factorization_missing_operands(void) {
   // The positive-definite matrix [[4, 12], [12, 37]]: its factor exists.
   double array_a[] = {4.0, 12.0, 12.0, 37.0};
   struct matrix *matrix_a = matrix_from_array(array_a, 2, 2);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 2, 2)");
+  int create_status = unit_test_report("matrix_from_array(array_a, 2, 2)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The destination starts filled with 99.0, a value no expected factor item
   // holds, so a write the factorization misses fails the checks below.
   struct matrix *dest = matrix_create(2, 2);
-  create_status = unit_test_check_not_null(dest, "matrix_create(2, 2)");
+  create_status = unit_test_report("matrix_create(2, 2)", dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_a == NULL || dest == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -1808,18 +1809,18 @@ static int matrix_tests_cholesky_factorization_missing_operands(void) {
     return EXIT_FAILURE;
   }
   int fill_status = matrix_fill(dest, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(dest, 99.0) return value");
+  int check_status = unit_test_value("matrix_fill(dest, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A missing matrix fails the factorization, before anything is written.
   int factor_status = matrix_cholesky_dest(NULL, dest);
-  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(NULL, dest) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(NULL, dest) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failure is found before writing, so the destination keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_matrix(dest, 2, 2, "matrix_cholesky_dest(NULL, dest)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
   // A missing destination fails the factorization.
   factor_status = matrix_cholesky_dest(matrix_a, NULL);
-  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(matrix_a, NULL) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(matrix_a, NULL) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(matrix_a);
@@ -1843,12 +1844,12 @@ static int matrix_tests_cholesky_factorization_non_square_matrix(void) {
   // A 2-by-3 matrix is not square.
   double array_rectangular[] = {4.0, 12.0, 12.0, 37.0, 2.0, 5.0};
   struct matrix *rectangular = matrix_from_array(array_rectangular, 2, 3);
-  int create_status = unit_test_check_not_null(rectangular, "matrix_from_array(array_rectangular, 2, 3)");
+  int create_status = unit_test_report("matrix_from_array(array_rectangular, 2, 3)", rectangular != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The destination has the same dimensions as the matrix, so only the square
   // check can refuse this pair.
   struct matrix *dest = matrix_create(2, 3);
-  create_status = unit_test_check_not_null(dest, "matrix_create(2, 3)");
+  create_status = unit_test_report("matrix_create(2, 3)", dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (rectangular == NULL || dest == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -1857,11 +1858,11 @@ static int matrix_tests_cholesky_factorization_non_square_matrix(void) {
     return EXIT_FAILURE;
   }
   int fill_status = matrix_fill(dest, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(dest, 99.0) return value");
+  int check_status = unit_test_value("matrix_fill(dest, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A non-square matrix has no factorization, whatever the destination.
   int factor_status = matrix_cholesky_dest(rectangular, dest);
-  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(rectangular, dest) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(rectangular, dest) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failure is found before writing, so the destination keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_matrix(dest, 2, 3, "matrix_cholesky_dest(rectangular, dest)");
@@ -1889,15 +1890,15 @@ static int matrix_tests_cholesky_factorization_mismatched_dimensions(void) {
   // The positive-definite matrix [[4, 12], [12, 37]]: its factor exists.
   double array_a[] = {4.0, 12.0, 12.0, 37.0};
   struct matrix *matrix_a = matrix_from_array(array_a, 2, 2);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 2, 2)");
+  int create_status = unit_test_report("matrix_from_array(array_a, 2, 2)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The 2-by-3 destination: the rows match, the columns do not.
   struct matrix *dest_2x3 = matrix_create(2, 3);
-  create_status = unit_test_check_not_null(dest_2x3, "matrix_create(2, 3)");
+  create_status = unit_test_report("matrix_create(2, 3)", dest_2x3 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The 3-by-2 destination: the columns match, the rows do not.
   struct matrix *dest_3x2 = matrix_create(3, 2);
-  create_status = unit_test_check_not_null(dest_3x2, "matrix_create(3, 2)");
+  create_status = unit_test_report("matrix_create(3, 2)", dest_3x2 != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_a == NULL || dest_2x3 == NULL || dest_3x2 == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -1907,21 +1908,21 @@ static int matrix_tests_cholesky_factorization_mismatched_dimensions(void) {
     return EXIT_FAILURE;
   }
   int fill_status = matrix_fill(dest_2x3, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "matrix_fill(dest_2x3, 99.0) return value");
+  int check_status = unit_test_value("matrix_fill(dest_2x3, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A destination whose columns do not match fails the factorization.
   int factor_status = matrix_cholesky_dest(matrix_a, dest_2x3);
-  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(matrix_a, dest_2x3) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(matrix_a, dest_2x3) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failure is found before writing, so the destination keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_matrix(dest_2x3, 2, 3, "matrix_cholesky_dest(matrix_a, dest_2x3)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
   fill_status = matrix_fill(dest_3x2, 99.0);
-  check_status = unit_test_check_int(fill_status, 0, "matrix_fill(dest_3x2, 99.0) return value");
+  check_status = unit_test_value("matrix_fill(dest_3x2, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A destination whose rows do not match fails the factorization.
   factor_status = matrix_cholesky_dest(matrix_a, dest_3x2);
-  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(matrix_a, dest_3x2) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(matrix_a, dest_3x2) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   untouched_status = matrix_tests_cholesky_check_untouched_matrix(dest_3x2, 3, 2, "matrix_cholesky_dest(matrix_a, dest_3x2)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
@@ -1960,7 +1961,7 @@ static int matrix_tests_cholesky_factorization_non_finite_pivot(void) {
   // The destination; the factorization reads only the values it writes in the
   // same call, so one destination serves every case.
   struct matrix *factor = matrix_create(3, 3);
-  int create_status = unit_test_check_not_null(factor, "matrix_create(3, 3)");
+  int create_status = unit_test_report("matrix_create(3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (factor == NULL) {
     // Nothing to factorize or to free.
@@ -1975,7 +1976,7 @@ static int matrix_tests_cholesky_factorization_non_finite_pivot(void) {
     int item_index = (bad_rows[i] * 3) + bad_columns[i];
     case_values[item_index] = bad_values[i];
     struct matrix *case_a = matrix_from_array(case_values, 3, 3);
-    create_status = unit_test_check_not_null(case_a, "matrix_from_array(case_values, 3, 3)");
+    create_status = unit_test_report("matrix_from_array(case_values, 3, 3)", case_a != NULL, "gives a result");
     exit_status = unit_test_keep_status(exit_status, create_status);
     if (case_a == NULL) {
       // Free what exists and fail the suite.
@@ -1988,7 +1989,7 @@ static int matrix_tests_cholesky_factorization_non_finite_pivot(void) {
     // The value that is not a finite positive number reaches the pivot of its
     // row, so the factorization fails on it.
     int factor_status = matrix_cholesky_dest(case_a, factor);
-    int check_status = unit_test_check_int(factor_status, 1, case_label);
+    int check_status = unit_test_value(case_label, factor_status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     matrix_destroy(case_a);
   }
@@ -2015,7 +2016,7 @@ static int matrix_tests_cholesky_factorization_ignores_the_upper_triangle(void) 
   // one, whatever the upper triangle holds.
   double array_a[] = {4.0, 99.0, 99.0, 12.0, 37.0, 99.0, -16.0, -43.0, 98.0};
   struct matrix *matrix_a = matrix_from_array(array_a, 3, 3);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(array_a, 3, 3)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_a == NULL) {
     // Nothing to factorize or to free.
@@ -2024,7 +2025,7 @@ static int matrix_tests_cholesky_factorization_ignores_the_upper_triangle(void) 
   // The known factor: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]].
   double expected_factor[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
   struct matrix *factor = matrix_create(3, 3);
-  create_status = unit_test_check_not_null(factor, "matrix_create(3, 3)");
+  create_status = unit_test_report("matrix_create(3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (factor == NULL) {
     // Free what exists and fail the suite.
@@ -2032,7 +2033,7 @@ static int matrix_tests_cholesky_factorization_ignores_the_upper_triangle(void) 
     return EXIT_FAILURE;
   }
   int factor_status = matrix_cholesky_dest(matrix_a, factor);
-  int check_status = unit_test_check_int(factor_status, 0, "matrix_cholesky_dest(matrix_a, factor) return value");
+  int check_status = unit_test_value("matrix_cholesky_dest(matrix_a, factor) return value", factor_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   int item_status = matrix_tests_check_items(factor, 3, 3, expected_factor, "matrix_cholesky_dest(matrix_a, factor)");
   exit_status = unit_test_keep_status(exit_status, item_status);
@@ -2058,18 +2059,18 @@ static int matrix_tests_cholesky_factorization_not_positive_definite(void) {
   int exit_status = EXIT_SUCCESS;
   double array_indefinite[] = {1.0, 2.0, 2.0, 1.0};
   struct matrix *indefinite = matrix_from_array(array_indefinite, 2, 2);
-  int create_status = unit_test_check_not_null(indefinite, "matrix_from_array(array_indefinite, 2, 2)");
+  int create_status = unit_test_report("matrix_from_array(array_indefinite, 2, 2)", indefinite != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   double array_zero[] = {0.0, 0.0, 0.0, 0.0};
   struct matrix *zero_matrix = matrix_from_array(array_zero, 2, 2);
-  create_status = unit_test_check_not_null(zero_matrix, "matrix_from_array(array_zero, 2, 2)");
+  create_status = unit_test_report("matrix_from_array(array_zero, 2, 2)", zero_matrix != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   double array_negative[] = {-4.0, 0.0, 0.0, -4.0};
   struct matrix *negative = matrix_from_array(array_negative, 2, 2);
-  create_status = unit_test_check_not_null(negative, "matrix_from_array(array_negative, 2, 2)");
+  create_status = unit_test_report("matrix_from_array(array_negative, 2, 2)", negative != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct matrix *dest = matrix_create(2, 2);
-  create_status = unit_test_check_not_null(dest, "matrix_create(2, 2)");
+  create_status = unit_test_report("matrix_create(2, 2)", dest != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_tests_cholesky_matrices_missing(indefinite, zero_matrix, negative, dest)) {
     // A creation failed; free what exists and fail the suite.
@@ -2082,13 +2083,13 @@ static int matrix_tests_cholesky_factorization_not_positive_definite(void) {
   // Each matrix below is not positive-definite, so the factorization returns
   // the error value 1.
   int factor_status = matrix_cholesky_dest(indefinite, dest);
-  int check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(indefinite, dest) return value");
+  int check_status = unit_test_value("matrix_cholesky_dest(indefinite, dest) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   factor_status = matrix_cholesky_dest(zero_matrix, dest);
-  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(zero_matrix, dest) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(zero_matrix, dest) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   factor_status = matrix_cholesky_dest(negative, dest);
-  check_status = unit_test_check_int(factor_status, 1, "matrix_cholesky_dest(negative, dest) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(negative, dest) return value", factor_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(indefinite);
@@ -2129,7 +2130,7 @@ static int matrix_tests_cholesky_check_bad_diagonal(struct vector *right_hand_si
   int diagonal_index = (row * 3) + row;
   case_values[diagonal_index] = value;
   struct matrix *case_factor = matrix_from_array(case_values, 3, 3);
-  int create_status = unit_test_check_not_null(case_factor, "matrix_from_array(case_values, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(case_values, 3, 3)", case_factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (case_factor == NULL) {
     // The creation failure stands in the exit status; the caller owns the
@@ -2143,7 +2144,7 @@ static int matrix_tests_cholesky_check_bad_diagonal(struct vector *right_hand_si
   snprintf(case_label, sizeof(case_label), "matrix_cholesky_solve_dest(factor_with_%s_at_%d, right_hand_side_vector, solution) return value", value_name, row);
   // The bad diagonal value fails the solve, before anything is written.
   int solve_status = matrix_cholesky_solve_dest(case_factor, right_hand_side_vector, solution);
-  int check_status = unit_test_check_int(solve_status, 1, case_label);
+  int check_status = unit_test_value(case_label, solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failed solve wrote nothing, so the solution keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_vector(solution, 3, case_name);
@@ -2175,12 +2176,12 @@ static int matrix_tests_cholesky_solve_bad_diagonal_values(void) {
   // The right-hand side of the known system: b = [-20, -43, 192].
   double right_hand_side[] = {-20.0, -43.0, 192.0};
   struct vector *right_hand_side_vector = vector_create(3);
-  int create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  int create_status = unit_test_report("vector_create(3)", right_hand_side_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The solution starts filled with 99.0, a value no expected solution item
   // holds, so a write the solve misses fails the item checks.
   struct vector *solution = vector_create_with_value(3, 99.0);
-  create_status = unit_test_check_not_null(solution, "vector_create_with_value(3, 99.0)");
+  create_status = unit_test_report("vector_create_with_value(3, 99.0)", solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (right_hand_side_vector == NULL || solution == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -2218,18 +2219,18 @@ static int matrix_tests_cholesky_solve(void) {
   // The known factor of A: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]], row-major.
   double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
   struct matrix *factor = matrix_from_array(factor_values, 3, 3);
-  int create_status = unit_test_check_not_null(factor, "matrix_from_array(factor_values, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(factor_values, 3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The right-hand side b = A * [1, 2, 3]: row 0 is 4 + 24 - 48 = -20, row 1
   // is 12 + 74 - 129 = -43 and row 2 is -16 - 86 + 294 = 192.
   double right_hand_side[] = {-20.0, -43.0, 192.0};
   struct vector *right_hand_side_vector = vector_create(3);
-  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  create_status = unit_test_report("vector_create(3)", right_hand_side_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The solution starts filled with 99.0, a value no expected solution item
   // holds, so a write the solve misses fails the item checks.
   struct vector *solution = vector_create(3);
-  create_status = unit_test_check_not_null(solution, "vector_create(3)");
+  create_status = unit_test_report("vector_create(3)", solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (factor == NULL || right_hand_side_vector == NULL || solution == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -2241,11 +2242,11 @@ static int matrix_tests_cholesky_solve(void) {
   const int set_status = unit_test_set_vector_items(right_hand_side_vector, right_hand_side, 3);
   exit_status = unit_test_keep_status(exit_status, set_status);
   int fill_status = vector_fill(solution, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "vector_fill(solution, 99.0) return value");
+  int check_status = unit_test_value("vector_fill(solution, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The solve with the known factor writes the solution into the vector.
   int solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution);
-  check_status = unit_test_check_int(solve_status, 0, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value");
+  check_status = unit_test_value("matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value", solve_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   vector_println(solution);
   int solution_status = matrix_tests_cholesky_check_solution(solution, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution)");
@@ -2274,20 +2275,20 @@ static int matrix_tests_cholesky_solve_after_factorization(void) {
   // The matrix to factorize: A = [[4, 12, -16], [12, 37, -43], [-16, -43, 98]].
   double matrix_values[] = {4.0, 12.0, -16.0, 12.0, 37.0, -43.0, -16.0, -43.0, 98.0};
   struct matrix *matrix_a = matrix_from_array(matrix_values, 3, 3);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(matrix_values, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(matrix_values, 3, 3)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct matrix *factor = matrix_create(3, 3);
-  create_status = unit_test_check_not_null(factor, "matrix_create(3, 3)");
+  create_status = unit_test_report("matrix_create(3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The right-hand side b = A * [1, 2, 3] = [-20, -43, 192].
   double right_hand_side[] = {-20.0, -43.0, 192.0};
   struct vector *right_hand_side_vector = vector_create(3);
-  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  create_status = unit_test_report("vector_create(3)", right_hand_side_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The solution starts filled with 99.0, a value no expected solution item
   // holds, so a write the solve misses fails the item checks.
   struct vector *solution = vector_create(3);
-  create_status = unit_test_check_not_null(solution, "vector_create(3)");
+  create_status = unit_test_report("vector_create(3)", solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_tests_cholesky_mixed_objects_missing(matrix_a, factor, right_hand_side_vector, solution)) {
     // A creation failed; free what exists and fail the suite.
@@ -2300,15 +2301,15 @@ static int matrix_tests_cholesky_solve_after_factorization(void) {
   const int set_status = unit_test_set_vector_items(right_hand_side_vector, right_hand_side, 3);
   exit_status = unit_test_keep_status(exit_status, set_status);
   int fill_status = vector_fill(solution, 99.0);
-  int check_status = unit_test_check_int(fill_status, 0, "vector_fill(solution, 99.0) return value");
+  int check_status = unit_test_value("vector_fill(solution, 99.0) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The factorization writes the factor of A into the matrix.
   int factor_status = matrix_cholesky_dest(matrix_a, factor);
-  check_status = unit_test_check_int(factor_status, 0, "matrix_cholesky_dest(matrix_a, factor) return value");
+  check_status = unit_test_value("matrix_cholesky_dest(matrix_a, factor) return value", factor_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The solve with that factor writes the solution into the vector.
   int solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution);
-  check_status = unit_test_check_int(solve_status, 0, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value");
+  check_status = unit_test_value("matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value", solve_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   vector_println(solution);
   int solution_status = matrix_tests_cholesky_check_solution(solution, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution)");
@@ -2336,17 +2337,17 @@ static int matrix_tests_cholesky_solve_missing_operands(void) {
   // The known factor of A: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]], row-major.
   double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
   struct matrix *factor = matrix_from_array(factor_values, 3, 3);
-  int create_status = unit_test_check_not_null(factor, "matrix_from_array(factor_values, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(factor_values, 3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The right-hand side of the known system: b = [-20, -43, 192].
   double right_hand_side[] = {-20.0, -43.0, 192.0};
   struct vector *right_hand_side_vector = vector_create(3);
-  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  create_status = unit_test_report("vector_create(3)", right_hand_side_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The solution starts filled with 99.0, a value no expected solution item
   // holds, so a write the solve misses fails the item checks.
   struct vector *solution = vector_create_with_value(3, 99.0);
-  create_status = unit_test_check_not_null(solution, "vector_create_with_value(3, 99.0)");
+  create_status = unit_test_report("vector_create_with_value(3, 99.0)", solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (factor == NULL || right_hand_side_vector == NULL || solution == NULL) {
     // A creation failed; free what exists and fail the suite.
@@ -2359,18 +2360,18 @@ static int matrix_tests_cholesky_solve_missing_operands(void) {
   exit_status = unit_test_keep_status(exit_status, set_status);
   // A missing factor, right-hand side or solution fails the solve.
   int solve_status = matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution);
-  int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution) return value");
+  int check_status = unit_test_value("matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failure is found before writing, so the solution keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_vector(solution, 3, "matrix_cholesky_solve_dest(NULL, right_hand_side_vector, solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
   solve_status = matrix_cholesky_solve_dest(factor, NULL, solution);
-  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, NULL, solution) return value");
+  check_status = unit_test_value("matrix_cholesky_solve_dest(factor, NULL, solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   untouched_status = matrix_tests_cholesky_check_untouched_vector(solution, 3, "matrix_cholesky_solve_dest(factor, NULL, solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
   solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, NULL);
-  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, NULL) return value");
+  check_status = unit_test_value("matrix_cholesky_solve_dest(factor, right_hand_side_vector, NULL) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(factor);
@@ -2395,22 +2396,22 @@ static int matrix_tests_cholesky_solve_bad_factor(void) {
   // A 3-by-2 factor is not square.
   double rectangular_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0};
   struct matrix *rectangular = matrix_from_array(rectangular_values, 3, 2);
-  int create_status = unit_test_check_not_null(rectangular, "matrix_from_array(rectangular_values, 3, 2)");
+  int create_status = unit_test_report("matrix_from_array(rectangular_values, 3, 2)", rectangular != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // A 3-by-3 factor with a zero diagonal value at (1, 1).
   double zero_diagonal_values[] = {2.0, 0.0, 0.0, 6.0, 0.0, 0.0, -8.0, 0.0, 3.0};
   struct matrix *zero_diagonal = matrix_from_array(zero_diagonal_values, 3, 3);
-  create_status = unit_test_check_not_null(zero_diagonal, "matrix_from_array(zero_diagonal_values, 3, 3)");
+  create_status = unit_test_report("matrix_from_array(zero_diagonal_values, 3, 3)", zero_diagonal != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The right-hand side of the known system: b = [-20, -43, 192].
   double right_hand_side[] = {-20.0, -43.0, 192.0};
   struct vector *right_hand_side_vector = vector_create(3);
-  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  create_status = unit_test_report("vector_create(3)", right_hand_side_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The solution starts filled with 99.0, a value no expected solution item
   // holds, so a write the solve misses fails the item checks.
   struct vector *solution = vector_create_with_value(3, 99.0);
-  create_status = unit_test_check_not_null(solution, "vector_create_with_value(3, 99.0)");
+  create_status = unit_test_report("vector_create_with_value(3, 99.0)", solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_tests_cholesky_mixed_objects_missing(rectangular, zero_diagonal, right_hand_side_vector, solution)) {
     // A creation failed; free what exists and fail the suite.
@@ -2424,14 +2425,14 @@ static int matrix_tests_cholesky_solve_bad_factor(void) {
   exit_status = unit_test_keep_status(exit_status, set_status);
   // A non-square factor fails the solve.
   int solve_status = matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution);
-  int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution) return value");
+  int check_status = unit_test_value("matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failure is found before writing, so the solution keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_vector(solution, 3, "matrix_cholesky_solve_dest(rectangular, right_hand_side_vector, solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
   // A zero diagonal value would divide by zero, so the solve fails on it.
   solve_status = matrix_cholesky_solve_dest(zero_diagonal, right_hand_side_vector, solution);
-  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(zero_diagonal, right_hand_side_vector, solution) return value");
+  check_status = unit_test_value("matrix_cholesky_solve_dest(zero_diagonal, right_hand_side_vector, solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   untouched_status = matrix_tests_cholesky_check_untouched_vector(solution, 3, "matrix_cholesky_solve_dest(zero_diagonal, right_hand_side_vector, solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
@@ -2460,20 +2461,20 @@ static int matrix_tests_cholesky_solve_right_hand_side_sizes(void) {
   // The known factor of A: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]], row-major.
   double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
   struct matrix *factor = matrix_from_array(factor_values, 3, 3);
-  int create_status = unit_test_check_not_null(factor, "matrix_from_array(factor_values, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(factor_values, 3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The solution starts filled with 99.0, a value no expected solution item
   // holds, so a write the solve misses fails the item checks.
   struct vector *solution = vector_create_with_value(3, 99.0);
-  create_status = unit_test_check_not_null(solution, "vector_create_with_value(3, 99.0)");
+  create_status = unit_test_report("vector_create_with_value(3, 99.0)", solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The right-hand sides of 2 and of 4 values: neither has the factor's size,
   // and the size check refuses them before it reads them.
   struct vector *short_right_hand_side = vector_create(2);
-  create_status = unit_test_check_not_null(short_right_hand_side, "vector_create(2)");
+  create_status = unit_test_report("vector_create(2)", short_right_hand_side != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *long_right_hand_side = vector_create(4);
-  create_status = unit_test_check_not_null(long_right_hand_side, "vector_create(4)");
+  create_status = unit_test_report("vector_create(4)", long_right_hand_side != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *size_objects[] = {solution, short_right_hand_side, long_right_hand_side};
   if (matrix_tests_cholesky_objects_missing(factor, size_objects, 3)) {
@@ -2486,14 +2487,14 @@ static int matrix_tests_cholesky_solve_right_hand_side_sizes(void) {
   }
   // A right-hand side of 2 values does not match the 3-by-3 factor.
   int solve_status = matrix_cholesky_solve_dest(factor, short_right_hand_side, solution);
-  int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, short_right_hand_side, solution) return value");
+  int check_status = unit_test_value("matrix_cholesky_solve_dest(factor, short_right_hand_side, solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failure is found before writing, so the solution keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_vector(solution, 3, "matrix_cholesky_solve_dest(factor, short_right_hand_side, solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
   // A right-hand side of 4 values does not match the 3-by-3 factor either.
   solve_status = matrix_cholesky_solve_dest(factor, long_right_hand_side, solution);
-  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, long_right_hand_side, solution) return value");
+  check_status = unit_test_value("matrix_cholesky_solve_dest(factor, long_right_hand_side, solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   untouched_status = matrix_tests_cholesky_check_untouched_vector(solution, 3, "matrix_cholesky_solve_dest(factor, long_right_hand_side, solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
@@ -2522,20 +2523,20 @@ static int matrix_tests_cholesky_solve_solution_sizes(void) {
   // The known factor of A: L = [[2, 0, 0], [6, 1, 0], [-8, 5, 3]], row-major.
   double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
   struct matrix *factor = matrix_from_array(factor_values, 3, 3);
-  int create_status = unit_test_check_not_null(factor, "matrix_from_array(factor_values, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(factor_values, 3, 3)", factor != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The right-hand side the factor solves with: its zeros stand in for the
   // known system's, the check under test is the solution's size.
   struct vector *right_hand_side_vector = vector_create(3);
-  create_status = unit_test_check_not_null(right_hand_side_vector, "vector_create(3)");
+  create_status = unit_test_report("vector_create(3)", right_hand_side_vector != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   // The solutions of 2 and of 4 values, filled with 99.0, a value no expected
   // solution item holds, so a write the solve misses fails the item checks.
   struct vector *short_solution = vector_create_with_value(2, 99.0);
-  create_status = unit_test_check_not_null(short_solution, "vector_create_with_value(2, 99.0)");
+  create_status = unit_test_report("vector_create_with_value(2, 99.0)", short_solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *long_solution = vector_create_with_value(4, 99.0);
-  create_status = unit_test_check_not_null(long_solution, "vector_create_with_value(4, 99.0)");
+  create_status = unit_test_report("vector_create_with_value(4, 99.0)", long_solution != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   struct vector *size_objects[] = {right_hand_side_vector, short_solution, long_solution};
   if (matrix_tests_cholesky_objects_missing(factor, size_objects, 3)) {
@@ -2548,14 +2549,14 @@ static int matrix_tests_cholesky_solve_solution_sizes(void) {
   }
   // A solution of 2 values does not match the 3-by-3 factor.
   int solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, short_solution);
-  int check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, short_solution) return value");
+  int check_status = unit_test_value("matrix_cholesky_solve_dest(factor, right_hand_side_vector, short_solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // The failure is found before writing, so the solution keeps its fill.
   int untouched_status = matrix_tests_cholesky_check_untouched_vector(short_solution, 2, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, short_solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
   // A solution of 4 values does not match the 3-by-3 factor either.
   solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, long_solution);
-  check_status = unit_test_check_int(solve_status, 1, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, long_solution) return value");
+  check_status = unit_test_value("matrix_cholesky_solve_dest(factor, right_hand_side_vector, long_solution) return value", solve_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   untouched_status = matrix_tests_cholesky_check_untouched_vector(long_solution, 4, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, long_solution)");
   exit_status = unit_test_keep_status(exit_status, untouched_status);
@@ -2701,7 +2702,7 @@ int matrix_tests(void) {
       {5, 6, 7},
       {9, 10, 11}};
   struct matrix *matrix_a = matrix_from_array(&array_a[0][0], rows, columns);
-  int create_status = unit_test_check_not_null(matrix_a, "matrix_from_array(array_a, 3, 3)");
+  int create_status = unit_test_report("matrix_from_array(array_a, 3, 3)", matrix_a != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
 
   double array_b[3][3] = {
@@ -2709,7 +2710,7 @@ int matrix_tests(void) {
       {45, 6, 9},
       {9, 5, 11}};
   struct matrix *matrix_b = matrix_from_array(&array_b[0][0], rows, columns);
-  create_status = unit_test_check_not_null(matrix_b, "matrix_from_array(array_b, 3, 3)");
+  create_status = unit_test_report("matrix_from_array(array_b, 3, 3)", matrix_b != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_a == NULL || matrix_b == NULL) {
     // Every section needs both matrices; free what exists and fail.

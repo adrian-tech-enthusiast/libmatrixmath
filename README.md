@@ -4,7 +4,9 @@
 |---|---|
 | ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libmatrixmath/actions/workflows/unit-tests.yml) |
 
-A C library for linear algebra with vectors and matrices of `double`, stored in row-major order.
+A C library for linear algebra with vectors and matrices of `double`, stored in row-major order. Its
+Cholesky factorization is the algorithm in
+[Higham's article of 2009](https://doi.org/10.1002/wics.18).
 
 ## Features
 
@@ -17,6 +19,20 @@ A C library for linear algebra with vectors and matrices of `double`, stored in 
   and allocate nothing for the result.
 - **Your own random numbers:** filling with random values takes a `double (*uniform)(void *state)`
   and its state, so the library holds no global state.
+
+## Standards and papers
+
+| Source | What the library takes from it | Where |
+|---|---|---|
+| Nicholas J. Higham, [Cholesky factorization](https://doi.org/10.1002/wics.18) (WIREs Computational Statistics, 2009; also [free to read](https://eprints.maths.manchester.ac.uk/1199/)), the section "Computation" | the first algorithm, which computes the factor | `matrix_cholesky_dest()` |
+| the same, the end of the section | the two triangular systems that solve A x = b | `matrix_cholesky_solve_dest()` |
+
+What is different:
+
+- **The factor is lower triangular:** the library computes L row by row, with A = L * L^T. The article
+  computes R column by column, with A = R^T * R. R is the transpose of L, so the steps are the same.
+- **No blocks:** the article also describes a version that works on blocks, which is faster for large
+  matrices. This library doesn't have it.
 
 ## Requirements
 

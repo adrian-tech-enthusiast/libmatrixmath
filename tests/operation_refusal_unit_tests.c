@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <test.h>
 #include "../include/matrixmath.h"
 #include "operation_refusal_unit_tests.h"
 #include "unit_test_checks.h"
@@ -127,7 +128,7 @@ static int check_objects_unchanged(struct refusal_objects *objects) {
   changed_count += count_changed_items(objects->narrow->items, 4);
   changed_count += count_changed_items(objects->three->items, 3);
   changed_count += count_changed_items(objects->two->items, 2);
-  return unit_test_check_int(changed_count, 0, "the number of values that the refused calls changed");
+  return unit_test_value("the number of values that the refused calls changed", changed_count, 0, 0.0);
 }
 
 /**
@@ -148,18 +149,18 @@ static int check_matrix_results(struct refusal_objects *objects) {
   for (int i = 0; i < 2; i++) {
     for (int j = 0; j < 2; j++) {
       struct matrix *result = operations[i](objects->wide, others[j]);
-      int check_status = unit_test_check_null(result, names[i]);
+      int check_status = unit_test_report(names[i], result == NULL, "gives NULL");
       exit_status = unit_test_keep_status(exit_status, check_status);
       matrix_destroy(result);
     }
   }
   // A product needs as many columns on the left as rows on the right.
   struct matrix *product = matrix_mul(objects->wide, objects->wide);
-  int product_status = unit_test_check_null(product, "matrix_mul() of 2x3 and 2x3");
+  int product_status = unit_test_report("matrix_mul() of 2x3 and 2x3", product == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, product_status);
   matrix_destroy(product);
   struct vector *vector_product = matrix_mul_vector(objects->wide, objects->two);
-  product_status = unit_test_check_null(vector_product, "matrix_mul_vector() of 2x3 and 2 items");
+  product_status = unit_test_report("matrix_mul_vector() of 2x3 and 2 items", vector_product == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, product_status);
   vector_destroy(vector_product);
   return exit_status;
@@ -184,17 +185,17 @@ static int check_matrix_destinations(struct refusal_objects *objects) {
     // Once the second matrix has another shape, and once the destination.
     for (int i = 0; i < 2; i++) {
       int status = operations[i](objects->wide, others[j], objects->wide);
-      int check_status = unit_test_check_int(status, 1, operand_names[i]);
+      int check_status = unit_test_value(operand_names[i], status, 1, 0.0);
       exit_status = unit_test_keep_status(exit_status, check_status);
       status = operations[i](objects->wide, objects->wide, others[j]);
-      check_status = unit_test_check_int(status, 1, destination_names[i]);
+      check_status = unit_test_value(destination_names[i], status, 1, 0.0);
       exit_status = unit_test_keep_status(exit_status, check_status);
     }
     int status = matrix_scalar_mul_dest(2.0, objects->wide, others[j]);
-    int check_status = unit_test_check_int(status, 1, "matrix_scalar_mul_dest() into another shape");
+    int check_status = unit_test_value("matrix_scalar_mul_dest() into another shape", status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
     status = matrix_copy(objects->wide, others[j]);
-    check_status = unit_test_check_int(status, 1, "matrix_copy() into another shape");
+    check_status = unit_test_value("matrix_copy() into another shape", status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
   return exit_status;
@@ -217,7 +218,7 @@ static int check_matrix_arrays(struct refusal_objects *objects) {
   int exit_status = EXIT_SUCCESS;
   for (int i = 0; i < 4; i++) {
     int status = matrix_fill_from_array(objects->wide, values, rows[i], columns[i]);
-    int check_status = unit_test_check_int(status, 1, "matrix_fill_from_array() with another shape");
+    int check_status = unit_test_value("matrix_fill_from_array() with another shape", status, 1, 0.0);
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
   // A new matrix needs an array, and at least one row and one column.
@@ -227,7 +228,7 @@ static int check_matrix_arrays(struct refusal_objects *objects) {
   const char *names[] = {"matrix_from_array() without an array", "matrix_from_array() without rows", "matrix_from_array() without columns"};
   for (int i = 0; i < 3; i++) {
     struct matrix *result = matrix_from_array(arrays[i], new_rows[i], new_columns[i]);
-    int check_status = unit_test_check_null(result, names[i]);
+    int check_status = unit_test_report(names[i], result == NULL, "gives NULL");
     exit_status = unit_test_keep_status(exit_status, check_status);
     matrix_destroy(result);
   }
@@ -252,13 +253,13 @@ static int check_vector_results(struct refusal_objects *objects) {
   int exit_status = EXIT_SUCCESS;
   for (int i = 0; i < 5; i++) {
     struct vector *result = operations[i](first[i], second[i]);
-    int check_status = unit_test_check_null(result, names[i]);
+    int check_status = unit_test_report(names[i], result == NULL, "gives NULL");
     exit_status = unit_test_keep_status(exit_status, check_status);
     vector_destroy(result);
   }
   // There is no copy of a missing vector.
   struct vector *copy = vector_clone(NULL);
-  int copy_status = unit_test_check_null(copy, "vector_clone() of a missing vector");
+  int copy_status = unit_test_report("vector_clone() of a missing vector", copy == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, copy_status);
   vector_destroy(copy);
   return exit_status;
@@ -284,19 +285,19 @@ static int check_vector_destinations(struct refusal_objects *objects) {
   for (int i = 0; i < 2; i++) {
     for (int j = 0; j < 5; j++) {
       int status = operations[i](vectors[j][0], vectors[j][1], vectors[j][2]);
-      int check_status = unit_test_check_int(status, 1, names[i]);
+      int check_status = unit_test_value(names[i], status, 1, 0.0);
       exit_status = unit_test_keep_status(exit_status, check_status);
     }
   }
   int scale_status = vector_scalar_mul_dest(2.0, three, two);
-  int check_status = unit_test_check_int(scale_status, 1, "vector_scalar_mul_dest() of 3 items into 2");
+  int check_status = unit_test_value("vector_scalar_mul_dest() of 3 items into 2", scale_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A refused product leaves the number as it was.
   double product = REFUSAL_VALUE;
   int product_status = vector_dot_product(three, two, &product);
-  check_status = unit_test_check_int(product_status, 1, "vector_dot_product() of 3 and 2 items");
+  check_status = unit_test_value("vector_dot_product() of 3 and 2 items", product_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
-  check_status = unit_test_check_double(product, REFUSAL_VALUE, "the number after the refused product");
+  check_status = unit_test_value("the number after the refused product", product, REFUSAL_VALUE, UNIT_TEST_VALUE_TOLERANCE);
   return unit_test_keep_status(exit_status, check_status);
 }
 
@@ -325,16 +326,16 @@ static double double_value(double value) {
 static int check_vector_missing_arguments(struct refusal_objects *objects) {
   int exit_status = EXIT_SUCCESS;
   int status = vector_walk(NULL, double_value);
-  int check_status = unit_test_check_int(status, 1, "vector_walk() without a vector");
+  int check_status = unit_test_value("vector_walk() without a vector", status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   status = vector_walk(objects->three, NULL);
-  check_status = unit_test_check_int(status, 1, "vector_walk() without a callback");
+  check_status = unit_test_value("vector_walk() without a callback", status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   status = vector_copy(NULL, objects->three);
-  check_status = unit_test_check_int(status, 1, "vector_copy() without a source");
+  check_status = unit_test_value("vector_copy() without a source", status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   status = vector_copy(objects->three, NULL);
-  check_status = unit_test_check_int(status, 1, "vector_copy() without a destination");
+  check_status = unit_test_value("vector_copy() without a destination", status, 1, 0.0);
   return unit_test_keep_status(exit_status, check_status);
 }
 
@@ -354,10 +355,10 @@ static int check_vector_positions(struct refusal_objects *objects) {
   int exit_status = EXIT_SUCCESS;
   for (int i = 0; i < 3; i++) {
     const double *item = vector_set(vectors[i], positions[i], 1.0);
-    int check_status = unit_test_check_null(item, "vector_set() outside of a vector");
+    int check_status = unit_test_report("vector_set() outside of a vector", item == NULL, "gives NULL");
     exit_status = unit_test_keep_status(exit_status, check_status);
     item = vector_get(vectors[i], positions[i]);
-    check_status = unit_test_check_null(item, "vector_get() outside of a vector");
+    check_status = unit_test_report("vector_get() outside of a vector", item == NULL, "gives NULL");
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
   return exit_status;
@@ -372,7 +373,7 @@ static int check_vector_positions(struct refusal_objects *objects) {
  */
 static int check_vector_lists(void) {
   struct vector **list = vector_create_multiple(1);
-  int exit_status = unit_test_check_not_null(list, "vector_create_multiple(1)");
+  int exit_status = unit_test_report("vector_create_multiple(1)", list != NULL, "gives a result");
   if (list == NULL) {
     return exit_status;
   }
@@ -382,7 +383,7 @@ static int check_vector_lists(void) {
   // The list and its vector can still be used: a freed one stops the checks of
   // the memory here.
   const double *item = vector_set(list[0], 0, 1.0);
-  int check_status = unit_test_check_not_null(item, "vector_set() after vector_destroy_multiple() of size 0");
+  int check_status = unit_test_report("vector_set() after vector_destroy_multiple() of size 0", item != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, check_status);
   vector_destroy_multiple(list, 1);
   return exit_status;
