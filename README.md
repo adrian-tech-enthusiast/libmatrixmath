@@ -46,12 +46,12 @@ You need a C compiler, such as `gcc` or `clang`. This library comes first:
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
-install version 3.0.0:
+install version 3.0.1:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v3.0.0
+   VERSION=v3.0.1
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so -o /usr/local/lib/libmatrixmath.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/matrixmath.h -o /usr/local/include/matrixmath.h
    ```
