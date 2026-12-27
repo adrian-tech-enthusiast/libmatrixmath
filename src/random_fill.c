@@ -67,19 +67,40 @@ static double scale_into_range(const struct random_fill *fill, double number) {
   return nextafter(fill->maximum, fill->minimum);
 }
 
-/** {@inheritdoc} */
-int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
-  if (!vector_internal_has_values(vector) || !random_fill_is_allowed(fill)) {
+/**
+ * Fill an array with random numbers, from the first value to the last.
+ *
+ * @param double *values
+ *   The values.
+ * @param int count
+ *   The number of values.
+ * @param const struct random_fill *fill
+ *   The fill, or NULL.
+ *
+ * @return int
+ *   0, or 1 when the fill is refused, or when its generator gives a number outside of
+ *   its range. The values before that one are new then.
+ */
+static int fill_values(double *values, int count, const struct random_fill *fill) {
+  if (!random_fill_is_allowed(fill)) {
     return 1;
   }
-  for (int i = 0; i < vector->count; i++) {
+  for (int i = 0; i < count; i++) {
     double number = fill->uniform(fill->state);
     if (!is_uniform_number(number)) {
       return 1;
     }
-    vector->items[i] = scale_into_range(fill, number);
+    values[i] = scale_into_range(fill, number);
   }
   return 0;
+}
+
+/** {@inheritdoc} */
+int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
+  if (!vector_internal_has_values(vector)) {
+    return 1;
+  }
+  return fill_values(vector->items, vector->count, fill);
 }
 
 /** {@inheritdoc} */
@@ -87,10 +108,8 @@ int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
   if (!matrix_internal_has_values(matrix)) {
     return 1;
   }
-  // The rows stand one after the other, so they are filled like one long vector.
   int value_count = matrix_internal_value_count(matrix);
-  struct vector values = {.items = matrix->items, .count = value_count};
-  return vector_fill_random(&values, fill);
+  return fill_values(matrix->items, value_count, fill);
 }
 
 /** {@inheritdoc} */
