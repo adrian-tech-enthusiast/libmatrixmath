@@ -109,7 +109,7 @@ static int has_position(const struct matrix *matrix, int row, int column) {
 }
 
 /** {@inheritdoc} */
-double *matrix_get(const struct matrix *matrix, int row, int column) {
+double* matrix_get(const struct matrix *matrix, int row, int column) {
   if (!has_position(matrix, row, column)) {
     return NULL;
   }
@@ -118,7 +118,7 @@ double *matrix_get(const struct matrix *matrix, int row, int column) {
 }
 
 /** {@inheritdoc} */
-double *matrix_set(struct matrix *matrix, int row, int column, double value) {
+double* matrix_set(struct matrix *matrix, int row, int column, double value) {
   if (!has_position(matrix, row, column)) {
     return NULL;
   }

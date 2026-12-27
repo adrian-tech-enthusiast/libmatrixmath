@@ -14,7 +14,7 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-struct matrix *matrix_add(const struct matrix *a, const struct matrix *b) {
+struct matrix* matrix_add(const struct matrix *a, const struct matrix *b) {
   if (!matrix_internal_has_same_size(a, b)) {
     return NULL;
   }
@@ -38,7 +38,7 @@ int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matri
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b) {
+struct matrix* matrix_sub(const struct matrix *a, const struct matrix *b) {
   if (!matrix_internal_has_same_size(a, b)) {
     return NULL;
   }
@@ -103,7 +103,7 @@ static void multiply_row(const double *row, const struct matrix *matrix, double 
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
+struct matrix* matrix_mul(const struct matrix *a, const struct matrix *b) {
   if (!matrix_internal_has_values(a) || !matrix_internal_has_values(b) || a->columns != b->rows) {
     return NULL;
   }
@@ -120,7 +120,7 @@ struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_scalar_mul(double scalar, const struct matrix *matrix) {
+struct matrix* matrix_scalar_mul(double scalar, const struct matrix *matrix) {
   if (!matrix_internal_has_values(matrix)) {
     return NULL;
   }
@@ -144,7 +144,7 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
 }
 
 /** {@inheritdoc} */
-struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vector *vector) {
+struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vector *vector) {
   if (!matrix_internal_has_values(matrix) || !vector_internal_has_values(vector) || matrix->columns != vector->count) {
     return NULL;
   }
@@ -160,7 +160,7 @@ struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vecto
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_transpose(const struct matrix *matrix) {
+struct matrix* matrix_transpose(const struct matrix *matrix) {
   if (!matrix_internal_has_values(matrix)) {
     return NULL;
   }

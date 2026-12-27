@@ -126,7 +126,7 @@ struct vector {
  * @return struct vector*
  *   The vector, or NULL when count is less than 1 or when there is no memory.
  */
-struct vector *vector_create(int count);
+struct vector* vector_create(int count);
 
 /**
  * Create a vector whose values are all the same.
@@ -139,7 +139,7 @@ struct vector *vector_create(int count);
  * @return struct vector*
  *   The vector, or NULL when count is less than 1 or when there is no memory.
  */
-struct vector *vector_create_with_value(int count, double value);
+struct vector* vector_create_with_value(int count, double value);
 
 /**
  * Create a vector of random values.
@@ -154,7 +154,7 @@ struct vector *vector_create_with_value(int count, double value);
  *   fill is NULL or refused, or when the generator gives a number outside of its
  *   range.
  */
-struct vector *vector_create_random(int count, const struct random_fill *fill);
+struct vector* vector_create_random(int count, const struct random_fill *fill);
 
 /**
  * Find one value of a vector.
@@ -168,7 +168,7 @@ struct vector *vector_create_random(int count, const struct random_fill *fill);
  *   The place of the value in the vector, or NULL when vector is NULL or has no
  *   such position.
  */
-double *vector_get(const struct vector *vector, int index);
+double* vector_get(const struct vector *vector, int index);
 
 /**
  * Set one value of a vector.
@@ -184,7 +184,7 @@ double *vector_get(const struct vector *vector, int index);
  *   The place of the value in the vector, or NULL when vector is NULL or has no
  *   such position. Nothing changes then.
  */
-double *vector_set(struct vector *vector, int index, double value);
+double* vector_set(struct vector *vector, int index, double value);
 
 /**
  * Set every value of a vector to one number.
@@ -237,7 +237,7 @@ int vector_copy(const struct vector *source, struct vector *dest);
  * @return struct vector*
  *   A new vector, or NULL when vector is NULL or when there is no memory.
  */
-struct vector *vector_clone(const struct vector *vector);
+struct vector* vector_clone(const struct vector *vector);
 
 /**
  * Join two vectors: the values of a, and then those of b.
@@ -251,7 +251,7 @@ struct vector *vector_clone(const struct vector *vector);
  *   A new vector, or NULL when a or b is NULL, when an int can't count the values
  *   of both, or when there is no memory.
  */
-struct vector *vector_concatenate(const struct vector *a, const struct vector *b);
+struct vector* vector_concatenate(const struct vector *a, const struct vector *b);
 
 /**
  * Add two vectors, value by value: a + b.
@@ -265,7 +265,7 @@ struct vector *vector_concatenate(const struct vector *a, const struct vector *b
  *   A new vector, or NULL when a or b is NULL, when their sizes differ, or when
  *   there is no memory.
  */
-struct vector *vector_add(const struct vector *a, const struct vector *b);
+struct vector* vector_add(const struct vector *a, const struct vector *b);
 
 /**
  * Add two vectors, value by value, into a vector of the caller: a + b.
@@ -295,7 +295,7 @@ int vector_add_dest(const struct vector *a, const struct vector *b, struct vecto
  *   A new vector, or NULL when a or b is NULL, when their sizes differ, or when
  *   there is no memory.
  */
-struct vector *vector_sub(const struct vector *a, const struct vector *b);
+struct vector* vector_sub(const struct vector *a, const struct vector *b);
 
 /**
  * Subtract a vector from another one, value by value, into a vector of the
@@ -347,7 +347,7 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
  *   A new vector, or NULL when a or b is NULL, when their sizes differ, or when
  *   there is no memory.
  */
-struct vector *vector_hadamard_product(const struct vector *a, const struct vector *b);
+struct vector* vector_hadamard_product(const struct vector *a, const struct vector *b);
 
 /**
  * Multiply every value of a vector by one number.
@@ -360,7 +360,7 @@ struct vector *vector_hadamard_product(const struct vector *a, const struct vect
  * @return struct vector*
  *   A new vector, or NULL when vector is NULL or when there is no memory.
  */
-struct vector *vector_scalar_mul(double scalar, const struct vector *vector);
+struct vector* vector_scalar_mul(double scalar, const struct vector *vector);
 
 /**
  * Multiply every value of a vector by one number, into a vector of the caller.
@@ -389,7 +389,7 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
  * @return struct vector*
  *   A new vector, or NULL when vector is NULL or when there is no memory.
  */
-struct vector *vector_scalar_sub(double scalar, const struct vector *vector);
+struct vector* vector_scalar_sub(double scalar, const struct vector *vector);
 
 /**
  * Change every value of a vector with a function, from the first value to the
@@ -468,7 +468,7 @@ struct matrix {
  *   The matrix, or NULL when rows or columns is less than 1, when an int can't
  *   count the values, or when there is no memory.
  */
-struct matrix *matrix_create(int rows, int columns);
+struct matrix* matrix_create(int rows, int columns);
 
 /**
  * Create a matrix of random values.
@@ -486,7 +486,7 @@ struct matrix *matrix_create(int rows, int columns);
  *   memory, when fill is NULL or refused, or when the generator gives a number
  *   outside of its range.
  */
-struct matrix *matrix_create_random(int rows, int columns, const struct random_fill *fill);
+struct matrix* matrix_create_random(int rows, int columns, const struct random_fill *fill);
 
 /**
  * Create a matrix from an array of values.
@@ -502,7 +502,7 @@ struct matrix *matrix_create_random(int rows, int columns, const struct random_f
  *   The matrix, or NULL when array is NULL, when matrix_create() refuses the
  *   size, or when there is no memory.
  */
-struct matrix *matrix_from_array(const double *array, int rows, int columns);
+struct matrix* matrix_from_array(const double *array, int rows, int columns);
 
 /**
  * Find one value of a matrix.
@@ -518,7 +518,7 @@ struct matrix *matrix_from_array(const double *array, int rows, int columns);
  *   The place of the value in the matrix, or NULL when matrix is NULL or has no
  *   such position.
  */
-double *matrix_get(const struct matrix *matrix, int row, int column);
+double* matrix_get(const struct matrix *matrix, int row, int column);
 
 /**
  * Set one value of a matrix.
@@ -536,7 +536,7 @@ double *matrix_get(const struct matrix *matrix, int row, int column);
  *   The place of the value in the matrix, or NULL when matrix is NULL or has no
  *   such position. Nothing changes then.
  */
-double *matrix_set(struct matrix *matrix, int row, int column, double value);
+double* matrix_set(struct matrix *matrix, int row, int column, double value);
 
 /**
  * Set every value of a matrix to one number.
@@ -611,7 +611,7 @@ int matrix_copy(const struct matrix *source, struct matrix *dest);
  *   A new matrix, or NULL when a or b is NULL, when their sizes differ, or when
  *   there is no memory.
  */
-struct matrix *matrix_add(const struct matrix *a, const struct matrix *b);
+struct matrix* matrix_add(const struct matrix *a, const struct matrix *b);
 
 /**
  * Add two matrices, value by value, into a matrix of the caller: a + b.
@@ -641,7 +641,7 @@ int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matri
  *   A new matrix, or NULL when a or b is NULL, when their sizes differ, or when
  *   there is no memory.
  */
-struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b);
+struct matrix* matrix_sub(const struct matrix *a, const struct matrix *b);
 
 /**
  * Subtract a matrix from another one, value by value, into a matrix of the
@@ -675,7 +675,7 @@ int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matri
  *   A new matrix with the rows of a and the columns of b, or NULL when a or b is
  *   NULL, when their sizes don't fit, or when matrix_create() can't make it.
  */
-struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b);
+struct matrix* matrix_mul(const struct matrix *a, const struct matrix *b);
 
 /**
  * Multiply every value of a matrix by one number.
@@ -688,7 +688,7 @@ struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b);
  * @return struct matrix*
  *   A new matrix, or NULL when matrix is NULL or when there is no memory.
  */
-struct matrix *matrix_scalar_mul(double scalar, const struct matrix *matrix);
+struct matrix* matrix_scalar_mul(double scalar, const struct matrix *matrix);
 
 /**
  * Multiply every value of a matrix by one number, into a matrix of the caller.
@@ -721,7 +721,7 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
  *   A new vector with one value for each row, or NULL when one of them is NULL,
  *   when their sizes don't fit, or when there is no memory.
  */
-struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vector *vector);
+struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vector *vector);
 
 /**
  * Transpose a matrix: its rows become the columns.
@@ -732,7 +732,7 @@ struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vecto
  * @return struct matrix*
  *   A new matrix, or NULL when matrix is NULL or when there is no memory.
  */
-struct matrix *matrix_transpose(const struct matrix *matrix);
+struct matrix* matrix_transpose(const struct matrix *matrix);
 
 /**
  * Factor a symmetric positive-definite matrix: the Cholesky factorization.
@@ -811,7 +811,7 @@ int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector 
  *   A new vector with the values of the matrix. NULL when matrix is NULL, when it
  *   has more than one row and more than one column, or when there is no memory.
  */
-struct vector *matrix_to_vector(const struct matrix *matrix);
+struct vector* matrix_to_vector(const struct matrix *matrix);
 
 /**
  * Turn a vector into a matrix with one column.
@@ -823,7 +823,7 @@ struct vector *matrix_to_vector(const struct matrix *matrix);
  *   A new matrix with one row for each value, or NULL when vector is NULL or when
  *   there is no memory.
  */
-struct matrix *vector_to_matrix(const struct vector *vector);
+struct matrix* vector_to_matrix(const struct vector *vector);
 
 /**
  * Print a matrix to the standard output, for a look at its values.

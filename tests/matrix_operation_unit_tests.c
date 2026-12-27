@@ -79,9 +79,9 @@ struct result_case {
   /**
    * The operation.
    *
-   * @var struct matrix *(*operation)(const struct matrix *, const struct matrix *).
+   * @var struct matrix* (*operation)(const struct matrix *, const struct matrix *).
    */
-  struct matrix *(*operation)(const struct matrix *, const struct matrix *);
+  struct matrix* (*operation)(const struct matrix *, const struct matrix *);
 
   /**
    * The first matrix.

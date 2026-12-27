@@ -201,7 +201,7 @@ static int check_limits(void) {
     int is_refused = is_creation_refused(&fill) && list.call_count == 0;
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "random values from %g to %g", limits->minimum, limits->maximum);  // The room is enough for two numbers.
-    failure_count += unit_test_report(name, is_right && is_refused, "are refused, and nothing changes");
+    failure_count += unit_test_report(name, is_right != 0 && is_refused != 0, "are refused, and nothing changes");
   }
   return failure_count;
 }
@@ -217,10 +217,10 @@ static int check_missing_generator(void) {
   const struct random_fill fill = {.minimum = 0.0, .maximum = 1.0, .uniform = NULL, .state = NULL};
   int is_right = is_vector_fill_right(&fill, 1, unchanged) && is_matrix_fill_right(&fill, 1, unchanged);
   int is_refused = is_creation_refused(&fill);
-  int failure_count = unit_test_report("a fill without a generator", is_right && is_refused, "is refused, and nothing changes");
+  int failure_count = unit_test_report("a fill without a generator", is_right != 0 && is_refused != 0, "is refused, and nothing changes");
   is_right = is_vector_fill_right(NULL, 1, unchanged) && is_matrix_fill_right(NULL, 1, unchanged);
   is_refused = is_creation_refused(NULL);
-  failure_count += unit_test_report("no fill at all", is_right && is_refused, "is refused, and nothing changes");
+  failure_count += unit_test_report("no fill at all", is_right != 0 && is_refused != 0, "is refused, and nothing changes");
   return failure_count;
 }
 
@@ -265,7 +265,7 @@ static int check_wrong_generator(void) {
     struct random_fill fill = {.minimum = 1.0, .maximum = 2.0, .uniform = next_number, .state = &vector_list};
     int is_right = is_vector_fill_right(&fill, 1, expected);
     fill.state = &matrix_list;
-    is_right = is_right && is_matrix_fill_right(&fill, 1, expected) && is_creation_refused(&fill);
+    is_right = is_right != 0 && is_matrix_fill_right(&fill, 1, expected) && is_creation_refused(&fill);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "a generator that gives %g", wrong_numbers[i]);  // The room is enough for a number.
     failure_count += unit_test_report(name, is_right, "is refused");

@@ -11,7 +11,6 @@
 #include "../include/matrixmath.h"
 #include "allocation_unit_tests.h"
 #include "stub_generator.h"
-#include "test_memory.h"
 #include "test_checks.h"
 
 /**
@@ -490,9 +489,9 @@ struct memory_case {
   /**
    * The job.
    *
-   * @var allocator_job job.
+   * @var allocator_job_function job.
    */
-  allocator_job job;
+  allocator_job_function job;
 };
 
 /**
@@ -530,7 +529,7 @@ static const struct memory_case memory_cases[] = {
  *   The number of failures.
  */
 static int check_missing_memory(void) {
-  struct allocator_counter *counter = test_memory_counter();
+  struct allocator_counter *counter = allocator_counter_of_program();
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(memory_cases) / sizeof(memory_cases[0]); i++) {
     const struct memory_case *test = &memory_cases[i];
@@ -556,7 +555,7 @@ static int check_missing_memory(void) {
  *   The number of requests: 0 when the size was refused before.
  */
 static size_t count_matrix_requests(int rows, int columns) {
-  struct allocator_counter *counter = test_memory_counter();
+  struct allocator_counter *counter = allocator_counter_of_program();
   size_t earlier_count = allocator_counter_calls(counter);
   allocator_counter_fail_from(counter, 1);
   struct matrix *matrix = matrix_create(rows, columns);
@@ -634,7 +633,7 @@ static int check_matrix_sizes(void) {
  *   The number of failures.
  */
 static int check_refused_vector_sizes(void) {
-  const struct allocator_counter *counter = test_memory_counter();
+  const struct allocator_counter *counter = allocator_counter_of_program();
   size_t earlier_count = allocator_counter_calls(counter);
   struct vector *empty = vector_create(0);
   struct vector *negative = vector_create(-1);
@@ -652,7 +651,7 @@ static int check_refused_vector_sizes(void) {
  *   The number of failures.
  */
 static int check_largest_concatenation(void) {
-  struct allocator_counter *counter = test_memory_counter();
+  struct allocator_counter *counter = allocator_counter_of_program();
   const struct vector longer = {.items = pair_values, .count = INT_MAX - 2};
   size_t earlier_count = allocator_counter_calls(counter);
   allocator_counter_fail_from(counter, 1);

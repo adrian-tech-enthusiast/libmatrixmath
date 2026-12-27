@@ -10,7 +10,7 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-struct vector *matrix_to_vector(const struct matrix *matrix) {
+struct vector* matrix_to_vector(const struct matrix *matrix) {
   if (!matrix_internal_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
     return NULL;
   }
@@ -24,7 +24,7 @@ struct vector *matrix_to_vector(const struct matrix *matrix) {
 }
 
 /** {@inheritdoc} */
-struct matrix *vector_to_matrix(const struct vector *vector) {
+struct matrix* vector_to_matrix(const struct vector *vector) {
   if (!vector_internal_has_values(vector)) {
     return NULL;
   }
