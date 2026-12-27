@@ -3,8 +3,11 @@
 #include <allocator.h>
 #include <allocator_counter.h>
 #include "allocation_unit_tests.h"
+#include "cholesky_solution_unit_tests.h"
+#include "empty_object_unit_tests.h"
 #include "matrix_unit_tests.h"
 #include "operation_refusal_unit_tests.h"
+#include "random_fill_unit_tests.h"
 #include "vector_unit_tests.h"
 
 /**
@@ -17,12 +20,7 @@ int main(void) {
   // The counter stands before malloc(), and has to stay as long as the program
   // uses memory.
   static struct allocator_counter counter;
-  if (allocator_counter_start(&counter, NULL) != 0) {
-    printf("[Failed] The counter could not be started.\n");
-    return EXIT_FAILURE;
-  }
-  const struct allocator counting_allocator = allocator_counter_functions(&counter);
-  if (allocator_set(&counting_allocator) != 0) {
+  if (allocator_counter_install(&counter) != 0) {
     printf("[Failed] The counter could not be set as the allocator.\n");
     return EXIT_FAILURE;
   }
@@ -30,7 +28,10 @@ int main(void) {
   int (*groups[])(void) = {
     vector_tests,
     matrix_tests,
-    operation_refusal_tests
+    operation_refusal_tests,
+    random_fill_tests,
+    cholesky_solution_tests,
+    empty_object_tests
   };
   for (size_t i = 0; i < sizeof(groups) / sizeof(groups[0]); i++) {
     const int status = groups[i]();

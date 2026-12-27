@@ -4,6 +4,7 @@
  */
 #include <stdio.h>
 #include "../../include/matrixmath.h"
+#include "matrix_layout.h"
 
 /**
  * Print one row on a line of its own.
@@ -15,21 +16,21 @@
  */
 static void print_row(const double *values, int count) {
   printf(" [");
-  for (int k = 0; k < count; k++) {
-    printf(" %.13f ", values[k]);
+  for (int i = 0; i < count; i++) {
+    printf(" %.13f ", values[i]);
   }
   printf("]\n");
 }
 
 /** {@inheritdoc} */
-void matrix_print(const struct matrix *object) {
-  if (object == NULL) {
+void matrix_print(const struct matrix *matrix) {
+  if (!matrix_has_values(matrix)) {
     return;
   }
   printf("[\n");
-  for (int j = 0; j < object->rows; j++) {
-    const double *row = &object->items[j * object->columns];
-    print_row(row, object->columns);
+  for (int row = 0; row < matrix->rows; row++) {
+    const double *values = &matrix->items[row * matrix->columns];
+    print_row(values, matrix->columns);
   }
   printf("]\n");
 }

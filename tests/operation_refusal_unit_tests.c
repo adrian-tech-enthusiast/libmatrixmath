@@ -364,31 +364,6 @@ static int check_vector_positions(struct refusal_objects *objects) {
   return exit_status;
 }
 
-/**
- * Check that vector_destroy_multiple() leaves a list alone when it is missing or
- * its size is 0.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-static int check_vector_lists(void) {
-  struct vector **list = vector_create_multiple(1);
-  int exit_status = unit_test_report("vector_create_multiple(1)", list != NULL, "gives a result");
-  if (list == NULL) {
-    return exit_status;
-  }
-  list[0] = vector_create(1);
-  vector_destroy_multiple(NULL, 1);
-  vector_destroy_multiple(list, 0);
-  // The list and its vector can still be used: a freed one stops the checks of
-  // the memory here.
-  const double *item = vector_set(list[0], 0, 1.0);
-  int check_status = unit_test_report("vector_set() after vector_destroy_multiple() of size 0", item != NULL, "gives a result");
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  vector_destroy_multiple(list, 1);
-  return exit_status;
-}
-
 /** {@inheritdoc} */
 int operation_refusal_tests(void) {
   printf("------------ What the operations refuse. ------------\n");
@@ -407,6 +382,5 @@ int operation_refusal_tests(void) {
     exit_status = unit_test_keep_status(exit_status, check_status);
   }
   refusal_objects_destroy(&objects);
-  int list_status = check_vector_lists();
-  return unit_test_keep_status(exit_status, list_status);
+  return exit_status;
 }
