@@ -41,7 +41,7 @@ You need a C compiler, such as `gcc` or `clang`. This library comes first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [2.1.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v2.1.0) or later | gives the memory, and lets your program replace where it comes from |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v2.2.0) or later | gives the memory, and lets your program replace where it comes from |
 
 ## Installation
 
@@ -165,6 +165,13 @@ It prints x and y:
 [1.0000000000000, 2.0000000000000]
 ```
 
+Two mistakes look like right calls, and no function can notice them:
+
+- **A in place of its factor,** when A has only zeros above its diagonal: it's a diagonal matrix, or
+  only its lower triangle was stored. The solve then gives a wrong solution.
+- **A matrix that is factored twice,** as with a second `matrix_cholesky_dest(&a, &a)`: it gives a
+  factor of the factor.
+
 ### Compiling
 
 Save an example as `my_program.c`, and link it with both libraries:
@@ -214,7 +221,10 @@ These calls compile as before, and answer otherwise:
 | a random fill from 7 to 7 | gave 7 | returns 1: no number is 7 or more, and less than 7 |
 | a random fill whose generator gives NaN, 1 or 57 | wrote what came of it | returns 1 |
 | a random fill that is rounded up to the upper limit | gave the limit | gives the largest `double` below it |
-| `matrix_cholesky_solve_dest()` with A in place of its factor | returned 0, with a wrong solution | returns 1, unless A is diagonal |
+| `matrix_cholesky_solve_dest()` with A in place of its factor | returned 0, with a wrong solution | returns 1, unless A has only zeros above its diagonal |
+| a `dest`, or an array for `matrix_fill_from_array()`, that begins inside an operand, or the operand inside it | returned 0, with wrong numbers | returns 1. The same place stays allowed |
+| `matrix_cholesky_dest()` with a singular matrix, whose last pivot is only the rounding | returned 0 about half of the time | returns 1 for most of them |
+| `struct matrix m = {.items = values, .rows = 65536, .columns = 65536};`, or a struct without its array | returned 0 and did nothing, or crashed | is refused, as NULL is |
 | `matrix_cholesky_solve_dest()` with a NaN, or with a solution that is too large | returned 0 | returns 1 |
 
 ## Contributing

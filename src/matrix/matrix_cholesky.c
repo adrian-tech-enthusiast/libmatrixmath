@@ -2,8 +2,10 @@
  * @file matrix_cholesky.c
  * @brief Factor a symmetric positive-definite matrix, and solve A x = b with the factor.
  */
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
+#include <allocator.h>
 #include "../../include/matrixmath.h"
 #include "../vector/vector_layout.h"
 #include "matrix_layout.h"
@@ -57,6 +59,10 @@ static double subtract_products(double start, const double *a, const double *b, 
  * k < i. This is the first algorithm in the section "Computation" of Higham
  * (2009), with L = R^T.
  *
+ * A pivot is A(i, i) less a sum that can be nearly as large, so rounding moves it by
+ * about n * DBL_EPSILON * A(i, i), for a matrix with n rows. A pivot up to that has no
+ * right digit, and 0 as its limit would let the rounding decide.
+ *
  * @param const struct matrix *a
  *   The matrix A.
  * @param struct matrix *factor
@@ -66,8 +72,9 @@ static double subtract_products(double start, const double *a, const double *b, 
  *   The row.
  *
  * @return int
- *   0, or 1 when the pivot isn't a finite positive number. Then A isn't
- *   positive-definite, or it holds a NaN or an infinity.
+ *   0, or 1 when the pivot isn't finite, or isn't above that limit. Then A isn't
+ *   positive-definite, or is too close to a matrix that isn't, or it holds a NaN or
+ *   an infinity.
  */
 static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
   const double *a_row = &a->items[i * a->columns];
@@ -77,8 +84,11 @@ static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
     double remainder = subtract_products(a_row[j], row, finished_row, j);
     row[j] = remainder / finished_row[j];
   }
+  double rounding_limit = a->rows * DBL_EPSILON * a_row[i];
   double pivot = subtract_products(a_row[i], row, row, i);
-  if (!is_finite_positive(pivot)) {
+  // For an infinity on the diagonal, the limit is infinite too, and nothing is above it.
+  int is_above_rounding = pivot > rounding_limit;
+  if (is_above_rounding == 0) {
     return 1;
   }
   row[i] = sqrt(pivot);
@@ -102,7 +112,7 @@ static void clear_above_diagonal(struct matrix *factor) {
 
 /** {@inheritdoc} */
 int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
-  if (!matrix_has_same_size(a, dest) || a->rows != a->columns) {
+  if (!matrix_can_take_result(dest, a) || a->rows != a->columns) {
     return 1;
   }
   for (int i = 0; i < a->rows; i++) {
@@ -225,9 +235,32 @@ static int all_are_finite(const struct vector *vector) {
   return 1;
 }
 
+/**
+ * Tell whether the place for a solution shares memory with the factor. The solution
+ * would then take the place of values that are still needed, also when both begin at
+ * the same address.
+ *
+ * @param const struct vector *dest
+ *   The vector for the solution.
+ * @param const struct matrix *factor
+ *   The factor.
+ *
+ * @return int
+ *   1 when it does, otherwise 0.
+ */
+static int overlaps_factor(const struct vector *dest, const struct matrix *factor) {
+  int factor_count = matrix_value_count(factor);
+  size_t factor_size = (size_t)factor_count * sizeof(double);
+  size_t dest_size = (size_t)dest->count * sizeof(double);
+  return allocator_blocks_overlap(factor->items, factor_size, dest->items, dest_size);
+}
+
 /** {@inheritdoc} */
 int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest) {
-  if (!matrix_has_values(factor) || !vector_has_same_size(b, dest)) {
+  if (!matrix_has_values(factor) || !vector_can_take_result(dest, b)) {
+    return 1;
+  }
+  if (overlaps_factor(dest, factor)) {
     return 1;
   }
   if (b->count != factor->rows || !is_factor(factor)) {

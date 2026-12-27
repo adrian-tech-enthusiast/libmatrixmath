@@ -3,6 +3,7 @@
  * @brief The tests of the Cholesky factorization.
  */
 
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,6 +16,11 @@
  * The most values that a matrix here has.
  */
 #define MOST_VALUES 9
+
+/**
+ * The number of rows of the Hilbert matrix.
+ */
+#define HILBERT_SIZE 8
 
 /**
  * The room for the name of a check.
@@ -206,11 +212,115 @@ static int check_non_finite_values(void) {
   return failure_count;
 }
 
+/**
+ * A matrix whose last pivot is near the limit that the rounding sets.
+ */
+struct limit_case {
+
+  /**
+   * The name of the check.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The number of rows and of columns.
+   *
+   * @var int size.
+   */
+  int size;
+
+  /**
+   * The matrix, row after row.
+   *
+   * @var double a[MOST_VALUES].
+   */
+  double a[MOST_VALUES];
+
+  /**
+   * 0 when it has a factor, 1 when it is refused.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
+ * The matrices. In the first two, one row is the sum of the two others, so they are
+ * singular, and the rounding leaves a last pivot above 0. For the next three, it is
+ * 2 and 3 times DBL_EPSILON, and the limit is as many times DBL_EPSILON as the
+ * matrix has rows. The rows of the sixth one belong to numbers of the size of
+ * 1e-100, 1 and 1e100.
+ */
+static const struct limit_case limit_cases[] = {
+  {"a singular matrix with a last pivot above 0", 3, {4.69, 3.41, 8.1, 3.41, 3.74, 7.15, 8.1, 7.15, 15.25}, 1},
+  {"another singular matrix with a last pivot above 0", 3, {0.66, 0.37, 1.03, 0.37, 4.22, 4.59, 1.03, 4.59, 5.62}, 1},
+  {"a pivot at the limit of 2 rows", 2, {1.0, 1.0 - DBL_EPSILON, 1.0 - DBL_EPSILON, 1.0}, 1},
+  {"a pivot above the limit of 2 rows", 2, {1.0, 1.0 - 1.5 * DBL_EPSILON, 1.0 - 1.5 * DBL_EPSILON, 1.0}, 0},
+  {"the same pivot in a matrix of 3 rows", 3, {1.0, 1.0 - 1.5 * DBL_EPSILON, 0.0, 1.0 - 1.5 * DBL_EPSILON, 1.0, 0.0, 0.0, 0.0, 1.0}, 1},
+  {"rows of very different sizes", 3, {1e-200, 0.5e-100, 0.5, 0.5e-100, 1.0, 0.5e100, 0.5, 0.5e100, 1e200}, 0},
+  {"the smallest number above 0", 1, {DBL_TRUE_MIN}, 0},
+  {"the largest number", 1, {DBL_MAX}, 0},
+};
+
+/**
+ * Factor each of these matrices.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_limit(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(limit_cases) / sizeof(limit_cases[0]); i++) {
+    struct limit_case test = limit_cases[i];
+    double values[MOST_VALUES] = {0.0};
+    const struct matrix a = {.items = test.a, .rows = test.size, .columns = test.size};
+    struct matrix dest = {.items = values, .rows = test.size, .columns = test.size};
+    int result = matrix_cholesky_dest(&a, &dest);
+    const char *answer = (test.expected == 0) ? "has a factor" : "is refused";
+    failure_count += unit_test_report(test.name, result == test.expected, answer);
+  }
+  return failure_count;
+}
+
+/**
+ * Factor the Hilbert matrix, and solve with it. The value in row i and column j is
+ * 1 / (i + j + 1), so its rows are nearly the same: it is hard, but it has a factor.
+ * Its solution loses about ten digits. Each b(i) is the sum of the row i, so every
+ * value of the solution is 1.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_hilbert_matrix(void) {
+  double a_values[HILBERT_SIZE * HILBERT_SIZE];
+  double b_values[HILBERT_SIZE] = {0.0};
+  double expected[HILBERT_SIZE];
+  for (int i = 0; i < HILBERT_SIZE; i++) {
+    expected[i] = 1.0;
+    for (int j = 0; j < HILBERT_SIZE; j++) {
+      double value = 1.0 / (i + j + 1);
+      a_values[i * HILBERT_SIZE + j] = value;
+      b_values[i] += value;
+    }
+  }
+  struct matrix matrix = {.items = a_values, .rows = HILBERT_SIZE, .columns = HILBERT_SIZE};
+  struct vector vector = {.items = b_values, .count = HILBERT_SIZE};
+  int factor_result = matrix_cholesky_dest(&matrix, &matrix);
+  int solve_result = matrix_cholesky_solve_dest(&matrix, &vector, &vector);
+  int failure_count = unit_test_report("the Hilbert matrix with 8 rows", factor_result == 0 && solve_result == 0, "has a factor and a solution");
+  failure_count += unit_test_array("the solution with the Hilbert matrix", b_values, expected, HILBERT_SIZE, 1e-5);
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_cholesky_factor_unit_tests(void) {
   int failure_count = check_factors();
   failure_count += check_refused_sizes();
   failure_count += check_not_positive_definite();
   failure_count += check_non_finite_values();
+  failure_count += check_limit();
+  failure_count += check_hilbert_matrix();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

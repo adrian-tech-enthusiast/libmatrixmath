@@ -1,33 +1,12 @@
 /**
  * @file matrix.c
- * @brief Create, fill, copy and free matrices, and reach their values.
+ * @brief Create, fill, copy and free matrices.
  */
-#include <limits.h>
 #include <stddef.h>
 #include <allocator.h>
 #include "../../include/matrixmath.h"
 #include "../values.h"
 #include "matrix_layout.h"
-
-/**
- * Tell whether a matrix may have so many rows and columns.
- *
- * An int counts the values of a matrix, so more than INT_MAX are refused.
- *
- * @param int rows
- *   The number of rows.
- * @param int columns
- *   The number of columns.
- *
- * @return int
- *   1 when both are positive and an int can count the values, otherwise 0.
- */
-static int matrix_size_is_allowed(int rows, int columns) {
-  if (rows <= 0 || columns <= 0) {
-    return 0;
-  }
-  return rows <= INT_MAX / columns;
-}
 
 /** {@inheritdoc} */
 struct matrix *matrix_create(int rows, int columns) {
@@ -70,45 +49,6 @@ void matrix_destroy(struct matrix *matrix) {
   // The values are missing when their allocation failed; freeing NULL is fine.
   allocator_free(matrix->items);
   allocator_free(matrix);
-}
-
-/**
- * Tell whether a matrix is there and has a position.
- *
- * @param const struct matrix *matrix
- *   The matrix, or NULL.
- * @param int row
- *   The row.
- * @param int column
- *   The column.
- *
- * @return int
- *   1 when it has, otherwise 0.
- */
-static int has_position(const struct matrix *matrix, int row, int column) {
-  if (matrix == NULL || row < 0 || column < 0) {
-    return 0;
-  }
-  return row < matrix->rows && column < matrix->columns;
-}
-
-/** {@inheritdoc} */
-double *matrix_set(struct matrix *matrix, int row, int column, double value) {
-  if (!has_position(matrix, row, column)) {
-    return NULL;
-  }
-  int index = (row * matrix->columns) + column;
-  matrix->items[index] = value;
-  return &matrix->items[index];
-}
-
-/** {@inheritdoc} */
-double *matrix_get(const struct matrix *matrix, int row, int column) {
-  if (!has_position(matrix, row, column)) {
-    return NULL;
-  }
-  int index = (row * matrix->columns) + column;
-  return &matrix->items[index];
 }
 
 /** {@inheritdoc} */
@@ -155,13 +95,16 @@ int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows,
     return 1;
   }
   int value_count = matrix_value_count(matrix);
+  if (!vector_values_can_replace(array, matrix->items, value_count)) {
+    return 1;
+  }
   vector_values_copy(array, matrix->items, value_count);
   return 0;
 }
 
 /** {@inheritdoc} */
 int matrix_copy(const struct matrix *source, struct matrix *dest) {
-  if (!matrix_has_same_size(source, dest)) {
+  if (!matrix_can_take_result(dest, source)) {
     return 1;
   }
   int value_count = matrix_value_count(source);

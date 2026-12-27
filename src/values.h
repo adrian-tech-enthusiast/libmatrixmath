@@ -6,7 +6,8 @@
  * one array too, like those of a vector.
  *
  * The array of the results may be the array of an operand: each value is read
- * before the result is written to its place.
+ * before the result is written to its place. An array that begins inside another
+ * one is refused before, with vector_values_can_replace().
  */
 #ifndef VALUES_H
 #define VALUES_H
@@ -76,5 +77,39 @@ void vector_values_subtract(const double *a, const double *b, double *difference
  *   The number of values.
  */
 void vector_values_scale(double scalar, const double *values, double *products, int count);
+
+/**
+ * Add the products of two arrays: the sum of a[i] * b[i].
+ *
+ * They are added one after the other, from the first to the last.
+ *
+ * @param const double *a
+ *   The first values.
+ * @param const double *b
+ *   The second values.
+ * @param int count
+ *   The number of values in each array.
+ *
+ * @return double
+ *   The sum.
+ */
+double vector_values_dot_product(const double *a, const double *b, int count);
+
+/**
+ * Tell whether results may be written into an array while another one is read.
+ *
+ * @param const double *operand
+ *   The array that is read.
+ * @param const double *dest
+ *   The array for the results.
+ * @param int count
+ *   The number of values in each array.
+ *
+ * @return int
+ *   1 when they are one array, or don't overlap; 0 when one begins inside the
+ *   other. A result would then take the place of a value that isn't read yet, or
+ *   change an operand that the caller wants to keep.
+ */
+int vector_values_can_replace(const double *operand, const double *dest, int count);
 
 #endif // VALUES_H

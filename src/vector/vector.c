@@ -1,6 +1,6 @@
 /**
  * @file vector.c
- * @brief Create, fill, copy and free vectors, and reach their values.
+ * @brief Create, fill, copy and free vectors.
  */
 #include <float.h>
 #include <limits.h>
@@ -68,38 +68,6 @@ void vector_destroy(struct vector *vector) {
   // The values are missing when their allocation failed; freeing NULL is fine.
   allocator_free(vector->items);
   allocator_free(vector);
-}
-
-/**
- * Tell whether a vector is there and has a position.
- *
- * @param const struct vector *vector
- *   The vector, or NULL.
- * @param int index
- *   The position.
- *
- * @return int
- *   1 when it has, otherwise 0.
- */
-static int has_position(const struct vector *vector, int index) {
-  return vector != NULL && index >= 0 && index < vector->count;
-}
-
-/** {@inheritdoc} */
-double *vector_set(struct vector *vector, int index, double value) {
-  if (!has_position(vector, index)) {
-    return NULL;
-  }
-  vector->items[index] = value;
-  return &vector->items[index];
-}
-
-/** {@inheritdoc} */
-double *vector_get(const struct vector *vector, int index) {
-  if (!has_position(vector, index)) {
-    return NULL;
-  }
-  return &vector->items[index];
 }
 
 /** {@inheritdoc} */
@@ -227,7 +195,7 @@ int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
 
 /** {@inheritdoc} */
 int vector_copy(const struct vector *source, struct vector *dest) {
-  if (!vector_has_same_size(source, dest)) {
+  if (!vector_can_take_result(dest, source)) {
     return 1;
   }
   vector_values_copy(source->items, dest->items, source->count);

@@ -24,7 +24,7 @@ struct matrix *matrix_add(const struct matrix *a, const struct matrix *b) {
 
 /** {@inheritdoc} */
 int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
-  if (!matrix_has_same_size(a, b) || !matrix_has_same_size(a, dest)) {
+  if (!matrix_can_take_result(dest, a) || !matrix_can_take_result(dest, b)) {
     return 1;
   }
   int value_count = matrix_value_count(a);
@@ -48,7 +48,7 @@ struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b) {
 
 /** {@inheritdoc} */
 int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
-  if (!matrix_has_same_size(a, b) || !matrix_has_same_size(a, dest)) {
+  if (!matrix_can_take_result(dest, a) || !matrix_can_take_result(dest, b)) {
     return 1;
   }
   int value_count = matrix_value_count(a);
@@ -57,29 +57,44 @@ int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matri
 }
 
 /**
- * Multiply a row by a column: the sum of the products of their values.
+ * Add a multiple of one row to another one.
  *
- * The products are added one after the other, from the first to the last.
- *
+ * @param double factor
+ *   What each value of the row is multiplied by.
  * @param const double *row
- *   The first value of the row. The others follow it.
- * @param const double *column
- *   The first value of the column.
- * @param int step
- *   How far apart the values of the column stand.
+ *   The row.
+ * @param double *sums
+ *   The row that the products are added to.
  * @param int count
  *   The number of values in each of them.
- *
- * @return double
- *   The sum.
  */
-static double multiply_row_by_column(const double *row, const double *column, int step, int count) {
-  double sum = 0.0;
+static void add_multiple(double factor, const double *row, double *sums, int count) {
   for (int i = 0; i < count; i++) {
-    double product = row[i] * column[i * step];
-    sum = sum + product;
+    double product = factor * row[i];
+    sums[i] = sums[i] + product;
   }
-  return sum;
+}
+
+/**
+ * Multiply one row by a matrix.
+ *
+ * Each value of the product is the sum of the products of the row and a column.
+ * They are added row after row of the matrix, for all columns at once. So the
+ * memory is read from the beginning to the end, which is much faster for a large
+ * matrix, and the additions for one value keep their order.
+ *
+ * @param const double *row
+ *   The row, with one value for each row of the matrix.
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param double *product
+ *   The row for the product, with one value for each column. All of them are 0.
+ */
+static void multiply_row(const double *row, const struct matrix *matrix, double *product) {
+  for (int i = 0; i < matrix->rows; i++) {
+    const double *matrix_row = &matrix->items[i * matrix->columns];
+    add_multiple(row[i], matrix_row, product, matrix->columns);
+  }
 }
 
 /** {@inheritdoc} */
@@ -94,10 +109,7 @@ struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
   for (int row = 0; row < a->rows; row++) {
     const double *a_row = &a->items[row * a->columns];
     double *product_row = &product->items[row * product->columns];
-    for (int column = 0; column < b->columns; column++) {
-      const double *b_column = &b->items[column];
-      product_row[column] = multiply_row_by_column(a_row, b_column, b->columns, b->rows);
-    }
+    multiply_row(a_row, b, product_row);
   }
   return product;
 }
@@ -118,7 +130,7 @@ struct matrix *matrix_scalar_mul(double scalar, const struct matrix *matrix) {
 
 /** {@inheritdoc} */
 int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct matrix *dest) {
-  if (!matrix_has_same_size(matrix, dest)) {
+  if (!matrix_can_take_result(dest, matrix)) {
     return 1;
   }
   int value_count = matrix_value_count(matrix);
@@ -137,7 +149,7 @@ struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vecto
   }
   for (int row = 0; row < matrix->rows; row++) {
     const double *values = &matrix->items[row * matrix->columns];
-    product->items[row] = multiply_row_by_column(values, vector->items, 1, vector->count);
+    product->items[row] = vector_values_dot_product(values, vector->items, vector->count);
   }
   return product;
 }

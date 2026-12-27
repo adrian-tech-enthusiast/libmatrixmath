@@ -121,7 +121,37 @@ static int check_diagonal_value(int row, double wrong_value) {
 }
 
 /**
- * Solve with each value on the diagonal that no factor has, in each row.
+ * Solve with a factor of 3 rows that has one value above its diagonal: the
+ * solution stays as it was.
+ *
+ * @param int row
+ *   The row of the value.
+ * @param int column
+ *   The column of the value.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_value_above_diagonal(int row, int column) {
+  double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
+  double b_values[] = {-20.0, -43.0, 192.0};
+  double values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const double unchanged[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  factor_values[row * 3 + column] = 4.0;
+  const struct matrix factor = {.items = factor_values, .rows = 3, .columns = 3};
+  const struct vector b = {.items = b_values, .count = 3};
+  struct vector solution = {.items = values, .count = 3};
+  int result = matrix_cholesky_solve_dest(&factor, &b, &solution);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "a factor with a 4 in row %d and column %d", row, column);  // The room is enough for each case.
+  int failure_count = unit_test_report(name, result == 1, "is refused by the solve");
+  failure_count += check_vector_values("the solution after it", &solution, unchanged, 3);
+  return failure_count;
+}
+
+/**
+ * Solve with each value on the diagonal that no factor has, in each row, and with a
+ * value at each place above the diagonal.
  *
  * @return int
  *   The number of failures.
@@ -133,6 +163,9 @@ static int check_diagonal(void) {
     failure_count += check_diagonal_value(row, NAN);
     failure_count += check_diagonal_value(row, INFINITY);
   }
+  failure_count += check_value_above_diagonal(0, 1);
+  failure_count += check_value_above_diagonal(0, 2);
+  failure_count += check_value_above_diagonal(1, 2);
   return failure_count;
 }
 
