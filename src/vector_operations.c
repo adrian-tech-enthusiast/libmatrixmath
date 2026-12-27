@@ -2,9 +2,9 @@
  * @file vector_operations.c
  * @brief Calculate with vectors: sums, differences, products, and a function of the caller.
  *
- * Each operation asks vector_layout.h whether the sizes fit. It takes a new vector
- * for the result, or the caller's one when its name ends in _dest. Then it hands
- * the arrays to a loop.
+ * Several operations come as a pair: vector_add() creates the vector for its result, and
+ * vector_add_dest() writes into one of the caller. Neither calls the other. Both ask
+ * vector_layout.h whether the sizes fit, and then the same loop of values.h does the work.
  */
 
 #include <stddef.h>
@@ -13,7 +13,7 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-struct vector *vector_add(const struct vector *a, const struct vector *b) {
+struct vector* vector_add(const struct vector *a, const struct vector *b) {
   if (!vector_internal_has_same_size(a, b)) {
     return NULL;
   }
@@ -35,7 +35,7 @@ int vector_add_dest(const struct vector *a, const struct vector *b, struct vecto
 }
 
 /** {@inheritdoc} */
-struct vector *vector_sub(const struct vector *a, const struct vector *b) {
+struct vector* vector_sub(const struct vector *a, const struct vector *b) {
   if (!vector_internal_has_same_size(a, b)) {
     return NULL;
   }
@@ -66,7 +66,7 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
 }
 
 /** {@inheritdoc} */
-struct vector *vector_hadamard_product(const struct vector *a, const struct vector *b) {
+struct vector* vector_hadamard_product(const struct vector *a, const struct vector *b) {
   if (!vector_internal_has_same_size(a, b)) {
     return NULL;
   }
@@ -81,7 +81,7 @@ struct vector *vector_hadamard_product(const struct vector *a, const struct vect
 }
 
 /** {@inheritdoc} */
-struct vector *vector_scalar_mul(double scalar, const struct vector *vector) {
+struct vector* vector_scalar_mul(double scalar, const struct vector *vector) {
   if (!vector_internal_has_values(vector)) {
     return NULL;
   }
@@ -103,7 +103,7 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
 }
 
 /** {@inheritdoc} */
-struct vector *vector_scalar_sub(double scalar, const struct vector *vector) {
+struct vector* vector_scalar_sub(double scalar, const struct vector *vector) {
   if (!vector_internal_has_values(vector)) {
     return NULL;
   }

@@ -1,6 +1,9 @@
 /**
  * @file vector.c
  * @brief Create, fill, copy, join and free vectors.
+ *
+ * There are two ways to copy: vector_copy() writes the values into a vector that is there, and
+ * vector_clone() creates a new vector with the same values.
  */
 
 #include <limits.h>
@@ -11,7 +14,7 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-struct vector *vector_create(int count) {
+struct vector* vector_create(int count) {
   if (count <= 0) {
     return NULL;
   }
@@ -29,7 +32,7 @@ struct vector *vector_create(int count) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_create_with_value(int count, double value) {
+struct vector* vector_create_with_value(int count, double value) {
   struct vector *vector = vector_create(count);
   if (vector == NULL) {
     return NULL;
@@ -57,7 +60,7 @@ int vector_copy(const struct vector *source, struct vector *dest) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_clone(const struct vector *vector) {
+struct vector* vector_clone(const struct vector *vector) {
   if (!vector_internal_has_values(vector)) {
     return NULL;
   }
@@ -70,7 +73,7 @@ struct vector *vector_clone(const struct vector *vector) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_concatenate(const struct vector *a, const struct vector *b) {
+struct vector* vector_concatenate(const struct vector *a, const struct vector *b) {
   if (!vector_internal_has_values(a) || !vector_internal_has_values(b)) {
     return NULL;
   }

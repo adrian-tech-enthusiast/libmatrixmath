@@ -10,7 +10,7 @@
 #include "matrix_layout.h"
 
 /** {@inheritdoc} */
-struct matrix *matrix_create(int rows, int columns) {
+struct matrix* matrix_create(int rows, int columns) {
   if (!matrix_internal_size_is_allowed(rows, columns)) {
     return NULL;
   }
@@ -30,7 +30,7 @@ struct matrix *matrix_create(int rows, int columns) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_from_array(const double *array, int rows, int columns) {
+struct matrix* matrix_from_array(const double *array, int rows, int columns) {
   if (array == NULL) {
     return NULL;
   }

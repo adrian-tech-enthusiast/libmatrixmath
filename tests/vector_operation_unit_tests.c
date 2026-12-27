@@ -48,9 +48,9 @@ struct result_case {
   /**
    * The operation.
    *
-   * @var struct vector *(*operation)(const struct vector *, const struct vector *).
+   * @var struct vector* (*operation)(const struct vector *, const struct vector *).
    */
-  struct vector *(*operation)(const struct vector *, const struct vector *);
+  struct vector* (*operation)(const struct vector *, const struct vector *);
 
   /**
    * The values of the first vector.
@@ -197,9 +197,9 @@ struct scalar_case {
   /**
    * The operation.
    *
-   * @var struct vector *(*operation)(double, const struct vector *).
+   * @var struct vector* (*operation)(double, const struct vector *).
    */
-  struct vector *(*operation)(double, const struct vector *);
+  struct vector* (*operation)(double, const struct vector *);
 
   /**
    * The values of the vector.

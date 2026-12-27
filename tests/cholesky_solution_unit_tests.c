@@ -85,7 +85,7 @@ static int check_refused_systems(void) {
     struct vector solution = {.items = values, .count = 2};
     int result = matrix_cholesky_solve_dest(&factor, &b, &solution);
     int is_unchanged = values[0] == EARLIER_VALUE && values[1] == EARLIER_VALUE;
-    int is_refused = result == 1 && (is_unchanged || test.is_early == 0);
+    int is_refused = result == 1 && (is_unchanged != 0 || test.is_early == 0);
     failure_count += unit_test_report(test.name, is_refused, "is refused by the solve");
   }
   return failure_count;

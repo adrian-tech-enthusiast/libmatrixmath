@@ -113,7 +113,7 @@ int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
 }
 
 /** {@inheritdoc} */
-struct vector *vector_create_random(int count, const struct random_fill *fill) {
+struct vector* vector_create_random(int count, const struct random_fill *fill) {
   struct vector *vector = vector_create(count);
   if (vector == NULL) {
     return NULL;
@@ -126,7 +126,7 @@ struct vector *vector_create_random(int count, const struct random_fill *fill) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_create_random(int rows, int columns, const struct random_fill *fill) {
+struct matrix* matrix_create_random(int rows, int columns, const struct random_fill *fill) {
   struct matrix *matrix = matrix_create(rows, columns);
   if (matrix == NULL) {
     return NULL;
