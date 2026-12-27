@@ -1,21 +1,20 @@
+/**
+ * @file vector_print.c
+ * @brief Print a vector to the standard output.
+ */
 #include <stdio.h>
 #include "../../include/matrixmath.h"
 
 /** {@inheritdoc} */
 void vector_print(const struct vector *object) {
-  // Handle a NULL vector object.
   if (object == NULL) {
     return;
   }
   printf("[");
-  // Print each value, reading the storage directly.
+  const char *separator = "";
   for (int i = 0; i < object->capacity; i++) {
-    // Print a comma and space to separate values after the first one.
-    if (i != 0) {
-      printf(", ");
-    }
-    double value = object->items[i];
-    printf("%.13f", value);
+    printf("%s%.13f", separator, object->items[i]);
+    separator = ", ";
   }
   printf("]");
 }

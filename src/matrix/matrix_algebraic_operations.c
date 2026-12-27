@@ -1,255 +1,161 @@
+/**
+ * @file matrix_algebraic_operations.c
+ * @brief Calculate with matrices: sums, differences, products and the transpose.
+ */
 #include <stddef.h>
 #include "../../include/matrixmath.h"
+#include "../values.h"
+#include "matrix_layout.h"
 
 /** {@inheritdoc} */
 struct matrix *matrix_add(const struct matrix *a, const struct matrix *b) {
-  // Check the operands are present before reading them.
-  if (a == NULL || b == NULL) {
+  if (!matrix_has_same_size(a, b)) {
     return NULL;
   }
-  // For matrices to be added together they must have identical dimensions.
-  if (a->rows != b->rows || a->columns != b->columns) {
+  struct matrix *sums = matrix_create(a->rows, a->columns);
+  if (sums == NULL) {
     return NULL;
   }
-  // Create the new Matrix to store the result of the operation.
-  struct matrix *result = matrix_create(a->rows, a->columns);
-  if (result == NULL) {
-    return NULL;
-  }
-  // Sum the values, reading the storage directly in row-major order.
-  for (int j = 0; j < a->rows; j++) {
-    for (int k = 0; k < a->columns; k++) {
-      int item_index = (j * a->columns) + k;
-      double value_a = a->items[item_index];
-      double value_b = b->items[item_index];
-      double sum = value_a + value_b;
-      result->items[item_index] = sum;
-    }
-  }
-  // Return the result of the operation.
-  return result;
+  int value_count = matrix_value_count(a);
+  vector_values_add(a->items, b->items, sums->items, value_count);
+  return sums;
 }
 
 /** {@inheritdoc} */
 int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
-  // Check the operands and the destination are present before reading them.
-  if (a == NULL || b == NULL || dest == NULL) {
+  if (!matrix_has_same_size(a, b) || !matrix_has_same_size(a, dest)) {
     return 1;
   }
-  // For matrices to be added together they must have identical dimensions.
-  if (a->rows != b->rows || a->columns != b->columns) {
-    return 1;
-  }
-  // Check if the destination matrix matches the expected dimensions.
-  if (dest->rows != a->rows || dest->columns != a->columns) {
-    return 1;
-  }
-  // Sum the values, reading the storage directly and writing the destination.
-  for (int j = 0; j < a->rows; j++) {
-    for (int k = 0; k < a->columns; k++) {
-      int item_index = (j * a->columns) + k;
-      double value_a = a->items[item_index];
-      double value_b = b->items[item_index];
-      double sum = value_a + value_b;
-      dest->items[item_index] = sum;
-    }
-  }
-  // Return the result of the operation.
+  int value_count = matrix_value_count(a);
+  vector_values_add(a->items, b->items, dest->items, value_count);
   return 0;
 }
 
 /** {@inheritdoc} */
 struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b) {
-  // Check the operands are present before reading them.
-  if (a == NULL || b == NULL) {
+  if (!matrix_has_same_size(a, b)) {
     return NULL;
   }
-  // For matrices to be subtracted together they must have identical dimensions.
-  if (a->rows != b->rows || a->columns != b->columns) {
+  struct matrix *differences = matrix_create(a->rows, a->columns);
+  if (differences == NULL) {
     return NULL;
   }
-  // Create the new Matrix to store the result of the operation.
-  struct matrix *result = matrix_create(a->rows, a->columns);
-  if (result == NULL) {
-    return NULL;
-  }
-  // Subtract the values, reading the storage directly in row-major order.
-  for (int j = 0; j < a->rows; j++) {
-    for (int k = 0; k < a->columns; k++) {
-      int item_index = (j * a->columns) + k;
-      double value_a = a->items[item_index];
-      double value_b = b->items[item_index];
-      double difference = value_a - value_b;
-      result->items[item_index] = difference;
-    }
-  }
-  // Return the result of the operation.
-  return result;
+  int value_count = matrix_value_count(a);
+  vector_values_subtract(a->items, b->items, differences->items, value_count);
+  return differences;
 }
 
 /** {@inheritdoc} */
 int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
-  // Check the operands and the destination are present before reading them.
-  if (a == NULL || b == NULL || dest == NULL) {
+  if (!matrix_has_same_size(a, b) || !matrix_has_same_size(a, dest)) {
     return 1;
   }
-  // For matrices to be subtracted together they must have identical dimensions.
-  if (a->rows != b->rows || a->columns != b->columns) {
-    return 1;
-  }
-  // Check if the destination matrix matches the expected dimensions.
-  if (dest->rows != a->rows || dest->columns != a->columns) {
-    return 1;
-  }
-  // Subtract the values, reading the storage directly and writing the destination.
-  for (int j = 0; j < a->rows; j++) {
-    for (int k = 0; k < a->columns; k++) {
-      int item_index = (j * a->columns) + k;
-      double value_a = a->items[item_index];
-      double value_b = b->items[item_index];
-      double difference = value_a - value_b;
-      dest->items[item_index] = difference;
-    }
-  }
-  // Return the result of the operation.
+  int value_count = matrix_value_count(a);
+  vector_values_subtract(a->items, b->items, dest->items, value_count);
   return 0;
+}
+
+/**
+ * Multiply a row by a column: the sum of the products of their values.
+ *
+ * The products are added one after the other, from the first to the last.
+ *
+ * @param const double *row
+ *   The first value of the row. The others follow it.
+ * @param const double *column
+ *   The first value of the column.
+ * @param int step
+ *   How far apart the values of the column stand.
+ * @param int count
+ *   The number of values in each of them.
+ *
+ * @return double
+ *   The sum.
+ */
+static double multiply_row_by_column(const double *row, const double *column, int step, int count) {
+  double sum = 0.0;
+  for (int i = 0; i < count; i++) {
+    double product = row[i] * column[i * step];
+    sum = sum + product;
+  }
+  return sum;
 }
 
 /** {@inheritdoc} */
 struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
-  // Check the operands are present before reading them.
-  if (a == NULL || b == NULL) {
+  if (a == NULL || b == NULL || a->columns != b->rows) {
     return NULL;
   }
-  // To multiply two matrices, the columns of the first must equal the rows of
-  // the second; the product has the first matrix's rows and the second's columns.
-  if (a->columns != b->rows) {
-    return NULL;
-  }
-  // Create the new Matrix to store the result of the operation.
   struct matrix *result = matrix_create(a->rows, b->columns);
   if (result == NULL) {
     return NULL;
   }
-  // Multiply the values, reading the storage directly in row-major order.
   for (int j = 0; j < a->rows; j++) {
+    const double *a_row = &a->items[j * a->columns];
+    double *result_row = &result->items[j * result->columns];
     for (int k = 0; k < b->columns; k++) {
-      double product = 0;
-      for (int l = 0; l < b->rows; l++) {
-        int a_index = (j * a->columns) + l;
-        int b_index = (l * b->columns) + k;
-        double value_a = a->items[a_index];
-        double value_b = b->items[b_index];
-        double term = value_a * value_b;
-        product = product + term;
-      }
-      int result_index = (j * b->columns) + k;
-      result->items[result_index] = product;
+      const double *b_column = &b->items[k];
+      result_row[k] = multiply_row_by_column(a_row, b_column, b->columns, b->rows);
     }
   }
-  // Return the result of the operation.
   return result;
 }
 
 /** {@inheritdoc} */
 struct matrix *matrix_scalar_mul(double scalar, const struct matrix *a) {
-  // Check the operand is present before reading it.
   if (a == NULL) {
     return NULL;
   }
-  // Create the new Matrix to store the result of the operation.
-  struct matrix *result = matrix_create(a->rows, a->columns);
-  if (result == NULL) {
+  struct matrix *products = matrix_create(a->rows, a->columns);
+  if (products == NULL) {
     return NULL;
   }
-  // Multiply the values, reading the storage directly in row-major order.
-  for (int j = 0; j < a->rows; j++) {
-    for (int k = 0; k < a->columns; k++) {
-      int item_index = (j * a->columns) + k;
-      double value = a->items[item_index];
-      double product = scalar * value;
-      result->items[item_index] = product;
-    }
-  }
-  // Return the result of the operation.
-  return result;
+  int value_count = matrix_value_count(a);
+  vector_values_scale(scalar, a->items, products->items, value_count);
+  return products;
 }
 
 /** {@inheritdoc} */
 int matrix_scalar_mul_dest(double scalar, const struct matrix *a, struct matrix *dest) {
-  // Check the operand and the destination are present before reading them.
-  if (a == NULL || dest == NULL) {
+  if (!matrix_has_same_size(a, dest)) {
     return 1;
   }
-  // Check if the destination matrix matches the expected dimensions.
-  if (dest->rows != a->rows || dest->columns != a->columns) {
-    return 1;
-  }
-  // Multiply the values, reading the storage directly and writing the destination.
-  for (int j = 0; j < a->rows; j++) {
-    for (int k = 0; k < a->columns; k++) {
-      int item_index = (j * a->columns) + k;
-      double value = a->items[item_index];
-      double product = scalar * value;
-      dest->items[item_index] = product;
-    }
-  }
-  // Return the result of the operation.
+  int value_count = matrix_value_count(a);
+  vector_values_scale(scalar, a->items, dest->items, value_count);
   return 0;
 }
 
 /** {@inheritdoc} */
 struct vector *matrix_mul_vector(const struct matrix *a, const struct vector *b) {
-  // Check the operands are present before reading them.
-  if (a == NULL || b == NULL) {
+  if (a == NULL || b == NULL || a->columns != b->capacity) {
     return NULL;
   }
-  // To multiply a matrix by a vector, the columns of the matrix must equal the
-  // capacity of the vector.
-  if (a->columns != b->capacity) {
-    return NULL;
-  }
-  // Create the new Vector to store the result of the operation.
   struct vector *result = vector_create(a->rows);
   if (result == NULL) {
     return NULL;
   }
-  // Multiply the values, reading the storage directly in row-major order.
   for (int j = 0; j < a->rows; j++) {
-    double product = 0;
-    for (int k = 0; k < a->columns; k++) {
-      int a_index = (j * a->columns) + k;
-      double value_a = a->items[a_index];
-      double value_b = b->items[k];
-      double term = value_a * value_b;
-      product = product + term;
-    }
-    result->items[j] = product;
+    const double *a_row = &a->items[j * a->columns];
+    result->items[j] = multiply_row_by_column(a_row, b->items, 1, b->capacity);
   }
-  // Return the result of the operation.
   return result;
 }
 
 /** {@inheritdoc} */
 struct matrix *matrix_transpose(const struct matrix *a) {
-  // Check if the input matrix is NULL.
   if (a == NULL) {
     return NULL;
   }
-  // Create the transposed matrix.
   struct matrix *transposed = matrix_create(a->columns, a->rows);
   if (transposed == NULL) {
     return NULL;
   }
-  // Fill the transposed matrix, reading the storage directly in row-major order.
   for (int j = 0; j < a->rows; j++) {
+    const double *a_row = &a->items[j * a->columns];
     for (int k = 0; k < a->columns; k++) {
-      int source_index = (j * a->columns) + k;
-      double value = a->items[source_index];
-      int target_index = (k * transposed->columns) + j;
-      transposed->items[target_index] = value;
+      int transposed_index = (k * transposed->columns) + j;
+      transposed->items[transposed_index] = a_row[k];
     }
   }
-  // Return the transposed matrix.
   return transposed;
 }
