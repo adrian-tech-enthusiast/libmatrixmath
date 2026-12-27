@@ -64,52 +64,105 @@ install version 3.0.1:
    ldconfig -p | grep libmatrixmath.so
    ```
 
-To put the library into your program instead, link `libmatrixmath.a` from the same release, and
-`liballocator.a` after it. To build both yourself, clone the repository, run `.github/build.sh`, and
-then `sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
+To put the library into your program instead, download `libmatrixmath.a` from the same release, and
+`liballocator.a` from the one of liballocator, and link them in this order:
+
+```bash
+gcc -o my_program my_program.c libmatrixmath.a liballocator.a -lm
+```
+
+To build both yourself, clone the repository, run `.github/build.sh`, and then
+`sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
 
 ## Usage
 
-### Example
-
-It multiplies two matrices:
+### Multiply two matrices
 
 ```c
 #include <matrixmath.h>
 #include <stdio.h>
+#include <stdlib.h>
 
+/**
+ * Multiply two matrices, and print their product.
+ *
+ * @return int
+ *   EXIT_SUCCESS, or EXIT_FAILURE when memory is missing.
+ */
 int main(void) {
-  // Define the values of the two matrices, one row after the other.
-  double a_data[4] = {1, 2, 3, 4};
-  double b_data[4] = {5, 6, 7, 8};
+  // The values of the two matrices, one row after the other.
+  double a_values[] = {1, 2, 3, 4};
+  double b_values[] = {5, 6, 7, 8};
+  struct matrix *a = matrix_from_array(a_values, 2, 2);
+  struct matrix *b = matrix_from_array(b_values, 2, 2);
 
-  // Create the matrices from the arrays of values.
-  struct matrix *matrix_a = matrix_from_array(a_data, 2, 2);
-  struct matrix *matrix_b = matrix_from_array(b_data, 2, 2);
+  // The product has the rows of the first matrix, and the columns of the second one.
+  struct matrix *product = matrix_mul(a, b);
+  matrix_print(product);
 
-  // Multiply the matrices: the result has the first matrix's rows and the second matrix's columns.
-  struct matrix *matrix_c = matrix_mul(matrix_a, matrix_b);
-
-  // Print the result.
-  printf("Result of A * B:\n");
-  matrix_print(matrix_c);
-
-  // Free the three matrices.
-  matrix_destroy(matrix_a);
-  matrix_destroy(matrix_b);
-  matrix_destroy(matrix_c);
-  return 0;
+  // A matrix whose memory is missing is NULL. A product with it is NULL too, so one look at the
+  // end is enough: the functions take NULL, and refuse it.
+  int exit_status = (product == NULL) ? EXIT_FAILURE : EXIT_SUCCESS;
+  matrix_destroy(a);
+  matrix_destroy(b);
+  matrix_destroy(product);
+  return exit_status;
 }
 ```
 
-It prints their product:
+It prints the product:
 
 ```text
-Result of A * B:
 [
  [ 19.0000000000000  22.0000000000000 ]
  [ 43.0000000000000  50.0000000000000 ]
 ]
+```
+
+### Solve a system of equations
+
+This program finds x for A x = b. Its objects use arrays of the program, so nothing is allocated,
+and nothing has to be freed:
+
+```c
+#include <matrixmath.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+/**
+ * Solve a system with two unknowns: 4 x + 2 y = 8, and 2 x + 5 y = 12.
+ *
+ * @return int
+ *   EXIT_SUCCESS, or EXIT_FAILURE when there is no solution.
+ */
+int main(void) {
+  double a_values[] = {4, 2, 2, 5};
+  double b_values[] = {8, 12};
+  double x_values[2] = {0};
+  struct matrix a = {.items = a_values, .rows = 2, .columns = 2};
+  struct vector b = {.items = b_values, .count = 2};
+  struct vector x = {.items = x_values, .count = 2};
+
+  // The factor takes the place of A here. It can also go into a matrix of its own.
+  if (matrix_cholesky_dest(&a, &a) != 0) {
+    fprintf(stderr, "The matrix isn't positive definite.\n");
+    return EXIT_FAILURE;
+  }
+
+  // One factor solves the system for as many b as you like.
+  if (matrix_cholesky_solve_dest(&a, &b, &x) != 0) {
+    fprintf(stderr, "The solution has a value that isn't finite.\n");
+    return EXIT_FAILURE;
+  }
+  vector_print(&x);
+  return EXIT_SUCCESS;
+}
+```
+
+It prints x and y:
+
+```text
+[1.0000000000000, 2.0000000000000]
 ```
 
 ### Compiling

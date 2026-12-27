@@ -11,16 +11,13 @@
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "random_fill_unit_tests.h"
+#include "stub_generator.h"
+#include "test_checks.h"
 
 /**
  * How many values a vector and a matrix of these tests have.
  */
 #define VALUE_COUNT 3
-
-/**
- * What stands in them before a fill. No fill of these tests gives it.
- */
-#define EARLIER_VALUE 99.0
 
 /**
  * The room for the name of a check.
@@ -190,7 +187,7 @@ static const struct limits refused_limits[] = {
  * Use limits that give no range. No value may change, and the generator isn't asked.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_limits(void) {
   static const double numbers[VALUE_COUNT] = {0.0, 0.25, 0.5};
@@ -204,28 +201,27 @@ static int check_limits(void) {
     int is_refused = is_creation_refused(&fill) && list.call_count == 0;
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "random values from %g to %g", limits->minimum, limits->maximum);
-    int status = unit_test_report(name, is_right && is_refused, "are refused, and nothing changes");
-    failure_count += (status == EXIT_SUCCESS) ? 0 : 1;
+    failure_count += unit_test_report(name, is_right && is_refused, "are refused, and nothing changes");
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }
 
 /**
  * Leave out the fill, and leave out its generator.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_missing_generator(void) {
   static const double unchanged[VALUE_COUNT] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   const struct random_fill fill = {.minimum = 0.0, .maximum = 1.0, .uniform = NULL, .state = NULL};
   int is_right = is_vector_fill_right(&fill, 1, unchanged) && is_matrix_fill_right(&fill, 1, unchanged);
   int is_refused = is_creation_refused(&fill);
-  int generator_status = unit_test_report("a fill without a generator", is_right && is_refused, "is refused, and nothing changes");
+  int failure_count = unit_test_report("a fill without a generator", is_right && is_refused, "is refused, and nothing changes");
   is_right = is_vector_fill_right(NULL, 1, unchanged) && is_matrix_fill_right(NULL, 1, unchanged);
   is_refused = is_creation_refused(NULL);
-  int fill_status = unit_test_report("no fill at all", is_right && is_refused, "is refused, and nothing changes");
-  return (generator_status == EXIT_SUCCESS) ? fill_status : EXIT_FAILURE;
+  failure_count += unit_test_report("no fill at all", is_right && is_refused, "is refused, and nothing changes");
+  return failure_count;
 }
 
 /**
@@ -233,7 +229,7 @@ static int check_missing_generator(void) {
  * to 2, and that isn't in the range any more.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_ends_of_range(void) {
   double largest_number = nextafter(1.0, 0.0);
@@ -256,7 +252,7 @@ static const double wrong_numbers[] = {NAN, INFINITY, -INFINITY, 1.0, 57.0, -0.2
  * are as they were.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_wrong_generator(void) {
   static const double expected[VALUE_COUNT] = {1.5, EARLIER_VALUE, EARLIER_VALUE};
@@ -272,21 +268,89 @@ static int check_wrong_generator(void) {
     is_right = is_right && is_matrix_fill_right(&fill, 1, expected) && is_creation_refused(&fill);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "a generator that gives %g", wrong_numbers[i]);
-    int status = unit_test_report(name, is_right, "is refused");
-    failure_count += (status == EXIT_SUCCESS) ? 0 : 1;
+    failure_count += unit_test_report(name, is_right, "is refused");
   }
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
+}
+
+/**
+ * Fill with the generator that gives 0, 0.25, 0.5 and 0.75 again and again: from
+ * 2 to 4, these are 2, 2.5, 3 and 3.5.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_known_fills(void) {
+  double expected_values[] = {2.0, 2.5, 3.0, 3.5, 2.0, 2.5};
+  double vector_values[4] = {0.0};
+  double matrix_values[6] = {0.0};
+  struct vector vector = {.items = vector_values, .count = 4};
+  struct matrix matrix = {.items = matrix_values, .rows = 2, .columns = 3};
+  const struct matrix expected = {.items = expected_values, .rows = 2, .columns = 3};
+  struct stub_generator_state state = {0};
+  const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
+  int vector_result = vector_fill_random(&vector, &fill);
+  // Four numbers later, the generator is at its start again.
+  int matrix_result = matrix_fill_random(&matrix, &fill);
+  int failure_count = unit_test_report("both random fills", vector_result == 0 && matrix_result == 0, "return 0");
+  failure_count += check_vector_values("vector_fill_random()", &vector, expected_values, 4);
+  failure_count += check_matrix_values("matrix_fill_random()", &matrix, &expected);
+  return failure_count;
+}
+
+/**
+ * Create a vector and a matrix with the same generator.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_known_creations(void) {
+  double expected_values[] = {2.0, 2.5, 3.0, 3.5, 2.0, 2.5};
+  const struct matrix expected = {.items = expected_values, .rows = 2, .columns = 3};
+  struct stub_generator_state vector_state = {0};
+  struct stub_generator_state matrix_state = {0};
+  struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &vector_state};
+  struct vector *vector = vector_create_random(5, &fill);
+  fill.state = &matrix_state;
+  struct matrix *matrix = matrix_create_random(2, 3, &fill);
+  int failure_count = check_vector_values("vector_create_random()", vector, expected_values, 5);
+  failure_count += check_matrix_values("matrix_create_random()", matrix, &expected);
+  vector_destroy(vector);
+  matrix_destroy(matrix);
+  return failure_count;
+}
+
+/**
+ * Fill a vector and a matrix that are missing, and create them without values.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_missing_objects(void) {
+  struct stub_generator_state state = {0};
+  const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
+  const struct refused_call calls[] = {
+    {"vector_fill_random() without a vector", vector_fill_random(NULL, &fill)},
+    {"matrix_fill_random() without a matrix", matrix_fill_random(NULL, &fill)},
+  };
+  const struct refused_result results[] = {
+    {"vector_create_random() with 0 values", vector_create_random(0, &fill)},
+    {"matrix_create_random() with 0 rows", matrix_create_random(0, 3, &fill)},
+  };
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += check_refused_results(results, sizeof(results) / sizeof(results[0]));
+  failure_count += unit_test_report("the generator", state.index == 0, "isn't called for them");
+  return failure_count;
 }
 
 /** {@inheritdoc} */
-int random_fill_tests(void) {
-  printf("------------ Random fills. ------------\n");
-  int (*const checks[])(void) = {check_limits, check_missing_generator, check_ends_of_range, check_wrong_generator};
-  int exit_status = EXIT_SUCCESS;
-  for (size_t i = 0; i < sizeof(checks) / sizeof(checks[0]); i++) {
-    if (checks[i]() != EXIT_SUCCESS) {
-      exit_status = EXIT_FAILURE;
-    }
-  }
-  return exit_status;
+int run_random_fill_unit_tests(void) {
+  int failure_count = check_known_fills();
+  failure_count += check_known_creations();
+  failure_count += check_missing_objects();
+  failure_count += check_limits();
+  failure_count += check_missing_generator();
+  failure_count += check_ends_of_range();
+  failure_count += check_wrong_generator();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
