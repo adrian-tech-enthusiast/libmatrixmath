@@ -3,10 +3,11 @@
  * @brief The tests of what the functions refuse: missing objects, and sizes that don't fit.
  */
 
+#include <stdlib.h>
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "operation_refusal_unit_tests.h"
-#include "unit_test_checks.h"
+#include "test_checks.h"
 
 /**
  * The number of values that the objects here share.
@@ -49,10 +50,10 @@ static struct vector two = {.items = shared_values, .count = 2};
  * Check the functions that return a new object from vectors.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_vector_results(void) {
-  const struct unit_test_refused_result results[] = {
+  const struct refused_result results[] = {
     {"vector_add() without the first vector", vector_add(NULL, &three)},
     {"vector_add() without the second vector", vector_add(&three, NULL)},
     {"vector_add() of 3 and 2 values", vector_add(&three, &two)},
@@ -69,7 +70,7 @@ static int check_vector_results(void) {
     {"vector_clone() without a vector", vector_clone(NULL)},
     {"vector_to_matrix() without a vector", vector_to_matrix(NULL)},
   };
-  return unit_test_refused_results(results, sizeof(results) / sizeof(results[0]));
+  return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
 
 /**
@@ -77,10 +78,10 @@ static int check_vector_results(void) {
  * values.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_positions(void) {
-  const struct unit_test_refused_result results[] = {
+  const struct refused_result results[] = {
     {"vector_get() without a vector", vector_get(NULL, 0)},
     {"vector_get() at position -1", vector_get(&three, -1)},
     {"vector_get() at position 3 of 3 values", vector_get(&three, 3)},
@@ -90,7 +91,7 @@ static int check_positions(void) {
     {"matrix_get() without a matrix", matrix_get(NULL, 0, 0)},
     {"matrix_set() without a matrix", matrix_set(NULL, 0, 0, 1.0)},
   };
-  return unit_test_refused_results(results, sizeof(results) / sizeof(results[0]));
+  return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
 
 /**
@@ -110,10 +111,10 @@ static double add_one(double value) {
  * Check the functions that fill, walk or copy a vector.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_vector_changes(void) {
-  const struct unit_test_refused_call calls[] = {
+  const struct refused_call calls[] = {
     {"vector_fill() without a vector", vector_fill(NULL, 4.5)},
     {"vector_walk() without a vector", vector_walk(NULL, add_one)},
     {"vector_walk() without a function", vector_walk(&three, NULL)},
@@ -122,7 +123,7 @@ static int check_vector_changes(void) {
     {"vector_copy() of 3 values into 2", vector_copy(&three, &two)},
     {"vector_copy() of 2 values into 3", vector_copy(&two, &three)},
   };
-  return unit_test_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
 
 /**
@@ -130,10 +131,10 @@ static int check_vector_changes(void) {
  * vector is missing, or doesn't fit to the others.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_vector_destinations(void) {
-  const struct unit_test_refused_call calls[] = {
+  const struct refused_call calls[] = {
     {"vector_add_dest() without the first vector", vector_add_dest(NULL, &three, &three)},
     {"vector_add_dest() without the second vector", vector_add_dest(&three, NULL, &three)},
     {"vector_add_dest() without a destination", vector_add_dest(&three, &three, NULL)},
@@ -148,36 +149,36 @@ static int check_vector_destinations(void) {
     {"vector_scalar_mul_dest() without a destination", vector_scalar_mul_dest(4.5, &three, NULL)},
     {"vector_scalar_mul_dest() of 3 values into 2", vector_scalar_mul_dest(4.5, &three, &two)},
   };
-  return unit_test_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
 
 /**
  * Check the dot product. A refused one leaves the caller's number as it was.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_dot_product(void) {
-  double product = UNIT_TEST_EARLIER_VALUE;
-  const struct unit_test_refused_call calls[] = {
+  double product = EARLIER_VALUE;
+  const struct refused_call calls[] = {
     {"vector_dot_product() without the first vector", vector_dot_product(NULL, &three, &product)},
     {"vector_dot_product() without the second vector", vector_dot_product(&three, NULL, &product)},
     {"vector_dot_product() without a place for the result", vector_dot_product(&three, &three, NULL)},
     {"vector_dot_product() of 3 and 2 values", vector_dot_product(&three, &two, &product)},
   };
-  int call_status = unit_test_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
-  int value_status = unit_test_value("the number after the refused dot products", product, UNIT_TEST_EARLIER_VALUE, 0.0);
-  return unit_test_both(call_status, value_status);
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += unit_test_value("the number after the refused dot products", product, EARLIER_VALUE, 0.0);
+  return failure_count;
 }
 
 /**
  * Check the functions that return a new object from matrices.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_matrix_results(void) {
-  const struct unit_test_refused_result results[] = {
+  const struct refused_result results[] = {
     {"matrix_add() without the first matrix", matrix_add(NULL, &wide)},
     {"matrix_add() without the second matrix", matrix_add(&wide, NULL)},
     {"matrix_add() with other rows", matrix_add(&wide, &square)},
@@ -197,7 +198,7 @@ static int check_matrix_results(void) {
     {"matrix_to_vector() without a matrix", matrix_to_vector(NULL)},
     {"matrix_to_vector() of 2x2", matrix_to_vector(&narrow)},
   };
-  return unit_test_refused_results(results, sizeof(results) / sizeof(results[0]));
+  return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
 
 /**
@@ -205,10 +206,10 @@ static int check_matrix_results(void) {
  * matrix is missing, or doesn't fit to the others.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_matrix_destinations(void) {
-  const struct unit_test_refused_call calls[] = {
+  const struct refused_call calls[] = {
     {"matrix_add_dest() without the first matrix", matrix_add_dest(NULL, &wide, &wide)},
     {"matrix_add_dest() without the second matrix", matrix_add_dest(&wide, NULL, &wide)},
     {"matrix_add_dest() without a destination", matrix_add_dest(&wide, &wide, NULL)},
@@ -228,7 +229,7 @@ static int check_matrix_destinations(void) {
     {"matrix_scalar_mul_dest() into other rows", matrix_scalar_mul_dest(4.5, &wide, &square)},
     {"matrix_scalar_mul_dest() into other columns", matrix_scalar_mul_dest(4.5, &wide, &narrow)},
   };
-  return unit_test_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
 
 /**
@@ -236,11 +237,11 @@ static int check_matrix_destinations(void) {
  * matrix of 3 rows and 3 columns, and none of them is 0.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_matrix_changes(void) {
   const double array[VALUE_COUNT] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0};
-  const struct unit_test_refused_call calls[] = {
+  const struct refused_call calls[] = {
     {"matrix_fill() without a matrix", matrix_fill(NULL, 4.5)},
     {"matrix_fill_from_array() without a matrix", matrix_fill_from_array(NULL, array, 2, 3)},
     {"matrix_fill_from_array() without an array", matrix_fill_from_array(&wide, NULL, 2, 3)},
@@ -253,29 +254,29 @@ static int check_matrix_changes(void) {
     {"matrix_copy() into other rows", matrix_copy(&wide, &square)},
     {"matrix_copy() into other columns", matrix_copy(&wide, &narrow)},
   };
-  return unit_test_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
 
 /**
  * Create a matrix from an array that is missing, or without a row or a column.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_creation_from_array(void) {
-  const struct unit_test_refused_result results[] = {
+  const struct refused_result results[] = {
     {"matrix_from_array() without an array", matrix_from_array(NULL, 2, 3)},
     {"matrix_from_array() with 0 rows", matrix_from_array(shared_values, 0, 3)},
     {"matrix_from_array() with 0 columns", matrix_from_array(shared_values, 2, 0)},
   };
-  return unit_test_refused_results(results, sizeof(results) / sizeof(results[0]));
+  return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
 
 /**
  * Check that no refused call has written anything. It runs after the others.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_shared_values(void) {
   static const double zeros[VALUE_COUNT];
@@ -284,17 +285,15 @@ static int check_shared_values(void) {
 
 /** {@inheritdoc} */
 int run_operation_refusal_unit_tests(void) {
-  static const unit_test_check checks[] = {
-    check_vector_results,
-    check_positions,
-    check_vector_changes,
-    check_vector_destinations,
-    check_dot_product,
-    check_matrix_results,
-    check_matrix_destinations,
-    check_matrix_changes,
-    check_creation_from_array,
-    check_shared_values,
-  };
-  return unit_test_run_checks(checks, sizeof(checks) / sizeof(checks[0]));
+  int failure_count = check_vector_results();
+  failure_count += check_positions();
+  failure_count += check_vector_changes();
+  failure_count += check_vector_destinations();
+  failure_count += check_dot_product();
+  failure_count += check_matrix_results();
+  failure_count += check_matrix_destinations();
+  failure_count += check_matrix_changes();
+  failure_count += check_creation_from_array();
+  failure_count += check_shared_values();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

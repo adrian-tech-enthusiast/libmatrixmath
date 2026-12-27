@@ -12,7 +12,7 @@
 #include "allocation_unit_tests.h"
 #include "stub_generator.h"
 #include "test_memory.h"
-#include "unit_test_checks.h"
+#include "test_checks.h"
 
 /**
  * How often each job asks for memory: once for the object, once for its values.
@@ -527,22 +527,20 @@ static const struct memory_case memory_cases[] = {
  * and leaves no block.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_missing_memory(void) {
   struct allocator_counter *counter = test_memory_counter();
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (size_t i = 0; i < sizeof(memory_cases) / sizeof(memory_cases[0]); i++) {
     const struct memory_case *test = &memory_cases[i];
     const struct allocator_counter_report report = allocator_counter_fail_each(counter, test->job, NULL, MOST_ROUNDS);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "asks for memory %d times (%zu)", REQUEST_COUNT, report.failed_count);  // The room is enough for two numbers.
-    int count_status = unit_test_report(test->name, report.failed_count == REQUEST_COUNT, name);
-    int failure_status = unit_test_report(test->name, report.wrong_count == 0, "gives NULL for each request that fails, and leaves no block");
-    status = unit_test_both(status, count_status);
-    status = unit_test_both(status, failure_status);
+    failure_count += unit_test_report(test->name, report.failed_count == REQUEST_COUNT, name);
+    failure_count += unit_test_report(test->name, report.wrong_count == 0, "gives NULL for each request that fails, and leaves no block");
   }
-  return status;
+  return failure_count;
 }
 
 /**
@@ -615,26 +613,25 @@ static const struct size_case size_cases[] = {
  * Ask for matrices of each size.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_matrix_sizes(void) {
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (size_t i = 0; i < sizeof(size_cases) / sizeof(size_cases[0]); i++) {
     const struct size_case *test = &size_cases[i];
     size_t request_count = count_matrix_requests(test->rows, test->columns);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "a matrix of %dx%d", test->rows, test->columns);  // The room is enough for two ints.
-    int size_status = unit_test_report(name, request_count == test->request_count, (test->request_count == 1) ? "is asked for" : "is refused without a request");
-    status = unit_test_both(status, size_status);
+    failure_count += unit_test_report(name, request_count == test->request_count, (test->request_count == 1) ? "is asked for" : "is refused without a request");
   }
-  return status;
+  return failure_count;
 }
 
 /**
  * Ask for vectors with 0 and with -1 values.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_refused_vector_sizes(void) {
   const struct allocator_counter *counter = test_memory_counter();
@@ -652,7 +649,7 @@ static int check_refused_vector_sizes(void) {
  * count. The memory for them fails.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_largest_concatenation(void) {
   struct allocator_counter *counter = test_memory_counter();
@@ -668,11 +665,9 @@ static int check_largest_concatenation(void) {
 
 /** {@inheritdoc} */
 int run_allocation_unit_tests(void) {
-  static const unit_test_check checks[] = {
-    check_missing_memory,
-    check_matrix_sizes,
-    check_refused_vector_sizes,
-    check_largest_concatenation,
-  };
-  return unit_test_run_checks(checks, sizeof(checks) / sizeof(checks[0]));
+  int failure_count = check_missing_memory();
+  failure_count += check_matrix_sizes();
+  failure_count += check_refused_vector_sizes();
+  failure_count += check_largest_concatenation();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -9,7 +9,7 @@
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "cholesky_factor_unit_tests.h"
-#include "unit_test_checks.h"
+#include "test_checks.h"
 
 /**
  * The most values that a matrix here has.
@@ -69,26 +69,23 @@ static const struct factor_case factor_cases[] = {
  * Factor each matrix, first into another one and then in its own place.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_factors(void) {
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (size_t i = 0; i < sizeof(factor_cases) / sizeof(factor_cases[0]); i++) {
     struct factor_case test = factor_cases[i];
-    double values[MOST_VALUES] = {UNIT_TEST_EARLIER_VALUE, UNIT_TEST_EARLIER_VALUE, UNIT_TEST_EARLIER_VALUE};
+    double values[MOST_VALUES] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
     struct matrix a = {.items = test.a, .rows = test.size, .columns = test.size};
     struct matrix dest = {.items = values, .rows = test.size, .columns = test.size};
     const struct matrix expected = {.items = test.expected, .rows = test.size, .columns = test.size};
     int dest_result = matrix_cholesky_dest(&a, &dest);
     int own_result = matrix_cholesky_dest(&a, &a);
-    int call_status = unit_test_report(test.name, dest_result == 0 && own_result == 0, "is found");
-    int dest_status = unit_test_matrix(test.name, &dest, &expected);
-    int own_status = unit_test_matrix("the same factor in the place of the matrix", &a, &expected);
-    status = unit_test_both(status, call_status);
-    status = unit_test_both(status, dest_status);
-    status = unit_test_both(status, own_status);
+    failure_count += unit_test_report(test.name, dest_result == 0 && own_result == 0, "is found");
+    failure_count += check_matrix_values(test.name, &dest, &expected);
+    failure_count += check_matrix_values("the same factor in the place of the matrix", &a, &expected);
   }
-  return status;
+  return failure_count;
 }
 
 /**
@@ -96,7 +93,7 @@ static int check_factors(void) {
  * changes.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_refused_sizes(void) {
   double a_values[] = {4.0, 12.0, 12.0, 37.0, 2.0, 5.0};
@@ -108,23 +105,23 @@ static int check_refused_sizes(void) {
   struct matrix wide_dest = {.items = values, .rows = 2, .columns = 3};
   struct matrix high_dest = {.items = values, .rows = 3, .columns = 2};
   const struct matrix unchanged = {.items = unchanged_values, .rows = 2, .columns = 3};
-  const struct unit_test_refused_call calls[] = {
+  const struct refused_call calls[] = {
     {"matrix_cholesky_dest() without a matrix", matrix_cholesky_dest(NULL, &dest)},
     {"matrix_cholesky_dest() without a destination", matrix_cholesky_dest(&a, NULL)},
     {"matrix_cholesky_dest() of a 2x3 matrix", matrix_cholesky_dest(&wide, &wide_dest)},
     {"matrix_cholesky_dest() of 2x2 into 2x3", matrix_cholesky_dest(&a, &wide_dest)},
     {"matrix_cholesky_dest() of 2x2 into 3x2", matrix_cholesky_dest(&a, &high_dest)},
   };
-  int call_status = unit_test_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
-  int value_status = unit_test_matrix("the destination after the refused calls", &wide_dest, &unchanged);
-  return unit_test_both(call_status, value_status);
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += check_matrix_values("the destination after the refused calls", &wide_dest, &unchanged);
+  return failure_count;
 }
 
 /**
  * Factor matrices that aren't positive definite.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_not_positive_definite(void) {
   double indefinite_values[] = {1.0, 2.0, 2.0, 1.0};
@@ -137,13 +134,13 @@ static int check_not_positive_definite(void) {
   const struct matrix zero_matrix = {.items = zeros, .rows = 2, .columns = 2};
   const struct matrix negative = {.items = negative_values, .rows = 2, .columns = 2};
   struct matrix dest = {.items = values, .rows = 2, .columns = 2};
-  const struct unit_test_refused_call calls[] = {
+  const struct refused_call calls[] = {
     {"a matrix whose second pivot is below 0", matrix_cholesky_dest(&indefinite, &dest)},
     {"a matrix whose second pivot is 0", matrix_cholesky_dest(&semidefinite, &dest)},
     {"a matrix of zeros", matrix_cholesky_dest(&zero_matrix, &dest)},
     {"a matrix whose first pivot is below 0", matrix_cholesky_dest(&negative, &dest)},
   };
-  return unit_test_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
 
 /**
@@ -190,10 +187,10 @@ static const struct non_finite_case non_finite_cases[] = {
  * Factor a 3x3 matrix with one value that isn't finite.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_non_finite_values(void) {
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (size_t i = 0; i < sizeof(non_finite_cases) / sizeof(non_finite_cases[0]); i++) {
     const struct non_finite_case *test = &non_finite_cases[i];
     double a_values[] = {4.0, 12.0, -16.0, 12.0, 37.0, -43.0, -16.0, -43.0, 98.0};
@@ -204,19 +201,16 @@ static int check_non_finite_values(void) {
     int result = matrix_cholesky_dest(&a, &dest);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "a matrix with %g in row %d and column %d", test->value, test->row, test->column);  // The room is enough for each case.
-    int case_status = unit_test_report(name, result == 1, "is refused");
-    status = unit_test_both(status, case_status);
+    failure_count += unit_test_report(name, result == 1, "is refused");
   }
-  return status;
+  return failure_count;
 }
 
 /** {@inheritdoc} */
 int run_cholesky_factor_unit_tests(void) {
-  static const unit_test_check checks[] = {
-    check_factors,
-    check_refused_sizes,
-    check_not_positive_definite,
-    check_non_finite_values,
-  };
-  return unit_test_run_checks(checks, sizeof(checks) / sizeof(checks[0]));
+  int failure_count = check_factors();
+  failure_count += check_refused_sizes();
+  failure_count += check_not_positive_definite();
+  failure_count += check_non_finite_values();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

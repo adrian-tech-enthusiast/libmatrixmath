@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <test.h>
 #include "../include/matrixmath.h"
-#include "unit_test_checks.h"
+#include "test_checks.h"
 #include "vector_operation_unit_tests.h"
 
 /**
@@ -77,20 +77,19 @@ static const struct result_case result_cases[] = {
  * Check the operations that return a new vector.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_results(void) {
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (size_t i = 0; i < sizeof(result_cases) / sizeof(result_cases[0]); i++) {
     struct result_case test = result_cases[i];
     const struct vector a = {.items = test.a, .count = VALUE_COUNT};
     const struct vector b = {.items = test.b, .count = VALUE_COUNT};
     struct vector *result = test.operation(&a, &b);
-    int case_status = unit_test_vector(test.name, result, test.expected, VALUE_COUNT);
-    status = unit_test_both(status, case_status);
+    failure_count += check_vector_values(test.name, result, test.expected, VALUE_COUNT);
     vector_destroy(result);
   }
-  return status;
+  return failure_count;
 }
 
 /**
@@ -137,40 +136,37 @@ static const struct destination_case destination_cases[] = {
  *   The operation.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_three_destinations(const struct destination_case *test) {
   static const char *const places[] = {"a vector of its own", "the first operand", "the second operand"};
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (int i = 0; i < 3; i++) {
-    double values[][VALUE_COUNT] = {{UNIT_TEST_EARLIER_VALUE, UNIT_TEST_EARLIER_VALUE}, {4.0, 3.0}, {1.0, 2.0}};
+    double values[][VALUE_COUNT] = {{EARLIER_VALUE, EARLIER_VALUE}, {4.0, 3.0}, {1.0, 2.0}};
     const struct vector a = {.items = values[1], .count = VALUE_COUNT};
     const struct vector b = {.items = values[2], .count = VALUE_COUNT};
     struct vector dest = {.items = values[i], .count = VALUE_COUNT};
     int result = test->operation(&a, &b, &dest);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s into %s", test->name, places[i]);  // A name that is cut still names the function.
-    int call_status = unit_test_report(name, result == 0, "returns 0");
-    int value_status = unit_test_vector(name, &dest, test->expected, VALUE_COUNT);
-    int case_status = unit_test_both(call_status, value_status);
-    status = unit_test_both(status, case_status);
+    failure_count += unit_test_report(name, result == 0, "returns 0");
+    failure_count += check_vector_values(name, &dest, test->expected, VALUE_COUNT);
   }
-  return status;
+  return failure_count;
 }
 
 /**
  * Check the operations that write into a vector of the caller.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_destinations(void) {
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (size_t i = 0; i < sizeof(destination_cases) / sizeof(destination_cases[0]); i++) {
-    int case_status = check_three_destinations(&destination_cases[i]);
-    status = unit_test_both(status, case_status);
+    failure_count += check_three_destinations(&destination_cases[i]);
   }
-  return status;
+  return failure_count;
 }
 
 /**
@@ -221,68 +217,64 @@ static const struct scalar_case scalar_cases[] = {
  * Check the operations with a number that return a new vector.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_scalar_results(void) {
-  int status = EXIT_SUCCESS;
+  int failure_count = 0;
   for (size_t i = 0; i < sizeof(scalar_cases) / sizeof(scalar_cases[0]); i++) {
     struct scalar_case test = scalar_cases[i];
     const struct vector vector = {.items = test.values, .count = VALUE_COUNT};
     struct vector *result = test.operation(4.5, &vector);
-    int case_status = unit_test_vector(test.name, result, test.expected, VALUE_COUNT);
-    status = unit_test_both(status, case_status);
+    failure_count += check_vector_values(test.name, result, test.expected, VALUE_COUNT);
     vector_destroy(result);
   }
-  return status;
+  return failure_count;
 }
 
 /**
  * Multiply a vector by a number, first into another vector and then into itself.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_scalar_destinations(void) {
   double values[] = {4.0, 3.0};
-  double products[] = {UNIT_TEST_EARLIER_VALUE, UNIT_TEST_EARLIER_VALUE};
+  double products[] = {EARLIER_VALUE, EARLIER_VALUE};
   const double expected[] = {18.0, 13.5};
   struct vector vector = {.items = values, .count = VALUE_COUNT};
   struct vector dest = {.items = products, .count = VALUE_COUNT};
   int dest_result = vector_scalar_mul_dest(4.5, &vector, &dest);
   int own_result = vector_scalar_mul_dest(4.5, &vector, &vector);
-  int call_status = unit_test_report("vector_scalar_mul_dest(), also into its operand,", dest_result == 0 && own_result == 0, "returns 0");
-  int dest_status = unit_test_vector("vector_scalar_mul_dest() into a vector of its own", &dest, expected, VALUE_COUNT);
-  int own_status = unit_test_vector("vector_scalar_mul_dest() into its operand", &vector, expected, VALUE_COUNT);
-  int value_status = unit_test_both(dest_status, own_status);
-  return unit_test_both(call_status, value_status);
+  int failure_count = unit_test_report("vector_scalar_mul_dest(), also into its operand,", dest_result == 0 && own_result == 0, "returns 0");
+  failure_count += check_vector_values("vector_scalar_mul_dest() into a vector of its own", &dest, expected, VALUE_COUNT);
+  failure_count += check_vector_values("vector_scalar_mul_dest() into its operand", &vector, expected, VALUE_COUNT);
+  return failure_count;
 }
 
 /**
  * Calculate a dot product: 4 * 1 + 3 * 2.
  *
  * @return int
- *   EXIT_SUCCESS or EXIT_FAILURE.
+ *   The number of failures.
  */
 static int check_dot_product(void) {
   double a_values[] = {4.0, 3.0};
   double b_values[] = {1.0, 2.0};
   const struct vector a = {.items = a_values, .count = VALUE_COUNT};
   const struct vector b = {.items = b_values, .count = VALUE_COUNT};
-  double product = UNIT_TEST_EARLIER_VALUE;
+  double product = EARLIER_VALUE;
   int result = vector_dot_product(&a, &b, &product);
-  int call_status = unit_test_report("vector_dot_product()", result == 0, "returns 0");
-  int value_status = unit_test_value("vector_dot_product()", product, 10.0, 0.0);
-  return unit_test_both(call_status, value_status);
+  int failure_count = unit_test_report("vector_dot_product()", result == 0, "returns 0");
+  failure_count += unit_test_value("vector_dot_product()", product, 10.0, 0.0);
+  return failure_count;
 }
 
 /** {@inheritdoc} */
 int run_vector_operation_unit_tests(void) {
-  static const unit_test_check checks[] = {
-    check_results,
-    check_destinations,
-    check_scalar_results,
-    check_scalar_destinations,
-    check_dot_product,
-  };
-  return unit_test_run_checks(checks, sizeof(checks) / sizeof(checks[0]));
+  int failure_count = check_results();
+  failure_count += check_destinations();
+  failure_count += check_scalar_results();
+  failure_count += check_scalar_destinations();
+  failure_count += check_dot_product();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
