@@ -4,10 +4,11 @@
  */
 #include <stdio.h>
 #include "../../include/matrixmath.h"
+#include "vector_layout.h"
 
 /** {@inheritdoc} */
 void vector_print(const struct vector *vector) {
-  if (vector == NULL) {
+  if (!vector_has_values(vector)) {
     return;
   }
   printf("[");

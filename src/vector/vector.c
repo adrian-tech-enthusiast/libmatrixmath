@@ -9,6 +9,7 @@
 #include <allocator.h>
 #include "../../include/matrixmath.h"
 #include "../values.h"
+#include "vector_layout.h"
 
 /**
  * What the library assumes about the machine. A compiler that has it otherwise
@@ -49,6 +50,9 @@ struct vector *vector_create_with_value(int count, double value) {
 /** {@inheritdoc} */
 struct vector *vector_create_random(int count, const struct random_fill *fill) {
   struct vector *vector = vector_create(count);
+  if (vector == NULL) {
+    return NULL;
+  }
   if (vector_fill_random(vector, fill) != 0) {
     vector_destroy(vector);
     return NULL;
@@ -77,13 +81,13 @@ void vector_destroy(struct vector *vector) {
  * @return int
  *   1 when it has, otherwise 0.
  */
-static int has_index(const struct vector *vector, int index) {
+static int has_position(const struct vector *vector, int index) {
   return vector != NULL && index >= 0 && index < vector->count;
 }
 
 /** {@inheritdoc} */
 double *vector_set(struct vector *vector, int index, double value) {
-  if (!has_index(vector, index)) {
+  if (!has_position(vector, index)) {
     return NULL;
   }
   vector->items[index] = value;
@@ -92,7 +96,7 @@ double *vector_set(struct vector *vector, int index, double value) {
 
 /** {@inheritdoc} */
 double *vector_get(const struct vector *vector, int index) {
-  if (!has_index(vector, index)) {
+  if (!has_position(vector, index)) {
     return NULL;
   }
   return &vector->items[index];
@@ -100,7 +104,7 @@ double *vector_get(const struct vector *vector, int index) {
 
 /** {@inheritdoc} */
 struct vector *vector_concatenate(const struct vector *a, const struct vector *b) {
-  if (a == NULL || b == NULL) {
+  if (!vector_has_values(a) || !vector_has_values(b)) {
     return NULL;
   }
   // An int counts the values, so a longer result can't exist.
@@ -120,7 +124,7 @@ struct vector *vector_concatenate(const struct vector *a, const struct vector *b
 
 /** {@inheritdoc} */
 struct vector *vector_clone(const struct vector *vector) {
-  if (vector == NULL) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   struct vector *copy = vector_create(vector->count);
@@ -133,7 +137,7 @@ struct vector *vector_clone(const struct vector *vector) {
 
 /** {@inheritdoc} */
 int vector_walk(struct vector *vector, vector_walk_function callback) {
-  if (vector == NULL || callback == NULL) {
+  if (!vector_has_values(vector) || callback == NULL) {
     return 1;
   }
   for (int i = 0; i < vector->count; i++) {
@@ -144,7 +148,7 @@ int vector_walk(struct vector *vector, vector_walk_function callback) {
 
 /** {@inheritdoc} */
 int vector_fill(struct vector *vector, double value) {
-  if (vector == NULL) {
+  if (!vector_has_values(vector)) {
     return 1;
   }
   vector_values_fill(vector->items, vector->count, value);
@@ -208,7 +212,7 @@ static double scale_into_range(const struct random_fill *fill, double number) {
 
 /** {@inheritdoc} */
 int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
-  if (vector == NULL || !random_fill_is_allowed(fill)) {
+  if (!vector_has_values(vector) || !random_fill_is_allowed(fill)) {
     return 1;
   }
   for (int i = 0; i < vector->count; i++) {
@@ -223,7 +227,7 @@ int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
 
 /** {@inheritdoc} */
 int vector_copy(const struct vector *source, struct vector *dest) {
-  if (source == NULL || dest == NULL || source->count != dest->count) {
+  if (!vector_has_same_size(source, dest)) {
     return 1;
   }
   vector_values_copy(source->items, dest->items, source->count);

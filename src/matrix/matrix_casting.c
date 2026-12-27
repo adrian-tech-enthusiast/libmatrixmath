@@ -5,11 +5,12 @@
 #include <stddef.h>
 #include "../../include/matrixmath.h"
 #include "../values.h"
+#include "../vector/vector_layout.h"
 #include "matrix_layout.h"
 
 /** {@inheritdoc} */
 struct matrix *vector_to_matrix(const struct vector *vector) {
-  if (vector == NULL) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   return matrix_from_array(vector->items, vector->count, 1);
@@ -17,7 +18,7 @@ struct matrix *vector_to_matrix(const struct vector *vector) {
 
 /** {@inheritdoc} */
 struct vector *matrix_to_vector(const struct matrix *matrix) {
-  if (matrix == NULL || (matrix->rows > 1 && matrix->columns > 1)) {
+  if (!matrix_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
     return NULL;
   }
   int value_count = matrix_value_count(matrix);

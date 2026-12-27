@@ -52,6 +52,9 @@ struct matrix *matrix_create(int rows, int columns) {
 /** {@inheritdoc} */
 struct matrix *matrix_create_random(int rows, int columns, const struct random_fill *fill) {
   struct matrix *matrix = matrix_create(rows, columns);
+  if (matrix == NULL) {
+    return NULL;
+  }
   if (matrix_fill_random(matrix, fill) != 0) {
     matrix_destroy(matrix);
     return NULL;
@@ -124,7 +127,7 @@ struct matrix *matrix_from_array(const double *array, int rows, int columns) {
 
 /** {@inheritdoc} */
 int matrix_fill(struct matrix *matrix, double value) {
-  if (matrix == NULL) {
+  if (!matrix_has_values(matrix)) {
     return 1;
   }
   int value_count = matrix_value_count(matrix);
@@ -134,7 +137,7 @@ int matrix_fill(struct matrix *matrix, double value) {
 
 /** {@inheritdoc} */
 int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
-  if (matrix == NULL) {
+  if (!matrix_has_values(matrix)) {
     return 1;
   }
   // The rows stand one after the other, so they are filled like one long vector.
@@ -145,7 +148,7 @@ int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
 
 /** {@inheritdoc} */
 int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows, int columns) {
-  if (matrix == NULL || array == NULL) {
+  if (!matrix_has_values(matrix) || array == NULL) {
     return 1;
   }
   if (rows != matrix->rows || columns != matrix->columns) {

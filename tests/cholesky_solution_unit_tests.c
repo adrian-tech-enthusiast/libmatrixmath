@@ -118,20 +118,79 @@ static int check_refused_systems(void) {
 }
 
 /**
- * Solve the smallest system whose diagonal is infinite: L = [inf] and b = [1].
+ * Solve a system with one unknown in the place of b.
+ *
+ * @param double factor_value
+ *   The only value of the factor.
+ * @param double *b_value
+ *   The only value of b, which the solution takes the place of.
+ *
+ * @return int
+ *   What the solve returned, or 0 when the factor is missing.
+ */
+static int solve_single_unknown(double factor_value, double *b_value) {
+  struct matrix *factor = matrix_from_array(&factor_value, 1, 1);
+  if (factor == NULL) {
+    return 0;
+  }
+  struct vector b = {.items = b_value, .count = 1};
+  int status = matrix_cholesky_solve_dest(factor, &b, &b);
+  matrix_destroy(factor);
+  return status;
+}
+
+/**
+ * Solve the smallest systems whose factor or whose b is infinite.
  *
  * @return int
  *   EXIT_SUCCESS or EXIT_FAILURE.
  */
-static int check_infinite_factor(void) {
-  const double infinite_value = INFINITY;
-  struct matrix *factor = matrix_from_array(&infinite_value, 1, 1);
-  struct vector *b = vector_create_with_value(1, 1.0);
-  int status = matrix_cholesky_solve_dest(factor, b, b);
-  int is_unchanged = b != NULL && b->items[0] == 1.0;
+static int check_infinite_single_unknowns(void) {
+  double finite_b = 1.0;
+  double infinite_b = INFINITY;
+  int factor_status = solve_single_unknown(INFINITY, &finite_b);
+  int b_status = solve_single_unknown(1.0, &infinite_b);
+  int factor_check = unit_test_report("L = [inf] with b = [1]", factor_status == 1 && finite_b == 1.0, "is refused by the solve, and b stays");
+  int b_check = unit_test_report("L = [1] with b = [inf]", b_status == 1, "is refused by the solve");
+  return (factor_check == EXIT_SUCCESS && b_check == EXIT_SUCCESS) ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+/**
+ * Solve with a b and a solution that have the same size, which isn't the one of
+ * the factor.
+ *
+ * @param int count
+ *   The number of values in both.
+ * @param const char *name
+ *   The name of the check.
+ *
+ * @return int
+ *   EXIT_SUCCESS or EXIT_FAILURE.
+ */
+static int check_other_size(int count, const char *name) {
+  const double values[] = {1.0, 0.0, 0.0, 1.0};
+  struct matrix *factor = matrix_from_array(values, 2, 2);
+  struct vector *b = vector_create_with_value(count, 1.0);
+  struct vector *solution = vector_create_with_value(count, EARLIER_VALUE);
+  int status = matrix_cholesky_solve_dest(factor, b, solution);
+  int is_unchanged = solution != NULL && solution->items[0] == EARLIER_VALUE;
+  int is_there = factor != NULL && b != NULL;
   matrix_destroy(factor);
   vector_destroy(b);
-  return unit_test_report("L = [inf] with b = [1]", status == 1 && is_unchanged, "is refused by the solve, and b stays");
+  vector_destroy(solution);
+  return unit_test_report(name, is_there && is_unchanged && status == 1, "are refused by the solve");
+}
+
+/**
+ * Solve with both vectors shorter than the factor, and with both longer.
+ *
+ * @return int
+ *   EXIT_SUCCESS or EXIT_FAILURE.
+ */
+static int check_other_sizes(void) {
+  int short_status = check_other_size(1, "a b and a solution that are both shorter than the factor");
+  int long_status = check_other_size(3, "a b and a solution that are both longer than the factor");
+  return (short_status == EXIT_SUCCESS && long_status == EXIT_SUCCESS) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 /**
@@ -162,7 +221,7 @@ static int check_solution_in_place(void) {
 /** {@inheritdoc} */
 int cholesky_solution_tests(void) {
   printf("------------ Solutions with a Cholesky factor. ------------\n");
-  int (*const checks[])(void) = {check_refused_systems, check_infinite_factor, check_solution_in_place};
+  int (*const checks[])(void) = {check_refused_systems, check_infinite_single_unknowns, check_other_sizes, check_solution_in_place};
   int exit_status = EXIT_SUCCESS;
   for (size_t i = 0; i < sizeof(checks) / sizeof(checks[0]); i++) {
     if (checks[i]() != EXIT_SUCCESS) {

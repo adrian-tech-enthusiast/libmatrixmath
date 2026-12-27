@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include "../../include/matrixmath.h"
 #include "../values.h"
+#include "../vector/vector_layout.h"
 #include "matrix_layout.h"
 
 /** {@inheritdoc} */
@@ -83,7 +84,7 @@ static double multiply_row_by_column(const double *row, const double *column, in
 
 /** {@inheritdoc} */
 struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
-  if (a == NULL || b == NULL || a->columns != b->rows) {
+  if (!matrix_has_values(a) || !matrix_has_values(b) || a->columns != b->rows) {
     return NULL;
   }
   struct matrix *product = matrix_create(a->rows, b->columns);
@@ -103,7 +104,7 @@ struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
 
 /** {@inheritdoc} */
 struct matrix *matrix_scalar_mul(double scalar, const struct matrix *matrix) {
-  if (matrix == NULL) {
+  if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct matrix *products = matrix_create(matrix->rows, matrix->columns);
@@ -127,7 +128,7 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
 
 /** {@inheritdoc} */
 struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vector *vector) {
-  if (matrix == NULL || vector == NULL || matrix->columns != vector->count) {
+  if (!matrix_has_values(matrix) || !vector_has_values(vector) || matrix->columns != vector->count) {
     return NULL;
   }
   struct vector *product = vector_create(matrix->rows);
@@ -143,7 +144,7 @@ struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vecto
 
 /** {@inheritdoc} */
 struct matrix *matrix_transpose(const struct matrix *matrix) {
-  if (matrix == NULL) {
+  if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct matrix *transposed = matrix_create(matrix->columns, matrix->rows);

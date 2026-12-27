@@ -4,6 +4,7 @@
  */
 #include <stdio.h>
 #include "../../include/matrixmath.h"
+#include "matrix_layout.h"
 
 /**
  * Print one row on a line of its own.
@@ -23,7 +24,7 @@ static void print_row(const double *values, int count) {
 
 /** {@inheritdoc} */
 void matrix_print(const struct matrix *matrix) {
-  if (matrix == NULL) {
+  if (!matrix_has_values(matrix)) {
     return;
   }
   printf("[\n");

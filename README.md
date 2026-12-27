@@ -157,6 +157,7 @@ These calls compile as before, and answer otherwise:
 | Call | Version 3 | Version 4 |
 |---|---|---|
 | `vector_copy()` into a longer vector | copied, and left the last values as they were | returns 1, as `matrix_copy()` does, and changes nothing |
+| a vector or a matrix that was only set to 0, such as `struct vector v = {0};` | each function with a status returned 0, and `vector_concatenate()` joined nothing to the other vector | is refused, as NULL is |
 | a random fill from 7 to 7 | gave 7 | returns 1: no number is 7 or more, and less than 7 |
 | a random fill whose generator gives NaN, 1 or 57 | wrote what came of it | returns 1 |
 | a random fill that is rounded up to the upper limit | gave the limit | gives the largest `double` below it |

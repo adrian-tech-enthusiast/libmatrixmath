@@ -4,6 +4,7 @@
 #include <allocator_counter.h>
 #include "allocation_unit_tests.h"
 #include "cholesky_solution_unit_tests.h"
+#include "empty_object_unit_tests.h"
 #include "matrix_unit_tests.h"
 #include "operation_refusal_unit_tests.h"
 #include "random_fill_unit_tests.h"
@@ -29,7 +30,8 @@ int main(void) {
     matrix_tests,
     operation_refusal_tests,
     random_fill_tests,
-    cholesky_solution_tests
+    cholesky_solution_tests,
+    empty_object_tests
   };
   for (size_t i = 0; i < sizeof(groups) / sizeof(groups[0]); i++) {
     const int status = groups[i]();

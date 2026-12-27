@@ -1225,8 +1225,11 @@ int vector_tests_output_capture(void) {
   }
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  // Print a missing vector, which writes nothing, then the vector [4, 3].
+  // Print a missing vector and one that was only set to 0, which both write
+  // nothing, then the vector [4, 3].
+  const struct vector empty = {.count = 0};
   vector_print(NULL);
+  vector_print(&empty);
   struct vector *pair = vector_create(2);
   if (pair == NULL) {
     // Report on standard error; the capture file is removed below.

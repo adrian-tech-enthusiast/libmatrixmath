@@ -7,6 +7,11 @@
  * - **The destination may be an operand:** each function whose name ends in
  *   `_dest` also takes the same vector or matrix as an operand and as dest. Two
  *   objects that share a part of their values are not allowed.
+ * - **A missing object:** where a function takes a vector or a matrix, NULL is
+ *   refused, and so is a struct that was only set to 0: it has no values. A
+ *   refused call returns NULL or 1, and vector_print() and matrix_print() print
+ *   nothing then. vector_destroy() and matrix_destroy() take NULL, and else only
+ *   what a function of this library returned.
  * - **Large results:** the functions calculate as IEEE 754 says. A result that is
  *   too large for a double is an infinity, a NaN stays a NaN, and neither is a
  *   failure. Only the Cholesky functions refuse them, and say so.

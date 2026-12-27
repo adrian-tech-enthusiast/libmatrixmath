@@ -1,11 +1,23 @@
 /**
  * @file matrix_layout.h
- * @brief The size of a matrix: how many values it has, and whether another one has the same.
+ * @brief The size of a matrix: whether it has values, how many, and whether another one has the same.
  */
 #ifndef MATRIX_LAYOUT_H
 #define MATRIX_LAYOUT_H
 
 #include "../../include/matrixmath.h"
+
+/**
+ * Tell whether a matrix is there and has values.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix, or NULL.
+ *
+ * @return int
+ *   1 when it has at least one row and one column, otherwise 0. A struct that
+ *   was only set to 0 has none.
+ */
+int matrix_has_values(const struct matrix *matrix);
 
 /**
  * Count the values of a matrix.
@@ -20,7 +32,7 @@
 int matrix_value_count(const struct matrix *matrix);
 
 /**
- * Tell whether two matrices are there and have the same rows and columns.
+ * Tell whether two matrices have values, in the same rows and columns.
  *
  * @param const struct matrix *a
  *   The first matrix, or NULL.
@@ -28,7 +40,7 @@ int matrix_value_count(const struct matrix *matrix);
  *   The second matrix, or NULL.
  *
  * @return int
- *   1 when both are there and have the same size, otherwise 0.
+ *   1 when both have values and the same size, otherwise 0.
  */
 int matrix_has_same_size(const struct matrix *a, const struct matrix *b);
 

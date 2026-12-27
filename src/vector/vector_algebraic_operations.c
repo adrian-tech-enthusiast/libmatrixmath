@@ -5,25 +5,11 @@
 #include <stddef.h>
 #include "../../include/matrixmath.h"
 #include "../values.h"
-
-/**
- * Tell whether two vectors are there and have the same number of values.
- *
- * @param const struct vector *a
- *   The first vector, or NULL.
- * @param const struct vector *b
- *   The second vector, or NULL.
- *
- * @return int
- *   1 when both are there and have the same size, otherwise 0.
- */
-static int vectors_have_same_size(const struct vector *a, const struct vector *b) {
-  return a != NULL && b != NULL && a->count == b->count;
-}
+#include "vector_layout.h"
 
 /** {@inheritdoc} */
 struct vector *vector_add(const struct vector *a, const struct vector *b) {
-  if (!vectors_have_same_size(a, b)) {
+  if (!vector_has_same_size(a, b)) {
     return NULL;
   }
   struct vector *sums = vector_create(a->count);
@@ -36,7 +22,7 @@ struct vector *vector_add(const struct vector *a, const struct vector *b) {
 
 /** {@inheritdoc} */
 int vector_add_dest(const struct vector *a, const struct vector *b, struct vector *dest) {
-  if (!vectors_have_same_size(a, b) || !vectors_have_same_size(a, dest)) {
+  if (!vector_has_same_size(a, b) || !vector_has_same_size(a, dest)) {
     return 1;
   }
   vector_values_add(a->items, b->items, dest->items, a->count);
@@ -45,7 +31,7 @@ int vector_add_dest(const struct vector *a, const struct vector *b, struct vecto
 
 /** {@inheritdoc} */
 struct vector *vector_sub(const struct vector *a, const struct vector *b) {
-  if (!vectors_have_same_size(a, b)) {
+  if (!vector_has_same_size(a, b)) {
     return NULL;
   }
   struct vector *differences = vector_create(a->count);
@@ -58,7 +44,7 @@ struct vector *vector_sub(const struct vector *a, const struct vector *b) {
 
 /** {@inheritdoc} */
 int vector_sub_dest(const struct vector *a, const struct vector *b, struct vector *dest) {
-  if (!vectors_have_same_size(a, b) || !vectors_have_same_size(a, dest)) {
+  if (!vector_has_same_size(a, b) || !vector_has_same_size(a, dest)) {
     return 1;
   }
   vector_values_subtract(a->items, b->items, dest->items, a->count);
@@ -67,7 +53,7 @@ int vector_sub_dest(const struct vector *a, const struct vector *b, struct vecto
 
 /** {@inheritdoc} */
 int vector_dot_product(const struct vector *a, const struct vector *b, double *result) {
-  if (!vectors_have_same_size(a, b) || result == NULL) {
+  if (!vector_has_same_size(a, b) || result == NULL) {
     return 1;
   }
   double sum = 0.0;
@@ -81,7 +67,7 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
 
 /** {@inheritdoc} */
 struct vector *vector_hadamard_product(const struct vector *a, const struct vector *b) {
-  if (!vectors_have_same_size(a, b)) {
+  if (!vector_has_same_size(a, b)) {
     return NULL;
   }
   struct vector *products = vector_create(a->count);
@@ -96,7 +82,7 @@ struct vector *vector_hadamard_product(const struct vector *a, const struct vect
 
 /** {@inheritdoc} */
 struct vector *vector_scalar_mul(double scalar, const struct vector *vector) {
-  if (vector == NULL) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   struct vector *products = vector_create(vector->count);
@@ -109,7 +95,7 @@ struct vector *vector_scalar_mul(double scalar, const struct vector *vector) {
 
 /** {@inheritdoc} */
 int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct vector *dest) {
-  if (!vectors_have_same_size(vector, dest)) {
+  if (!vector_has_same_size(vector, dest)) {
     return 1;
   }
   vector_values_scale(scalar, vector->items, dest->items, vector->count);
@@ -118,7 +104,7 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
 
 /** {@inheritdoc} */
 struct vector *vector_scalar_sub(double scalar, const struct vector *vector) {
-  if (vector == NULL) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   struct vector *differences = vector_create(vector->count);
