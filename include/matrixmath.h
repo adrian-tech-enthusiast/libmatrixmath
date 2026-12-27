@@ -155,12 +155,18 @@ struct vector *vector_create_with_value(int count, double value);
 struct vector *vector_create_random(int count, const struct random_fill *fill);
 
 /**
- * Free a vector and its values.
+ * Find one value of a vector.
  *
- * @param struct vector *vector
- *   The vector, or NULL, which changes nothing.
+ * @param const struct vector *vector
+ *   The vector.
+ * @param int index
+ *   The position of the value: 0 for the first one.
+ *
+ * @return double*
+ *   The place of the value in the vector, or NULL when vector is NULL or has no
+ *   such position.
  */
-void vector_destroy(struct vector *vector);
+double *vector_get(const struct vector *vector, int index);
 
 /**
  * Set one value of a vector.
@@ -177,59 +183,6 @@ void vector_destroy(struct vector *vector);
  *   such position. Nothing changes then.
  */
 double *vector_set(struct vector *vector, int index, double value);
-
-/**
- * Find one value of a vector.
- *
- * @param const struct vector *vector
- *   The vector.
- * @param int index
- *   The position of the value: 0 for the first one.
- *
- * @return double*
- *   The place of the value in the vector, or NULL when vector is NULL or has no
- *   such position.
- */
-double *vector_get(const struct vector *vector, int index);
-
-/**
- * Join two vectors: the values of a, and then those of b.
- *
- * @param const struct vector *a
- *   The first vector.
- * @param const struct vector *b
- *   The second vector.
- *
- * @return struct vector*
- *   A new vector, or NULL when a or b is NULL, when an int can't count the values
- *   of both, or when there is no memory.
- */
-struct vector *vector_concatenate(const struct vector *a, const struct vector *b);
-
-/**
- * Create a vector with the same values as another one.
- *
- * @param const struct vector *vector
- *   The vector to copy.
- *
- * @return struct vector*
- *   A new vector, or NULL when vector is NULL or when there is no memory.
- */
-struct vector *vector_clone(const struct vector *vector);
-
-/**
- * Change every value of a vector with a function, from the first value to the
- * last.
- *
- * @param struct vector *vector
- *   The vector.
- * @param vector_walk_function callback
- *   The function. It is called once for each value.
- *
- * @return int
- *   0, or 1 when vector or callback is NULL.
- */
-int vector_walk(struct vector *vector, vector_walk_function callback);
 
 /**
  * Set every value of a vector to one number.
@@ -272,6 +225,31 @@ int vector_fill_random(struct vector *vector, const struct random_fill *fill);
  *   overlap. Nothing changes then.
  */
 int vector_copy(const struct vector *source, struct vector *dest);
+
+/**
+ * Create a vector with the same values as another one.
+ *
+ * @param const struct vector *vector
+ *   The vector to copy.
+ *
+ * @return struct vector*
+ *   A new vector, or NULL when vector is NULL or when there is no memory.
+ */
+struct vector *vector_clone(const struct vector *vector);
+
+/**
+ * Join two vectors: the values of a, and then those of b.
+ *
+ * @param const struct vector *a
+ *   The first vector.
+ * @param const struct vector *b
+ *   The second vector.
+ *
+ * @return struct vector*
+ *   A new vector, or NULL when a or b is NULL, when an int can't count the values
+ *   of both, or when there is no memory.
+ */
+struct vector *vector_concatenate(const struct vector *a, const struct vector *b);
 
 /**
  * Add two vectors, value by value: a + b.
@@ -412,6 +390,20 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
 struct vector *vector_scalar_sub(double scalar, const struct vector *vector);
 
 /**
+ * Change every value of a vector with a function, from the first value to the
+ * last.
+ *
+ * @param struct vector *vector
+ *   The vector.
+ * @param vector_walk_function callback
+ *   The function. It is called once for each value.
+ *
+ * @return int
+ *   0, or 1 when vector or callback is NULL.
+ */
+int vector_walk(struct vector *vector, vector_walk_function callback);
+
+/**
  * Print a vector on one line of the standard output, for a look at its values.
  *
  * The line is "[4.0000000000000, 3.0000000000000]". Each value is rounded to 13
@@ -423,6 +415,14 @@ struct vector *vector_scalar_sub(double scalar, const struct vector *vector);
  *   The vector, or NULL, which prints nothing.
  */
 void vector_print(const struct vector *vector);
+
+/**
+ * Free a vector and its values.
+ *
+ * @param struct vector *vector
+ *   The vector, or NULL, which changes nothing.
+ */
+void vector_destroy(struct vector *vector);
 
 /**
  * A matrix: a table of numbers.
@@ -487,30 +487,20 @@ struct matrix *matrix_create(int rows, int columns);
 struct matrix *matrix_create_random(int rows, int columns, const struct random_fill *fill);
 
 /**
- * Free a matrix and its values.
+ * Create a matrix from an array of values.
  *
- * @param struct matrix *matrix
- *   The matrix, or NULL, which changes nothing.
+ * @param const double *array
+ *   The values, row after row: rows * columns of them.
+ * @param int rows
+ *   The number of rows.
+ * @param int columns
+ *   The number of columns.
+ *
+ * @return struct matrix*
+ *   The matrix, or NULL when array is NULL, when matrix_create() refuses the
+ *   size, or when there is no memory.
  */
-void matrix_destroy(struct matrix *matrix);
-
-/**
- * Set one value of a matrix.
- *
- * @param struct matrix *matrix
- *   The matrix.
- * @param int row
- *   The row of the value: 0 for the first one.
- * @param int column
- *   The column of the value: 0 for the first one.
- * @param double value
- *   The value.
- *
- * @return double*
- *   The place of the value in the matrix, or NULL when matrix is NULL or has no
- *   such position. Nothing changes then.
- */
-double *matrix_set(struct matrix *matrix, int row, int column, double value);
+struct matrix *matrix_from_array(const double *array, int rows, int columns);
 
 /**
  * Find one value of a matrix.
@@ -529,20 +519,22 @@ double *matrix_set(struct matrix *matrix, int row, int column, double value);
 double *matrix_get(const struct matrix *matrix, int row, int column);
 
 /**
- * Create a matrix from an array of values.
+ * Set one value of a matrix.
  *
- * @param const double *array
- *   The values, row after row: rows * columns of them.
- * @param int rows
- *   The number of rows.
- * @param int columns
- *   The number of columns.
+ * @param struct matrix *matrix
+ *   The matrix.
+ * @param int row
+ *   The row of the value: 0 for the first one.
+ * @param int column
+ *   The column of the value: 0 for the first one.
+ * @param double value
+ *   The value.
  *
- * @return struct matrix*
- *   The matrix, or NULL when array is NULL, when matrix_create() refuses the
- *   size, or when there is no memory.
+ * @return double*
+ *   The place of the value in the matrix, or NULL when matrix is NULL or has no
+ *   such position. Nothing changes then.
  */
-struct matrix *matrix_from_array(const double *array, int rows, int columns);
+double *matrix_set(struct matrix *matrix, int row, int column, double value);
 
 /**
  * Set every value of a matrix to one number.
@@ -741,42 +733,6 @@ struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vecto
 struct matrix *matrix_transpose(const struct matrix *matrix);
 
 /**
- * Print a matrix to the standard output, for a look at its values.
- *
- * Each row has a line of its own, between a line "[" and a line "]". Each value
- * is rounded to 13 decimals, so a very small one is printed as 0. A write that
- * fails isn't told. After setlocale(), the decimal sign is that of the language.
- *
- * @param const struct matrix *matrix
- *   The matrix, or NULL, which prints nothing.
- */
-void matrix_print(const struct matrix *matrix);
-
-/**
- * Turn a matrix with one row or one column into a vector.
- *
- * @param const struct matrix *matrix
- *   The matrix.
- *
- * @return struct vector*
- *   A new vector with the values of the matrix. NULL when matrix is NULL, when it
- *   has more than one row and more than one column, or when there is no memory.
- */
-struct vector *matrix_to_vector(const struct matrix *matrix);
-
-/**
- * Turn a vector into a matrix with one column.
- *
- * @param const struct vector *vector
- *   The vector.
- *
- * @return struct matrix*
- *   A new matrix with one row for each value, or NULL when vector is NULL or when
- *   there is no memory.
- */
-struct matrix *vector_to_matrix(const struct vector *vector);
-
-/**
  * Factor a symmetric positive-definite matrix: the Cholesky factorization.
  *
  * Formula: A = L * L^T, where L is lower triangular and has positive values on
@@ -842,5 +798,49 @@ int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
  *   solution then.
  */
 int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest);
+
+/**
+ * Turn a matrix with one row or one column into a vector.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ *
+ * @return struct vector*
+ *   A new vector with the values of the matrix. NULL when matrix is NULL, when it
+ *   has more than one row and more than one column, or when there is no memory.
+ */
+struct vector *matrix_to_vector(const struct matrix *matrix);
+
+/**
+ * Turn a vector into a matrix with one column.
+ *
+ * @param const struct vector *vector
+ *   The vector.
+ *
+ * @return struct matrix*
+ *   A new matrix with one row for each value, or NULL when vector is NULL or when
+ *   there is no memory.
+ */
+struct matrix *vector_to_matrix(const struct vector *vector);
+
+/**
+ * Print a matrix to the standard output, for a look at its values.
+ *
+ * Each row has a line of its own, between a line "[" and a line "]". Each value
+ * is rounded to 13 decimals, so a very small one is printed as 0. A write that
+ * fails isn't told. After setlocale(), the decimal sign is that of the language.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix, or NULL, which prints nothing.
+ */
+void matrix_print(const struct matrix *matrix);
+
+/**
+ * Free a matrix and its values.
+ *
+ * @param struct matrix *matrix
+ *   The matrix, or NULL, which changes nothing.
+ */
+void matrix_destroy(struct matrix *matrix);
 
 #endif // MATRIXMATH_H

@@ -5,7 +5,7 @@
 #ifndef VECTOR_LAYOUT_H
 #define VECTOR_LAYOUT_H
 
-#include "../../include/matrixmath.h"
+#include "../include/matrixmath.h"
 
 /**
  * Tell whether a vector is there and has values.

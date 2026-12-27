@@ -1,10 +1,11 @@
 /**
- * @file vector_algebraic_operations.c
- * @brief Calculate with vectors: sums, differences and products.
+ * @file vector_operations.c
+ * @brief Calculate with vectors: sums, differences, products, and a function of the caller.
  */
+
 #include <stddef.h>
-#include "../../include/matrixmath.h"
-#include "../values.h"
+#include "../include/matrixmath.h"
+#include "values.h"
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
@@ -110,4 +111,15 @@ struct vector *vector_scalar_sub(double scalar, const struct vector *vector) {
     differences->items[i] = scalar - vector->items[i];
   }
   return differences;
+}
+
+/** {@inheritdoc} */
+int vector_walk(struct vector *vector, vector_walk_function callback) {
+  if (!vector_has_values(vector) || callback == NULL) {
+    return 1;
+  }
+  for (int i = 0; i < vector->count; i++) {
+    vector->items[i] = callback(vector->items[i]);
+  }
+  return 0;
 }

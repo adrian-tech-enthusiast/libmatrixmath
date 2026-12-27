@@ -1,10 +1,23 @@
 /**
  * @file values.c
- * @brief What the vectors and the matrices do with their values: one array, and a count.
+ * @brief The loops over the values of a vector or a matrix: one array, and a count.
  */
+
+#include <float.h>
+#include <limits.h>
 #include <stddef.h>
 #include <allocator.h>
 #include "values.h"
+
+/**
+ * What the library assumes about the machine. A compiler that has it otherwise
+ * stops here with the message.
+ */
+_Static_assert(CHAR_BIT == 8, "libmatrixmath needs bytes of 8 bits: the sizes of its values are counted in them");
+
+_Static_assert(INT_MAX == 2147483647, "libmatrixmath needs an int of 32 bits: it counts the values of a matrix, and a long long holds the product of two");
+
+_Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath needs the usual double of 64 bits (IEEE 754): its results depend on how that rounds");
 
 /** {@inheritdoc} */
 void vector_values_copy(const double *source, double *copies, int count) {

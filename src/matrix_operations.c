@@ -1,12 +1,13 @@
 /**
- * @file matrix_algebraic_operations.c
+ * @file matrix_operations.c
  * @brief Calculate with matrices: sums, differences, products and the transpose.
  */
+
 #include <stddef.h>
-#include "../../include/matrixmath.h"
-#include "../values.h"
-#include "../vector/vector_layout.h"
+#include "../include/matrixmath.h"
 #include "matrix_layout.h"
+#include "values.h"
+#include "vector_layout.h"
 
 /** {@inheritdoc} */
 struct matrix *matrix_add(const struct matrix *a, const struct matrix *b) {

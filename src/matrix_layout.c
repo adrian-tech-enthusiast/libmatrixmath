@@ -1,10 +1,11 @@
 /**
  * @file matrix_layout.c
- * @brief The size of a matrix, and its values one by one.
+ * @brief The size of a matrix, and its values one by one: they stand row after row in one array.
  */
+
 #include <limits.h>
 #include <stddef.h>
-#include "../values.h"
+#include "values.h"
 #include "matrix_layout.h"
 
 /**
@@ -108,20 +109,20 @@ static int has_position(const struct matrix *matrix, int row, int column) {
 }
 
 /** {@inheritdoc} */
+double *matrix_get(const struct matrix *matrix, int row, int column) {
+  if (!has_position(matrix, row, column)) {
+    return NULL;
+  }
+  int index = (row * matrix->columns) + column;
+  return &matrix->items[index];
+}
+
+/** {@inheritdoc} */
 double *matrix_set(struct matrix *matrix, int row, int column, double value) {
   if (!has_position(matrix, row, column)) {
     return NULL;
   }
   int index = (row * matrix->columns) + column;
   matrix->items[index] = value;
-  return &matrix->items[index];
-}
-
-/** {@inheritdoc} */
-double *matrix_get(const struct matrix *matrix, int row, int column) {
-  if (!has_position(matrix, row, column)) {
-    return NULL;
-  }
-  int index = (row * matrix->columns) + column;
   return &matrix->items[index];
 }

@@ -5,7 +5,7 @@
 #ifndef MATRIX_LAYOUT_H
 #define MATRIX_LAYOUT_H
 
-#include "../../include/matrixmath.h"
+#include "../include/matrixmath.h"
 
 /**
  * Tell whether a matrix may have so many rows and columns.

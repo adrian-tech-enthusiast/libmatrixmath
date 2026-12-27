@@ -1,9 +1,10 @@
 /**
  * @file vector_print.c
- * @brief Print a vector to the standard output.
+ * @brief Print a vector to the standard output, for a look at its values.
  */
+
 #include <stdio.h>
-#include "../../include/matrixmath.h"
+#include "../include/matrixmath.h"
 #include "vector_layout.h"
 
 /** {@inheritdoc} */

@@ -4,7 +4,7 @@
  */
 
 #include <stddef.h>
-#include "../values.h"
+#include "values.h"
 #include "vector_layout.h"
 
 /**
@@ -74,18 +74,18 @@ static int has_position(const struct vector *vector, int index) {
 }
 
 /** {@inheritdoc} */
+double *vector_get(const struct vector *vector, int index) {
+  if (!has_position(vector, index)) {
+    return NULL;
+  }
+  return &vector->items[index];
+}
+
+/** {@inheritdoc} */
 double *vector_set(struct vector *vector, int index, double value) {
   if (!has_position(vector, index)) {
     return NULL;
   }
   vector->items[index] = value;
-  return &vector->items[index];
-}
-
-/** {@inheritdoc} */
-double *vector_get(const struct vector *vector, int index) {
-  if (!has_position(vector, index)) {
-    return NULL;
-  }
   return &vector->items[index];
 }
