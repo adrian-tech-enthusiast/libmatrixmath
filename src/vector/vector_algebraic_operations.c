@@ -18,7 +18,7 @@
  *   1 when both are there and have the same size, otherwise 0.
  */
 static int vectors_have_same_size(const struct vector *a, const struct vector *b) {
-  return a != NULL && b != NULL && a->capacity == b->capacity;
+  return a != NULL && b != NULL && a->count == b->count;
 }
 
 /** {@inheritdoc} */
@@ -26,11 +26,11 @@ struct vector *vector_add(const struct vector *a, const struct vector *b) {
   if (!vectors_have_same_size(a, b)) {
     return NULL;
   }
-  struct vector *sums = vector_create(a->capacity);
+  struct vector *sums = vector_create(a->count);
   if (sums == NULL) {
     return NULL;
   }
-  vector_values_add(a->items, b->items, sums->items, a->capacity);
+  vector_values_add(a->items, b->items, sums->items, a->count);
   return sums;
 }
 
@@ -39,7 +39,7 @@ int vector_add_dest(const struct vector *a, const struct vector *b, struct vecto
   if (!vectors_have_same_size(a, b) || !vectors_have_same_size(a, dest)) {
     return 1;
   }
-  vector_values_add(a->items, b->items, dest->items, a->capacity);
+  vector_values_add(a->items, b->items, dest->items, a->count);
   return 0;
 }
 
@@ -48,11 +48,11 @@ struct vector *vector_sub(const struct vector *a, const struct vector *b) {
   if (!vectors_have_same_size(a, b)) {
     return NULL;
   }
-  struct vector *differences = vector_create(a->capacity);
+  struct vector *differences = vector_create(a->count);
   if (differences == NULL) {
     return NULL;
   }
-  vector_values_subtract(a->items, b->items, differences->items, a->capacity);
+  vector_values_subtract(a->items, b->items, differences->items, a->count);
   return differences;
 }
 
@@ -61,7 +61,7 @@ int vector_sub_dest(const struct vector *a, const struct vector *b, struct vecto
   if (!vectors_have_same_size(a, b) || !vectors_have_same_size(a, dest)) {
     return 1;
   }
-  vector_values_subtract(a->items, b->items, dest->items, a->capacity);
+  vector_values_subtract(a->items, b->items, dest->items, a->count);
   return 0;
 }
 
@@ -71,7 +71,7 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
     return 1;
   }
   double sum = 0.0;
-  for (int i = 0; i < a->capacity; i++) {
+  for (int i = 0; i < a->count; i++) {
     double product = a->items[i] * b->items[i];
     sum = sum + product;
   }
@@ -84,49 +84,49 @@ struct vector *vector_hadamard_product(const struct vector *a, const struct vect
   if (!vectors_have_same_size(a, b)) {
     return NULL;
   }
-  struct vector *products = vector_create(a->capacity);
+  struct vector *products = vector_create(a->count);
   if (products == NULL) {
     return NULL;
   }
-  for (int i = 0; i < a->capacity; i++) {
+  for (int i = 0; i < a->count; i++) {
     products->items[i] = a->items[i] * b->items[i];
   }
   return products;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_scalar_mul(double scalar, const struct vector *a) {
-  if (a == NULL) {
+struct vector *vector_scalar_mul(double scalar, const struct vector *vector) {
+  if (vector == NULL) {
     return NULL;
   }
-  struct vector *products = vector_create(a->capacity);
+  struct vector *products = vector_create(vector->count);
   if (products == NULL) {
     return NULL;
   }
-  vector_values_scale(scalar, a->items, products->items, a->capacity);
+  vector_values_scale(scalar, vector->items, products->items, vector->count);
   return products;
 }
 
 /** {@inheritdoc} */
-int vector_scalar_mul_dest(double scalar, const struct vector *a, struct vector *dest) {
-  if (!vectors_have_same_size(a, dest)) {
+int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct vector *dest) {
+  if (!vectors_have_same_size(vector, dest)) {
     return 1;
   }
-  vector_values_scale(scalar, a->items, dest->items, a->capacity);
+  vector_values_scale(scalar, vector->items, dest->items, vector->count);
   return 0;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_scalar_sub(double scalar, const struct vector *a) {
-  if (a == NULL) {
+struct vector *vector_scalar_sub(double scalar, const struct vector *vector) {
+  if (vector == NULL) {
     return NULL;
   }
-  struct vector *differences = vector_create(a->capacity);
+  struct vector *differences = vector_create(vector->count);
   if (differences == NULL) {
     return NULL;
   }
-  for (int i = 0; i < a->capacity; i++) {
-    differences->items[i] = scalar - a->items[i];
+  for (int i = 0; i < vector->count; i++) {
+    differences->items[i] = scalar - vector->items[i];
   }
   return differences;
 }

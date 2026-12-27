@@ -30,144 +30,138 @@ static int matrix_size_is_allowed(int rows, int columns) {
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_create(const int rows, const int columns) {
+struct matrix *matrix_create(int rows, int columns) {
   if (!matrix_size_is_allowed(rows, columns)) {
     return NULL;
   }
-  struct matrix *object = allocator_allocate(1, sizeof(*object));
-  if (object == NULL) {
+  struct matrix *matrix = allocator_allocate(1, sizeof(*matrix));
+  if (matrix == NULL) {
     return NULL;
   }
-  object->rows = rows;
-  object->columns = columns;
-  int value_count = matrix_value_count(object);
-  object->items = allocator_allocate((size_t)value_count, sizeof(double));
-  if (object->items == NULL) {
-    matrix_destroy(object);
+  matrix->rows = rows;
+  matrix->columns = columns;
+  int value_count = matrix_value_count(matrix);
+  matrix->items = allocator_allocate_zeroed((size_t)value_count, sizeof(double));
+  if (matrix->items == NULL) {
+    matrix_destroy(matrix);
     return NULL;
   }
-  vector_values_fill(object->items, value_count, 0.0);
-  return object;
+  return matrix;
 }
 
 /** {@inheritdoc} */
-struct matrix *matrix_create_random(const int rows, const int columns, const double min, const double max, vector_uniform_function uniform, void *state) {
-  struct matrix *object = matrix_create(rows, columns);
-  if (matrix_fill_random(object, min, max, uniform, state) != 0) {
-    matrix_destroy(object);
+struct matrix *matrix_create_random(int rows, int columns, const struct random_fill *fill) {
+  struct matrix *matrix = matrix_create(rows, columns);
+  if (matrix_fill_random(matrix, fill) != 0) {
+    matrix_destroy(matrix);
     return NULL;
   }
-  return object;
+  return matrix;
 }
 
 /** {@inheritdoc} */
-void matrix_destroy(struct matrix *object) {
-  if (object == NULL) {
+void matrix_destroy(struct matrix *matrix) {
+  if (matrix == NULL) {
     return;
   }
   // The values are missing when their allocation failed; freeing NULL is fine.
-  allocator_free(object->items);
-  allocator_free(object);
-}
-
-/** {@inheritdoc} */
-int matrix_check_boundaries(const struct matrix *object, int j, int k) {
-  if (object == NULL || j < 0 || k < 0) {
-    return 0;
-  }
-  return j < object->rows && k < object->columns;
+  allocator_free(matrix->items);
+  allocator_free(matrix);
 }
 
 /**
- * Find a value of a matrix. Its rows stand one after the other.
+ * Tell whether a matrix is there and has a position.
  *
- * @param const struct matrix *object
+ * @param const struct matrix *matrix
  *   The matrix, or NULL.
- * @param int j
+ * @param int row
  *   The row.
- * @param int k
+ * @param int column
  *   The column.
  *
- * @return double*
- *   The place of the value, or NULL when the matrix has no such position.
+ * @return int
+ *   1 when it has, otherwise 0.
  */
-static double *find_item(const struct matrix *object, int j, int k) {
-  if (!matrix_check_boundaries(object, j, k)) {
+static int has_position(const struct matrix *matrix, int row, int column) {
+  if (matrix == NULL || row < 0 || column < 0) {
+    return 0;
+  }
+  return row < matrix->rows && column < matrix->columns;
+}
+
+/** {@inheritdoc} */
+double *matrix_set(struct matrix *matrix, int row, int column, double value) {
+  if (!has_position(matrix, row, column)) {
     return NULL;
   }
-  int item_index = (j * object->columns) + k;
-  return &object->items[item_index];
+  int index = (row * matrix->columns) + column;
+  matrix->items[index] = value;
+  return &matrix->items[index];
 }
 
 /** {@inheritdoc} */
-double *matrix_set(struct matrix *object, int j, int k, double value) {
-  double *item = find_item(object, j, k);
-  if (item == NULL) {
+double *matrix_get(const struct matrix *matrix, int row, int column) {
+  if (!has_position(matrix, row, column)) {
     return NULL;
   }
-  *item = value;
-  return item;
+  int index = (row * matrix->columns) + column;
+  return &matrix->items[index];
 }
 
 /** {@inheritdoc} */
-double *matrix_get(const struct matrix *object, int j, int k) {
-  return find_item(object, j, k);
-}
-
-/** {@inheritdoc} */
-struct matrix *matrix_from_array(const double *array, const int rows, const int columns) {
+struct matrix *matrix_from_array(const double *array, int rows, int columns) {
   if (array == NULL) {
     return NULL;
   }
-  struct matrix *object = matrix_create(rows, columns);
-  if (object == NULL) {
+  struct matrix *matrix = matrix_create(rows, columns);
+  if (matrix == NULL) {
     return NULL;
   }
-  int value_count = matrix_value_count(object);
-  vector_values_copy(array, object->items, value_count);
-  return object;
+  int value_count = matrix_value_count(matrix);
+  vector_values_copy(array, matrix->items, value_count);
+  return matrix;
 }
 
 /** {@inheritdoc} */
-int matrix_fill(struct matrix *object, const double value) {
-  if (object == NULL) {
+int matrix_fill(struct matrix *matrix, double value) {
+  if (matrix == NULL) {
     return 1;
   }
-  int value_count = matrix_value_count(object);
-  vector_values_fill(object->items, value_count, value);
+  int value_count = matrix_value_count(matrix);
+  vector_values_fill(matrix->items, value_count, value);
   return 0;
 }
 
 /** {@inheritdoc} */
-int matrix_fill_random(struct matrix *object, const double min, const double max, vector_uniform_function uniform, void *state) {
-  if (object == NULL) {
+int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
+  if (matrix == NULL) {
     return 1;
   }
   // The rows stand one after the other, so they are filled like one long vector.
-  int value_count = matrix_value_count(object);
-  struct vector values = {.items = object->items, .capacity = value_count};
-  return vector_fill_random(&values, min, max, uniform, state);
+  int value_count = matrix_value_count(matrix);
+  struct vector values = {.items = matrix->items, .count = value_count};
+  return vector_fill_random(&values, fill);
 }
 
 /** {@inheritdoc} */
-int matrix_fill_from_array(struct matrix *object, const double *array, const int rows, const int columns) {
-  if (object == NULL || array == NULL) {
+int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows, int columns) {
+  if (matrix == NULL || array == NULL) {
     return 1;
   }
-  if (rows != object->rows || columns != object->columns) {
+  if (rows != matrix->rows || columns != matrix->columns) {
     return 1;
   }
-  int value_count = matrix_value_count(object);
-  vector_values_copy(array, object->items, value_count);
+  int value_count = matrix_value_count(matrix);
+  vector_values_copy(array, matrix->items, value_count);
   return 0;
 }
 
 /** {@inheritdoc} */
-int matrix_copy(const struct matrix *src, struct matrix *dest) {
-  if (!matrix_has_same_size(src, dest)) {
+int matrix_copy(const struct matrix *source, struct matrix *dest) {
+  if (!matrix_has_same_size(source, dest)) {
     return 1;
   }
-  int value_count = matrix_value_count(src);
-  vector_values_copy(src->items, dest->items, value_count);
+  int value_count = matrix_value_count(source);
+  vector_values_copy(source->items, dest->items, value_count);
   return 0;
 }

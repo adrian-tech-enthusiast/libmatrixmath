@@ -8,23 +8,23 @@
 #include "matrix_layout.h"
 
 /** {@inheritdoc} */
-struct matrix *vector_to_matrix(const struct vector *a) {
-  if (a == NULL) {
+struct matrix *vector_to_matrix(const struct vector *vector) {
+  if (vector == NULL) {
     return NULL;
   }
-  return matrix_from_array(a->items, a->capacity, 1);
+  return matrix_from_array(vector->items, vector->count, 1);
 }
 
 /** {@inheritdoc} */
-struct vector *matrix_to_vector(const struct matrix *m) {
-  if (m == NULL || (m->rows > 1 && m->columns > 1)) {
+struct vector *matrix_to_vector(const struct matrix *matrix) {
+  if (matrix == NULL || (matrix->rows > 1 && matrix->columns > 1)) {
     return NULL;
   }
-  int value_count = matrix_value_count(m);
-  struct vector *result = vector_create(value_count);
-  if (result == NULL) {
+  int value_count = matrix_value_count(matrix);
+  struct vector *vector = vector_create(value_count);
+  if (vector == NULL) {
     return NULL;
   }
-  vector_values_copy(m->items, result->items, value_count);
-  return result;
+  vector_values_copy(matrix->items, vector->items, value_count);
+  return vector;
 }

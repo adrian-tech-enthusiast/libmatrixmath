@@ -6,8 +6,8 @@
 #include "matrix_layout.h"
 
 /** {@inheritdoc} */
-int matrix_value_count(const struct matrix *object) {
-  return object->rows * object->columns;
+int matrix_value_count(const struct matrix *matrix) {
+  return matrix->rows * matrix->columns;
 }
 
 /** {@inheritdoc} */

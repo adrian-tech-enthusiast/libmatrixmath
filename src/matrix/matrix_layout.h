@@ -10,14 +10,14 @@
 /**
  * Count the values of a matrix.
  *
- * @param const struct matrix *object
+ * @param const struct matrix *matrix
  *   The matrix.
  *
  * @return int
  *   Its rows times its columns. An int holds this for every matrix that
  *   matrix_create() gives.
  */
-int matrix_value_count(const struct matrix *object);
+int matrix_value_count(const struct matrix *matrix);
 
 /**
  * Tell whether two matrices are there and have the same rows and columns.

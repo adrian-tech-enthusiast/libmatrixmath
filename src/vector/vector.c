@@ -19,84 +19,57 @@ _Static_assert(INT_MAX == 2147483647, "libmatrixmath needs an int of 32 bits: it
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath needs the usual double of 64 bits (IEEE 754): its results depend on how that rounds");
 
 /** {@inheritdoc} */
-struct vector *vector_create(const int capacity) {
-  return vector_create_with_value(capacity, 0.0);
+struct vector *vector_create(int count) {
+  if (count <= 0) {
+    return NULL;
+  }
+  struct vector *vector = allocator_allocate(1, sizeof(*vector));
+  if (vector == NULL) {
+    return NULL;
+  }
+  vector->count = count;
+  vector->items = allocator_allocate_zeroed((size_t)count, sizeof(double));
+  if (vector->items == NULL) {
+    vector_destroy(vector);
+    return NULL;
+  }
+  return vector;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_create_zeros(const int capacity) {
-  return vector_create_with_value(capacity, 0.0);
+struct vector *vector_create_with_value(int count, double value) {
+  struct vector *vector = vector_create(count);
+  if (vector == NULL) {
+    return NULL;
+  }
+  vector_values_fill(vector->items, count, value);
+  return vector;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_create_with_value(const int capacity, double default_value) {
-  if (capacity <= 0) {
+struct vector *vector_create_random(int count, const struct random_fill *fill) {
+  struct vector *vector = vector_create(count);
+  if (vector_fill_random(vector, fill) != 0) {
+    vector_destroy(vector);
     return NULL;
   }
-  struct vector *object = allocator_allocate(1, sizeof(*object));
-  if (object == NULL) {
-    return NULL;
-  }
-  object->capacity = capacity;
-  object->items = allocator_allocate((size_t)capacity, sizeof(double));
-  if (object->items == NULL) {
-    vector_destroy(object);
-    return NULL;
-  }
-  vector_values_fill(object->items, capacity, default_value);
-  return object;
+  return vector;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_create_random(const int capacity, const double min, const double max, vector_uniform_function uniform, void *state) {
-  struct vector *object = vector_create(capacity);
-  if (vector_fill_random(object, min, max, uniform, state) != 0) {
-    vector_destroy(object);
-    return NULL;
-  }
-  return object;
-}
-
-/** {@inheritdoc} */
-struct vector **vector_create_multiple(int size) {
-  if (size <= 0) {
-    return NULL;
-  }
-  struct vector **items = allocator_allocate((size_t)size, sizeof(*items));
-  if (items == NULL) {
-    return NULL;
-  }
-  for (int i = 0; i < size; i++) {
-    items[i] = NULL;
-  }
-  return items;
-}
-
-/** {@inheritdoc} */
-void vector_destroy(struct vector *object) {
-  if (object == NULL) {
+void vector_destroy(struct vector *vector) {
+  if (vector == NULL) {
     return;
   }
   // The values are missing when their allocation failed; freeing NULL is fine.
-  allocator_free(object->items);
-  allocator_free(object);
-}
-
-/** {@inheritdoc} */
-void vector_destroy_multiple(struct vector **items, int size) {
-  if (items == NULL || size <= 0) {
-    return;
-  }
-  for (int i = 0; i < size; i++) {
-    vector_destroy(items[i]);
-  }
-  allocator_free(items);
+  allocator_free(vector->items);
+  allocator_free(vector);
 }
 
 /**
  * Tell whether a vector is there and has a position.
  *
- * @param const struct vector *object
+ * @param const struct vector *vector
  *   The vector, or NULL.
  * @param int index
  *   The position.
@@ -104,25 +77,25 @@ void vector_destroy_multiple(struct vector **items, int size) {
  * @return int
  *   1 when it has, otherwise 0.
  */
-static int has_index(const struct vector *object, int index) {
-  return object != NULL && index >= 0 && index < object->capacity;
+static int has_index(const struct vector *vector, int index) {
+  return vector != NULL && index >= 0 && index < vector->count;
 }
 
 /** {@inheritdoc} */
-double *vector_set(struct vector *object, int index, double value) {
-  if (!has_index(object, index)) {
+double *vector_set(struct vector *vector, int index, double value) {
+  if (!has_index(vector, index)) {
     return NULL;
   }
-  object->items[index] = value;
-  return &object->items[index];
+  vector->items[index] = value;
+  return &vector->items[index];
 }
 
 /** {@inheritdoc} */
-double *vector_get(const struct vector *object, int index) {
-  if (!has_index(object, index)) {
+double *vector_get(const struct vector *vector, int index) {
+  if (!has_index(vector, index)) {
     return NULL;
   }
-  return &object->items[index];
+  return &vector->items[index];
 }
 
 /** {@inheritdoc} */
@@ -131,90 +104,128 @@ struct vector *vector_concatenate(const struct vector *a, const struct vector *b
     return NULL;
   }
   // An int counts the values, so a longer result can't exist.
-  if (a->capacity > INT_MAX - b->capacity) {
+  if (a->count > INT_MAX - b->count) {
     return NULL;
   }
-  int capacity = a->capacity + b->capacity;
-  struct vector *result = vector_create(capacity);
+  int count = a->count + b->count;
+  struct vector *result = vector_create(count);
   if (result == NULL) {
     return NULL;
   }
-  double *behind_a = &result->items[a->capacity];
-  vector_values_copy(a->items, result->items, a->capacity);
-  vector_values_copy(b->items, behind_a, b->capacity);
+  double *behind_a = &result->items[a->count];
+  vector_values_copy(a->items, result->items, a->count);
+  vector_values_copy(b->items, behind_a, b->count);
   return result;
 }
 
 /** {@inheritdoc} */
-struct vector *vector_clone(const struct vector *a) {
-  if (a == NULL) {
+struct vector *vector_clone(const struct vector *vector) {
+  if (vector == NULL) {
     return NULL;
   }
-  struct vector *result = vector_create(a->capacity);
-  if (result == NULL) {
+  struct vector *copy = vector_create(vector->count);
+  if (copy == NULL) {
     return NULL;
   }
-  vector_values_copy(a->items, result->items, a->capacity);
-  return result;
+  vector_values_copy(vector->items, copy->items, vector->count);
+  return copy;
 }
 
 /** {@inheritdoc} */
-int vector_walk(struct vector *a, vector_walk_function callback) {
-  if (a == NULL || callback == NULL) {
+int vector_walk(struct vector *vector, vector_walk_function callback) {
+  if (vector == NULL || callback == NULL) {
     return 1;
   }
-  for (int i = 0; i < a->capacity; i++) {
-    a->items[i] = callback(a->items[i]);
+  for (int i = 0; i < vector->count; i++) {
+    vector->items[i] = callback(vector->items[i]);
   }
   return 0;
 }
 
 /** {@inheritdoc} */
-int vector_fill(struct vector *object, const double value) {
-  if (object == NULL) {
+int vector_fill(struct vector *vector, double value) {
+  if (vector == NULL) {
     return 1;
   }
-  vector_values_fill(object->items, object->capacity, value);
+  vector_values_fill(vector->items, vector->count, value);
   return 0;
 }
 
 /**
- * Tell whether two limits give a range for random values.
+ * Tell whether a fill has a generator and a range to fill.
  *
  * The difference of two finite numbers can be too large for a double, and a limit
  * that is infinite or NaN makes it infinite or NaN. So one look at it is enough.
  *
- * @param double min
- *   The lower limit.
- * @param double max
- *   The upper limit.
+ * @param const struct random_fill *fill
+ *   The fill, or NULL.
  *
  * @return int
- *   1 when max - min is a finite number of 0 or more, otherwise 0.
+ *   1 when the generator is there and maximum - minimum is a finite positive
+ *   number, otherwise 0.
  */
-static int random_limits_are_allowed(double min, double max) {
-  double range = max - min;
-  return isfinite(range) && range >= 0.0;
+static int random_fill_is_allowed(const struct random_fill *fill) {
+  if (fill == NULL || fill->uniform == NULL) {
+    return 0;
+  }
+  double range = fill->maximum - fill->minimum;
+  return isfinite(range) && range > 0.0;
+}
+
+/**
+ * Tell whether a number is one that a generator may give.
+ *
+ * @param double number
+ *   The number.
+ *
+ * @return int
+ *   1 when it is 0 or more, and less than 1, otherwise 0: also for a NaN.
+ */
+static int is_uniform_number(double number) {
+  return number >= 0.0 && number < 1.0;
+}
+
+/**
+ * Move a number of the generator into the range of a fill.
+ *
+ * @param const struct random_fill *fill
+ *   The fill.
+ * @param double number
+ *   The number: 0 or more, and less than 1.
+ *
+ * @return double
+ *   The value: minimum or more, and less than maximum.
+ */
+static double scale_into_range(const struct random_fill *fill, double number) {
+  double range = fill->maximum - fill->minimum;
+  double value = fill->minimum + number * range;
+  if (value < fill->maximum) {
+    return value;
+  }
+  // The sum was rounded up to the limit.
+  return nextafter(fill->maximum, fill->minimum);
 }
 
 /** {@inheritdoc} */
-int vector_fill_random(struct vector *object, const double min, const double max, vector_uniform_function uniform, void *state) {
-  if (object == NULL || uniform == NULL || !random_limits_are_allowed(min, max)) {
+int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
+  if (vector == NULL || !random_fill_is_allowed(fill)) {
     return 1;
   }
-  double range = max - min;
-  for (int i = 0; i < object->capacity; i++) {
-    double scale = uniform(state);
-    object->items[i] = min + scale * range;
+  for (int i = 0; i < vector->count; i++) {
+    double number = fill->uniform(fill->state);
+    if (!is_uniform_number(number)) {
+      return 1;
+    }
+    vector->items[i] = scale_into_range(fill, number);
   }
   return 0;
 }
 
 /** {@inheritdoc} */
-int vector_copy(const struct vector *src, struct vector *dest) {
-  if (src == NULL || dest == NULL || dest->capacity < src->capacity) {
+int vector_copy(const struct vector *source, struct vector *dest) {
+  if (source == NULL || dest == NULL || source->count != dest->count) {
     return 1;
   }
-  vector_values_copy(src->items, dest->items, src->capacity);
+  vector_values_copy(source->items, dest->items, source->count);
   return 0;
 }

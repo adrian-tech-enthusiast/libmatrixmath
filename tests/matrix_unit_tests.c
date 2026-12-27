@@ -16,16 +16,9 @@
 #define RANDOM_MAX 4.0
 
 /**
- * The room for the name of a check of the limits of random values.
+ * The room for the name of a check of a position.
  */
-#define LIMITS_LABEL_SIZE 160
-
-/**
- * The size of the buffer that holds a boundary case's check label, built with
- * snprintf from the positions of the case; the longest label of the cases
- * below fits with room to spare.
- */
-#define BOUNDARY_CASE_LABEL_SIZE 64
+#define POSITION_NAME_SIZE 64
 
 /**
  * The size of the buffer that holds a Cholesky case's check label, built with
@@ -571,7 +564,7 @@ static int matrix_tests_matrix_by_vector(void) {
   const int set_status = unit_test_set_vector_items(vector_n, vector_values, 6);
   exit_status = unit_test_keep_status(exit_status, set_status);
   matrix_print(matrix_n);
-  vector_println(vector_n);
+  vector_print(vector_n);
   struct vector *vector_o = matrix_mul_vector(matrix_n, vector_n);
   create_status = unit_test_report("matrix_mul_vector(matrix_n, vector_n)", vector_o != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
@@ -581,7 +574,7 @@ static int matrix_tests_matrix_by_vector(void) {
     vector_destroy(vector_n);
     return exit_status;
   }
-  vector_println(vector_o);
+  vector_print(vector_o);
   // Every row of matrix_n is constant, row j holding j + 1, and the items of
   // vector_n sum to 21, so row j of the product is (j + 1) * 21.
   double expected_values[] = {21.0, 42.0, 63.0};
@@ -969,11 +962,12 @@ static int matrix_tests_create_random(void) {
   // The stub generator state starts at the first value of the fixed sequence.
   struct stub_generator_state generator_state;
   generator_state.index = 0;
+  struct random_fill fill = {.minimum = RANDOM_MIN, .maximum = RANDOM_MAX, .uniform = stub_uniform, .state = &generator_state};
   // Create the random matrix with the stub generator.
   int rows = 3;
   int columns = 3;
-  struct matrix *matrix_p = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  int create_status = unit_test_report("matrix_create_random(3, 3, 2.0, 4.0, stub_uniform, &generator_state)", matrix_p != NULL, "gives a result");
+  struct matrix *matrix_p = matrix_create_random(rows, columns, &fill);
+  int create_status = unit_test_report("matrix_create_random(3, 3, &fill)", matrix_p != NULL, "gives a result");
   exit_status = unit_test_keep_status(exit_status, create_status);
   if (matrix_p == NULL) {
     // Nothing to print or to free.
@@ -982,11 +976,12 @@ static int matrix_tests_create_random(void) {
   matrix_print(matrix_p);
   // The nine items are the scaled stub values, row after row.
   double expected_values[] = {2.0, 2.5, 3.0, 3.5, 2.0, 2.5, 3.0, 3.5, 2.0};
-  int item_status = matrix_tests_check_items(matrix_p, rows, columns, expected_values, "matrix_create_random(3, 3, 2.0, 4.0, stub_uniform, &generator_state)");
+  int item_status = matrix_tests_check_items(matrix_p, rows, columns, expected_values, "matrix_create_random(3, 3, &fill)");
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A missing generator fails the creation with NULL.
-  struct matrix *matrix_q = matrix_create_random(rows, columns, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
-  int check_status = unit_test_report("matrix_create_random(3, 3, 2.0, 4.0, NULL, NULL)", matrix_q == NULL, "gives NULL");
+  fill.uniform = NULL;
+  struct matrix *matrix_q = matrix_create_random(rows, columns, &fill);
+  int check_status = unit_test_report("matrix_create_random(3, 3, &fill) without a generator", matrix_q == NULL, "gives NULL");
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(matrix_p);
@@ -1011,6 +1006,7 @@ static int matrix_tests_fill_random(void) {
   // The stub generator state starts at the first value of the fixed sequence.
   struct stub_generator_state generator_state;
   generator_state.index = 0;
+  struct random_fill fill = {.minimum = RANDOM_MIN, .maximum = RANDOM_MAX, .uniform = stub_uniform, .state = &generator_state};
   // Create the matrix to fill.
   int rows = 3;
   int columns = 3;
@@ -1022,87 +1018,26 @@ static int matrix_tests_fill_random(void) {
     return exit_status;
   }
   // Fill the matrix with the scaled stub values.
-  int fill_status = matrix_fill_random(matrix_to_fill, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  int check_status = unit_test_value("matrix_fill_random(matrix_to_fill, 2.0, 4.0, stub_uniform, &generator_state) return value", fill_status, 0, 0.0);
+  int fill_status = matrix_fill_random(matrix_to_fill, &fill);
+  int check_status = unit_test_value("matrix_fill_random(matrix_to_fill, &fill) return value", fill_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   matrix_print(matrix_to_fill);
   // The nine items are the scaled stub values, row after row.
   double expected_values[] = {2.0, 2.5, 3.0, 3.5, 2.0, 2.5, 3.0, 3.5, 2.0};
-  int item_status = matrix_tests_check_items(matrix_to_fill, rows, columns, expected_values, "matrix_fill_random(matrix_to_fill, 2.0, 4.0, stub_uniform, &generator_state)");
+  int item_status = matrix_tests_check_items(matrix_to_fill, rows, columns, expected_values, "matrix_fill_random(matrix_to_fill, &fill)");
   exit_status = unit_test_keep_status(exit_status, item_status);
   // A missing object fails the fill with the error value.
-  fill_status = matrix_fill_random(NULL, RANDOM_MIN, RANDOM_MAX, stub_uniform, &generator_state);
-  check_status = unit_test_value("matrix_fill_random(NULL, 2.0, 4.0, stub_uniform, &generator_state) return value", fill_status, 1, 0.0);
+  fill_status = matrix_fill_random(NULL, &fill);
+  check_status = unit_test_value("matrix_fill_random(NULL, &fill) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // A missing generator fails the fill with the error value.
-  fill_status = matrix_fill_random(matrix_to_fill, RANDOM_MIN, RANDOM_MAX, NULL, NULL);
-  check_status = unit_test_value("matrix_fill_random(matrix_to_fill, 2.0, 4.0, NULL, NULL) return value", fill_status, 1, 0.0);
+  fill.uniform = NULL;
+  fill_status = matrix_fill_random(matrix_to_fill, &fill);
+  check_status = unit_test_value("matrix_fill_random(matrix_to_fill, &fill) return value", fill_status, 1, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
   // Clear the used memory.
   matrix_destroy(matrix_to_fill);
   // Return the exit status.
-  return exit_status;
-}
-
-/**
- * Check that random values refuse one pair of limits.
- *
- * @param const double min
- *   The lower limit.
- * @param const double max
- *   The upper limit.
- *
- * @return int
- *   EXIT_SUCCESS when the fill and the creation fail, no value changes and the
- *   generator isn't called, otherwise EXIT_FAILURE.
- */
-static int matrix_tests_refused_limits(const double min, const double max) {
-  int exit_status = EXIT_SUCCESS;
-  struct stub_generator_state generator_state = {.index = 0};
-  struct matrix *object = matrix_create(1, 2);
-  int fill_status = matrix_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state);
-  int check_status = unit_test_value("matrix_fill_random(object, 7.0, 7.0, stub_uniform, &generator_state) return value", fill_status, 0, 0.0);
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  // The wrong limits: neither the values nor the generator may move.
-  generator_state.index = 0;
-  char check_name[LIMITS_LABEL_SIZE];
-  snprintf(check_name, sizeof(check_name), "matrix_fill_random(object, %g, %g, stub_uniform, &generator_state) return value", min, max);
-  fill_status = matrix_fill_random(object, min, max, stub_uniform, &generator_state);
-  check_status = unit_test_value(check_name, fill_status, 1, 0.0);
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  check_status = unit_test_check_matrix_item(object, 0, 0, 7.0, "the untouched matrix");
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  check_status = unit_test_check_matrix_item(object, 0, 1, 7.0, "the untouched matrix");
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  check_status = unit_test_value("the number of calls to the generator", generator_state.index, 0, 0.0);
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  matrix_destroy(object);
-  // The creation fails with the fill.
-  struct matrix *created = matrix_create_random(1, 2, min, max, stub_uniform, &generator_state);
-  check_status = unit_test_report("matrix_create_random() with these limits", created == NULL, "gives NULL");
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  matrix_destroy(created);
-  return exit_status;
-}
-
-/**
- * Check the limits that give no range for random values: "not a number", an
- * infinite one, a lower limit above the upper one, and two that lie further
- * apart than a double can say.
- *
- * @return int
- *   The constant that represent the exit status.
- */
-static int matrix_tests_random_limits(void) {
-  printf("------------ Matrix Random Limits. ------------\n");
-  const double lower_limits[] = {NAN, 0.0, NAN, -INFINITY, 0.0, INFINITY, 1.0, -DBL_MAX};
-  const double upper_limits[] = {1.0, NAN, NAN, 0.0, INFINITY, INFINITY, 0.5, DBL_MAX};
-  const size_t pair_count = sizeof(lower_limits) / sizeof(lower_limits[0]);
-  int exit_status = EXIT_SUCCESS;
-  for (size_t i = 0; i < pair_count; i++) {
-    int pair_status = matrix_tests_refused_limits(lower_limits[i], upper_limits[i]);
-    exit_status = unit_test_keep_status(exit_status, pair_status);
-  }
   return exit_status;
 }
 
@@ -1198,54 +1133,89 @@ static int matrix_tests_set(void) {
 }
 
 /**
- * Check the boundary check: matrix_check_boundaries answers 1 for a position
- * inside the matrix and 0 for a position outside it, or a missing matrix.
+ * A position, and whether a matrix with 2 rows and 3 columns has it.
+ */
+struct position_case {
+
+  /**
+   * The row.
+   *
+   * @var int row.
+   */
+  int row;
+
+  /**
+   * The column.
+   *
+   * @var int column.
+   */
+  int column;
+
+  /**
+   * 1 when the matrix has the position, otherwise 0.
+   *
+   * @var int is_inside.
+   */
+  int is_inside;
+};
+
+/**
+ * The corners of the matrix, and the positions just outside of it.
+ */
+static const struct position_case position_cases[] = {
+  {0, 0, 1},
+  {0, 2, 1},
+  {1, 0, 1},
+  {1, 2, 1},
+  {2, 0, 0},
+  {0, 3, 0},
+  {-1, 0, 0},
+  {0, -1, 0},
+};
+
+/**
+ * Check that matrix_get() and matrix_set() agree about one position.
+ *
+ * @param struct matrix *matrix
+ *   The matrix with 2 rows and 3 columns, whose values are 0.
+ * @param const struct position_case *test
+ *   The position.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when both give the place, or both give NULL; otherwise
+ *   EXIT_FAILURE.
  */
-static int matrix_tests_check_boundaries(void) {
-  printf("------------ Matrix check boundaries. ------------\n");
-  // Keep the exit status of every check.
+static int matrix_tests_check_position(struct matrix *matrix, const struct position_case *test) {
+  double *expected_place = test->is_inside ? &matrix->items[test->row * 3 + test->column] : NULL;
+  double *read_place = matrix_get(matrix, test->row, test->column);
+  double *written_place = matrix_set(matrix, test->row, test->column, 0.0);
+  char name[POSITION_NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "position (%d, %d) of a 2x3 matrix", test->row, test->column);
+  return unit_test_report(name, read_place == expected_place && written_place == expected_place, test->is_inside ? "is there" : "gives NULL");
+}
+
+/**
+ * Check positions inside a matrix, outside of it, and in no matrix.
+ *
+ * @return int
+ *   EXIT_SUCCESS or EXIT_FAILURE.
+ */
+static int matrix_tests_positions(void) {
+  printf("------------ Matrix positions. ------------\n");
+  struct matrix *matrix = matrix_create(2, 3);
+  if (matrix == NULL) {
+    return unit_test_report("matrix_create(2, 3)", 0, "gives a result");
+  }
   int exit_status = EXIT_SUCCESS;
-  // The matrix of the position checks: two rows and three columns.
-  struct matrix *object = matrix_create(2, 3);
-  int create_status = unit_test_report("matrix_create(2, 3)", object != NULL, "gives a result");
-  exit_status = unit_test_keep_status(exit_status, create_status);
-  if (object == NULL) {
-    // Nothing to check or to free.
-    return EXIT_FAILURE;
+  for (size_t i = 0; i < sizeof(position_cases) / sizeof(position_cases[0]); i++) {
+    int case_status = matrix_tests_check_position(matrix, &position_cases[i]);
+    exit_status = unit_test_keep_status(exit_status, case_status);
   }
-  // Each row is the row position, the column position and the answer the check
-  // expects: 1 inside the matrix, 0 outside it.
-  int boundary_cases[][3] = {
-      {0, 0, 1},
-      {1, 2, 1},
-      {2, 0, 0},
-      {0, 3, 0},
-      {-1, 0, 0},
-      {0, -1, 0}};
-  int case_count = sizeof(boundary_cases) / sizeof(boundary_cases[0]);
-  for (int i = 0; i < case_count; i++) {
-    int row_position = boundary_cases[i][0];
-    int column_position = boundary_cases[i][1];
-    int expected_answer = boundary_cases[i][2];
-    // The label names the positions of the case, so a failure says which
-    // position failed.
-    char case_label[BOUNDARY_CASE_LABEL_SIZE];
-    snprintf(case_label, sizeof(case_label), "matrix_check_boundaries(object, %d, %d)", row_position, column_position);
-    int actual_answer = matrix_check_boundaries(object, row_position, column_position);
-    int check_status = unit_test_value(case_label, actual_answer, expected_answer, 0.0);
-    exit_status = unit_test_keep_status(exit_status, check_status);
-  }
-  // A missing matrix fails the check with 0.
-  int actual_answer = matrix_check_boundaries(NULL, 0, 0);
-  int check_status = unit_test_value("matrix_check_boundaries(NULL, 0, 0)", actual_answer, 0, 0.0);
-  exit_status = unit_test_keep_status(exit_status, check_status);
-  // Clear the used memory.
-  matrix_destroy(object);
-  // Return the exit status.
-  return exit_status;
+  matrix_destroy(matrix);
+  const double *read_place = matrix_get(NULL, 0, 0);
+  const double *written_place = matrix_set(NULL, 0, 0, 1.0);
+  int missing_status = unit_test_report("a position in no matrix", read_place == NULL && written_place == NULL, "gives NULL");
+  return unit_test_keep_status(exit_status, missing_status);
 }
 
 /**
@@ -1653,18 +1623,18 @@ static int matrix_tests_cholesky_check_untouched_matrix(struct matrix *matrix, i
  *
  * @param struct vector *vector
  *   The vector the failing call was given as its destination.
- * @param int capacity
- *   The capacity of the vector.
+ * @param int count
+ *   The number of values in the vector.
  * @param const char *object_name
  *   The name of the checked operation, for the report.
  *
  * @return int
  *   The constant that represent the exit status.
  */
-static int matrix_tests_cholesky_check_untouched_vector(struct vector *vector, int capacity, const char *object_name) {
+static int matrix_tests_cholesky_check_untouched_vector(struct vector *vector, int count, const char *object_name) {
   // Keep the exit status of every check.
   int exit_status = EXIT_SUCCESS;
-  for (int i = 0; i < capacity; i++) {
+  for (int i = 0; i < count; i++) {
     int item_status = unit_test_check_vector_item(vector, i, 99.0, object_name);
     exit_status = unit_test_keep_status(exit_status, item_status);
   }
@@ -2248,7 +2218,7 @@ static int matrix_tests_cholesky_solve(void) {
   int solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution);
   check_status = unit_test_value("matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value", solve_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
-  vector_println(solution);
+  vector_print(solution);
   int solution_status = matrix_tests_cholesky_check_solution(solution, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution)");
   exit_status = unit_test_keep_status(exit_status, solution_status);
   // Clear the used memory.
@@ -2311,7 +2281,7 @@ static int matrix_tests_cholesky_solve_after_factorization(void) {
   int solve_status = matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution);
   check_status = unit_test_value("matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution) return value", solve_status, 0, 0.0);
   exit_status = unit_test_keep_status(exit_status, check_status);
-  vector_println(solution);
+  vector_print(solution);
   int solution_status = matrix_tests_cholesky_check_solution(solution, "matrix_cholesky_solve_dest(factor, right_hand_side_vector, solution)");
   exit_status = unit_test_keep_status(exit_status, solution_status);
   // Clear the used memory.
@@ -2662,8 +2632,6 @@ static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *mat
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_fill_random();
   exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_random_limits();
-  exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_missing_operand_results(matrix_a, matrix_b);
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_missing_operand_status(matrix_a, matrix_b);
@@ -2672,7 +2640,7 @@ static int matrix_tests_run_sections(struct matrix *matrix_a, struct matrix *mat
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_set();
   exit_status = unit_test_keep_status(exit_status, section_status);
-  section_status = matrix_tests_check_boundaries();
+  section_status = matrix_tests_positions();
   exit_status = unit_test_keep_status(exit_status, section_status);
   section_status = matrix_tests_dest_operations();
   exit_status = unit_test_keep_status(exit_status, section_status);

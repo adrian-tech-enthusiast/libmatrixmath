@@ -6,11 +6,6 @@
 #include "stub_generator.h"
 
 /**
- * The number of vectors in the list that one job creates.
- */
-#define LIST_SIZE 3
-
-/**
  * The rows and columns of a matrix with more values than an int can count:
  * 46341 * 46341 is 2147488281.
  */
@@ -118,7 +113,7 @@ static enum job_result check_vector(struct vector *result, const double *expecte
     return JOB_REFUSED;
   }
   enum job_result job_result = JOB_WRONG;
-  if (result->capacity == count) {
+  if (result->count == count) {
     job_result = compare_values(result->items, expected, count);
   }
   vector_destroy(result);
@@ -169,22 +164,6 @@ static enum job_result create_vector(const struct operands *operands) {
 }
 
 /**
- * Creates a vector of zeros.
- *
- * @param const struct operands *operands
- *   What the jobs calculate with.
- *
- * @return enum job_result
- *   How the job ended.
- */
-static enum job_result create_zeros(const struct operands *operands) {
-  (void)operands;
-  const double expected[] = {0.0, 0.0};
-  struct vector *result = vector_create_zeros(2);
-  return check_vector(result, expected, 2);
-}
-
-/**
  * Creates a vector with one value everywhere.
  *
  * @param const struct operands *operands
@@ -214,7 +193,8 @@ static enum job_result create_random_vector(const struct operands *operands) {
   const double expected[] = {2.0, 2.5};
   // The generator gives 0 and 0.25, for the range from 2 to 4.
   struct stub_generator_state state = {0};
-  struct vector *result = vector_create_random(2, 2.0, 4.0, stub_uniform, &state);
+  const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
+  struct vector *result = vector_create_random(2, &fill);
   return check_vector(result, expected, 2);
 }
 
@@ -383,7 +363,8 @@ static enum job_result create_random_matrix(const struct operands *operands) {
   const double expected[] = {2.0, 2.5, 3.0, 3.5};
   // The generator gives 0, 0.25, 0.5 and 0.75, for the range from 2 to 4.
   struct stub_generator_state state = {0};
-  struct matrix *result = matrix_create_random(2, 2, 2.0, 4.0, stub_uniform, &state);
+  const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
+  struct matrix *result = matrix_create_random(2, 2, &fill);
   return check_matrix(result, expected, 2, 2);
 }
 
@@ -494,30 +475,6 @@ static enum job_result convert_to_matrix(const struct operands *operands) {
 }
 
 /**
- * Creates a list of vectors. Each place in it must be NULL.
- *
- * @param const struct operands *operands
- *   What the jobs calculate with.
- *
- * @return enum job_result
- *   How the job ended.
- */
-static enum job_result create_list(const struct operands *operands) {
-  (void)operands;
-  struct vector **list = vector_create_multiple(LIST_SIZE);
-  if (list == NULL) {
-    return JOB_REFUSED;
-  }
-  int null_count = 0;
-  for (int i = 0; i < LIST_SIZE; i++) {
-    null_count += (list[i] == NULL);
-    list[i] = NULL;
-  }
-  vector_destroy_multiple(list, LIST_SIZE);
-  return (null_count == LIST_SIZE) ? JOB_DONE : JOB_WRONG;
-}
-
-/**
  * Asks for sizes that must be refused, before the first allocation: a matrix with
  * more values than an int can count, and sizes of 0 and less.
  *
@@ -540,10 +497,8 @@ static enum job_result ask_for_wrong_sizes(const struct operands *operands) {
   }
   for (int size = -1; size <= 0; size++) {
     struct vector *vector = vector_create(size);
-    struct vector **list = vector_create_multiple(size);
-    if (vector != NULL || list != NULL) {
+    if (vector != NULL) {
       vector_destroy(vector);
-      vector_destroy_multiple(list, size);
       return JOB_WRONG;
     }
   }
@@ -601,7 +556,6 @@ static int check_all_jobs(const struct operands *operands, struct allocator_coun
   // A vector or a matrix is two blocks: the object and its values.
   const struct allocating_job jobs[] = {
     {"vector_create()", create_vector, 2},
-    {"vector_create_zeros()", create_zeros, 2},
     {"vector_create_with_value()", create_with_value, 2},
     {"vector_create_random()", create_random_vector, 2},
     {"vector_clone()", clone_vector, 2},
@@ -622,7 +576,6 @@ static int check_all_jobs(const struct operands *operands, struct allocator_coun
     {"matrix_scalar_mul()", scale_matrix, 2},
     {"matrix_transpose()", transpose_matrix, 2},
     {"vector_to_matrix()", convert_to_matrix, 2},
-    {"vector_create_multiple()", create_list, 1},
     {"Sizes that are refused", ask_for_wrong_sizes, 0}
   };
   int failure_count = 0;

@@ -114,18 +114,43 @@ int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
 }
 
 /**
- * Tell whether the solve can divide by every value on the diagonal.
+ * Tell whether a row can belong to a factor: a finite positive value on the
+ * diagonal, and zeros behind it.
  *
- * @param const struct matrix *l
- *   The factor L, a square matrix.
+ * @param const double *row
+ *   The row.
+ * @param int i
+ *   Which row it is, so where its diagonal value stands.
+ * @param int count
+ *   The number of values in the row.
  *
  * @return int
- *   1 when each of them is a finite number other than 0, otherwise 0.
+ *   1 when it can, otherwise 0.
  */
-static int diagonal_is_usable(const struct matrix *l) {
-  for (int i = 0; i < l->rows; i++) {
-    const double *row = &l->items[i * l->columns];
-    if (!isfinite(row[i]) || row[i] == 0.0) {
+static int is_factor_row(const double *row, int i, int count) {
+  int nonzero_count = 0;
+  for (int k = i + 1; k < count; k++) {
+    nonzero_count += row[k] != 0.0;
+  }
+  return is_finite_positive(row[i]) && nonzero_count == 0;
+}
+
+/**
+ * Tell whether a matrix can be a factor, as matrix_cholesky_dest() writes it.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ *
+ * @return int
+ *   1 when it is square and every row can belong to a factor, otherwise 0.
+ */
+static int is_factor(const struct matrix *matrix) {
+  if (matrix->rows != matrix->columns) {
+    return 0;
+  }
+  for (int i = 0; i < matrix->rows; i++) {
+    const double *row = &matrix->items[i * matrix->columns];
+    if (!is_factor_row(row, i, matrix->columns)) {
       return 0;
     }
   }
@@ -138,16 +163,16 @@ static int diagonal_is_usable(const struct matrix *l) {
  * Formula: y(i) is b(i) minus the sum of L(i, k) * y(k) for k < i, divided by
  * L(i, i).
  *
- * @param const struct matrix *l
+ * @param const struct matrix *factor
  *   The factor L.
  * @param const double *b
  *   The right-hand side.
  * @param double *y
  *   Room for the solution. It may be b itself.
  */
-static void substitute_forward(const struct matrix *l, const double *b, double *y) {
-  for (int i = 0; i < l->rows; i++) {
-    const double *row = &l->items[i * l->columns];
+static void substitute_forward(const struct matrix *factor, const double *b, double *y) {
+  for (int i = 0; i < factor->rows; i++) {
+    const double *row = &factor->items[i * factor->columns];
     double remainder = subtract_products(b[i], row, y, i);
     y[i] = remainder / row[i];
   }
@@ -159,37 +184,56 @@ static void substitute_forward(const struct matrix *l, const double *b, double *
  * Formula: x(i) is y(i) minus the sum of L(k, i) * x(k) for k > i, divided by
  * L(i, i).
  *
- * @param const struct matrix *l
+ * @param const struct matrix *factor
  *   The factor L.
  * @param double *x
  *   The right-hand side y, which becomes the solution x.
  */
-static void substitute_backward(const struct matrix *l, double *x) {
-  for (int i = l->rows - 1; i >= 0; i--) {
+static void substitute_backward(const struct matrix *factor, double *x) {
+  for (int i = factor->rows - 1; i >= 0; i--) {
     double remainder = x[i];
-    for (int k = i + 1; k < l->rows; k++) {
-      int l_index = (k * l->columns) + i;
-      double product = l->items[l_index] * x[k];
+    for (int k = i + 1; k < factor->rows; k++) {
+      int index = (k * factor->columns) + i;
+      double product = factor->items[index] * x[k];
       remainder = remainder - product;
     }
-    int diagonal_index = (i * l->columns) + i;
-    x[i] = remainder / l->items[diagonal_index];
+    int diagonal_index = (i * factor->columns) + i;
+    x[i] = remainder / factor->items[diagonal_index];
   }
 }
 
+/**
+ * Tell whether every value of a vector is finite.
+ *
+ * @param const struct vector *vector
+ *   The vector.
+ *
+ * @return int
+ *   1 when they are, otherwise 0.
+ */
+static int all_are_finite(const struct vector *vector) {
+  for (int i = 0; i < vector->count; i++) {
+    if (!isfinite(vector->items[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 /** {@inheritdoc} */
-int matrix_cholesky_solve_dest(const struct matrix *l, const struct vector *b, struct vector *dest) {
-  if (l == NULL || b == NULL || dest == NULL) {
+int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest) {
+  if (factor == NULL || b == NULL || dest == NULL) {
     return 1;
   }
-  if (l->rows != l->columns || b->capacity != l->rows || dest->capacity != l->rows) {
+  if (b->count != factor->rows || dest->count != factor->rows || !is_factor(factor)) {
     return 1;
   }
-  // The whole diagonal comes first, so a refused solve leaves dest as it was.
-  if (!diagonal_is_usable(l)) {
+  substitute_forward(factor, b->items, dest->items);
+  substitute_backward(factor, dest->items);
+  // A NaN or an infinity in the factor or in b always reaches the solution, but
+  // for an infinity on the diagonal, which is_factor() refuses.
+  if (!all_are_finite(dest)) {
     return 1;
   }
-  substitute_forward(l, b->items, dest->items);
-  substitute_backward(l, dest->items);
   return 0;
 }
