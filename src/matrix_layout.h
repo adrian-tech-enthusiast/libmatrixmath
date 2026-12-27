@@ -18,7 +18,7 @@
  * @return int
  *   1 when both are positive and an int can count the values, otherwise 0.
  */
-int matrix_size_is_allowed(int rows, int columns);
+int matrix_internal_size_is_allowed(int rows, int columns);
 
 /**
  * Tell whether a matrix is there and has values.
@@ -30,7 +30,7 @@ int matrix_size_is_allowed(int rows, int columns);
  *   1 when it has its array and an allowed size, otherwise 0. A struct that was
  *   only set to 0 has neither.
  */
-int matrix_has_values(const struct matrix *matrix);
+int matrix_internal_has_values(const struct matrix *matrix);
 
 /**
  * Count the values of a matrix.
@@ -40,9 +40,9 @@ int matrix_has_values(const struct matrix *matrix);
  *
  * @return int
  *   Its rows times its columns. An int holds this for every matrix that
- *   matrix_has_values().
+ *   matrix_internal_has_values().
  */
-int matrix_value_count(const struct matrix *matrix);
+int matrix_internal_value_count(const struct matrix *matrix);
 
 /**
  * Tell whether two matrices have values, in the same rows and columns.
@@ -55,7 +55,7 @@ int matrix_value_count(const struct matrix *matrix);
  * @return int
  *   1 when both have values and the same size, otherwise 0.
  */
-int matrix_has_same_size(const struct matrix *a, const struct matrix *b);
+int matrix_internal_has_same_size(const struct matrix *a, const struct matrix *b);
 
 /**
  * Tell whether a matrix can take the results of an operation with another one.
@@ -69,6 +69,6 @@ int matrix_has_same_size(const struct matrix *a, const struct matrix *b);
  *   1 when both have values and the same size, and their values are one array or
  *   don't overlap; otherwise 0.
  */
-int matrix_can_take_result(const struct matrix *dest, const struct matrix *operand);
+int matrix_internal_can_take_result(const struct matrix *dest, const struct matrix *operand);
 
 #endif // MATRIX_LAYOUT_H

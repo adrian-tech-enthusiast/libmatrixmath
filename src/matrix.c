@@ -11,7 +11,7 @@
 
 /** {@inheritdoc} */
 struct matrix *matrix_create(int rows, int columns) {
-  if (!matrix_size_is_allowed(rows, columns)) {
+  if (!matrix_internal_size_is_allowed(rows, columns)) {
     return NULL;
   }
   struct matrix *matrix = allocator_allocate(1, sizeof(*matrix));
@@ -20,7 +20,7 @@ struct matrix *matrix_create(int rows, int columns) {
   }
   matrix->rows = rows;
   matrix->columns = columns;
-  int value_count = matrix_value_count(matrix);
+  int value_count = matrix_internal_value_count(matrix);
   matrix->items = allocator_allocate_zeroed((size_t)value_count, sizeof(double));
   if (matrix->items == NULL) {
     matrix_destroy(matrix);
@@ -38,44 +38,44 @@ struct matrix *matrix_from_array(const double *array, int rows, int columns) {
   if (matrix == NULL) {
     return NULL;
   }
-  int value_count = matrix_value_count(matrix);
-  vector_values_copy(array, matrix->items, value_count);
+  int value_count = matrix_internal_value_count(matrix);
+  matrixmath_internal_values_copy(array, matrix->items, value_count);
   return matrix;
 }
 
 /** {@inheritdoc} */
 int matrix_fill(struct matrix *matrix, double value) {
-  if (!matrix_has_values(matrix)) {
+  if (!matrix_internal_has_values(matrix)) {
     return 1;
   }
-  int value_count = matrix_value_count(matrix);
-  vector_values_fill(matrix->items, value_count, value);
+  int value_count = matrix_internal_value_count(matrix);
+  matrixmath_internal_values_fill(matrix->items, value_count, value);
   return 0;
 }
 
 /** {@inheritdoc} */
 int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows, int columns) {
-  if (!matrix_has_values(matrix) || array == NULL) {
+  if (!matrix_internal_has_values(matrix) || array == NULL) {
     return 1;
   }
   if (rows != matrix->rows || columns != matrix->columns) {
     return 1;
   }
-  int value_count = matrix_value_count(matrix);
-  if (!vector_values_can_replace(array, matrix->items, value_count)) {
+  int value_count = matrix_internal_value_count(matrix);
+  if (!matrixmath_internal_values_can_replace(array, matrix->items, value_count)) {
     return 1;
   }
-  vector_values_copy(array, matrix->items, value_count);
+  matrixmath_internal_values_copy(array, matrix->items, value_count);
   return 0;
 }
 
 /** {@inheritdoc} */
 int matrix_copy(const struct matrix *source, struct matrix *dest) {
-  if (!matrix_can_take_result(dest, source)) {
+  if (!matrix_internal_can_take_result(dest, source)) {
     return 1;
   }
-  int value_count = matrix_value_count(source);
-  vector_values_copy(source->items, dest->items, value_count);
+  int value_count = matrix_internal_value_count(source);
+  matrixmath_internal_values_copy(source->items, dest->items, value_count);
   return 0;
 }
 

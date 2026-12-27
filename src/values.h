@@ -7,7 +7,7 @@
  *
  * The array of the results may be the array of an operand: each value is read
  * before the result is written to its place. An array that begins inside another
- * one is refused before, with vector_values_can_replace().
+ * one is refused before, with matrixmath_internal_values_can_replace().
  */
 #ifndef VALUES_H
 #define VALUES_H
@@ -22,7 +22,7 @@
  * @param int count
  *   The number of values.
  */
-void vector_values_copy(const double *source, double *copies, int count);
+void matrixmath_internal_values_copy(const double *source, double *copies, int count);
 
 /**
  * Set every value of an array to one number.
@@ -34,7 +34,7 @@ void vector_values_copy(const double *source, double *copies, int count);
  * @param double value
  *   The number.
  */
-void vector_values_fill(double *values, int count, double value);
+void matrixmath_internal_values_fill(double *values, int count, double value);
 
 /**
  * Add two arrays, value by value.
@@ -48,7 +48,7 @@ void vector_values_fill(double *values, int count, double value);
  * @param int count
  *   The number of values in each array.
  */
-void vector_values_add(const double *a, const double *b, double *sums, int count);
+void matrixmath_internal_values_add(const double *a, const double *b, double *sums, int count);
 
 /**
  * Subtract an array from another one, value by value: a[i] - b[i].
@@ -62,7 +62,7 @@ void vector_values_add(const double *a, const double *b, double *sums, int count
  * @param int count
  *   The number of values in each array.
  */
-void vector_values_subtract(const double *a, const double *b, double *differences, int count);
+void matrixmath_internal_values_subtract(const double *a, const double *b, double *differences, int count);
 
 /**
  * Multiply every value of an array by one number.
@@ -76,7 +76,7 @@ void vector_values_subtract(const double *a, const double *b, double *difference
  * @param int count
  *   The number of values.
  */
-void vector_values_scale(double scalar, const double *values, double *products, int count);
+void matrixmath_internal_values_scale(double scalar, const double *values, double *products, int count);
 
 /**
  * Add the products of two arrays: the sum of a[i] * b[i].
@@ -93,7 +93,7 @@ void vector_values_scale(double scalar, const double *values, double *products, 
  * @return double
  *   The sum.
  */
-double vector_values_dot_product(const double *a, const double *b, int count);
+double matrixmath_internal_values_dot_product(const double *a, const double *b, int count);
 
 /**
  * Tell whether results may be written into an array while another one is read.
@@ -110,6 +110,6 @@ double vector_values_dot_product(const double *a, const double *b, int count);
  *   other. A result would then take the place of a value that isn't read yet, or
  *   change an operand that the caller wants to keep.
  */
-int vector_values_can_replace(const double *operand, const double *dest, int count);
+int matrixmath_internal_values_can_replace(const double *operand, const double *dest, int count);
 
 #endif // VALUES_H

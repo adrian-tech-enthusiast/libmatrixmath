@@ -9,7 +9,7 @@
 
 /** {@inheritdoc} */
 void vector_print(const struct vector *vector) {
-  if (!vector_has_values(vector)) {
+  if (!vector_internal_has_values(vector)) {
     return;
   }
   printf("[");

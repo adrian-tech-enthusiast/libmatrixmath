@@ -60,32 +60,32 @@ static int has_same_size(const struct matrix *a, const struct matrix *b) {
 }
 
 /** {@inheritdoc} */
-int matrix_size_is_allowed(int rows, int columns) {
+int matrix_internal_size_is_allowed(int rows, int columns) {
   return size_is_allowed(rows, columns);
 }
 
 /** {@inheritdoc} */
-int matrix_has_values(const struct matrix *matrix) {
+int matrix_internal_has_values(const struct matrix *matrix) {
   return has_values(matrix);
 }
 
 /** {@inheritdoc} */
-int matrix_value_count(const struct matrix *matrix) {
+int matrix_internal_value_count(const struct matrix *matrix) {
   return matrix->rows * matrix->columns;
 }
 
 /** {@inheritdoc} */
-int matrix_has_same_size(const struct matrix *a, const struct matrix *b) {
+int matrix_internal_has_same_size(const struct matrix *a, const struct matrix *b) {
   return has_same_size(a, b);
 }
 
 /** {@inheritdoc} */
-int matrix_can_take_result(const struct matrix *dest, const struct matrix *operand) {
+int matrix_internal_can_take_result(const struct matrix *dest, const struct matrix *operand) {
   if (!has_same_size(dest, operand)) {
     return 0;
   }
   int value_count = dest->rows * dest->columns;
-  return vector_values_can_replace(operand->items, dest->items, value_count);
+  return matrixmath_internal_values_can_replace(operand->items, dest->items, value_count);
 }
 
 /**

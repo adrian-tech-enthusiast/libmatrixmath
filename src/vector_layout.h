@@ -17,7 +17,7 @@
  *   1 when it has at least one value, otherwise 0. A struct that was only set
  *   to 0 has none, and neither has one whose array was forgotten.
  */
-int vector_has_values(const struct vector *vector);
+int vector_internal_has_values(const struct vector *vector);
 
 /**
  * Tell whether two vectors have values, and the same number of them.
@@ -30,7 +30,7 @@ int vector_has_values(const struct vector *vector);
  * @return int
  *   1 when both have as many values, and at least one, otherwise 0.
  */
-int vector_has_same_size(const struct vector *a, const struct vector *b);
+int vector_internal_has_same_size(const struct vector *a, const struct vector *b);
 
 /**
  * Tell whether a vector can take the results of an operation with another one.
@@ -44,6 +44,6 @@ int vector_has_same_size(const struct vector *a, const struct vector *b);
  *   1 when both have values and the same size, and their values are one array or
  *   don't overlap; otherwise 0.
  */
-int vector_can_take_result(const struct vector *dest, const struct vector *operand);
+int vector_internal_can_take_result(const struct vector *dest, const struct vector *operand);
 
 #endif // VECTOR_LAYOUT_H

@@ -34,44 +34,44 @@ struct vector *vector_create_with_value(int count, double value) {
   if (vector == NULL) {
     return NULL;
   }
-  vector_values_fill(vector->items, count, value);
+  matrixmath_internal_values_fill(vector->items, count, value);
   return vector;
 }
 
 /** {@inheritdoc} */
 int vector_fill(struct vector *vector, double value) {
-  if (!vector_has_values(vector)) {
+  if (!vector_internal_has_values(vector)) {
     return 1;
   }
-  vector_values_fill(vector->items, vector->count, value);
+  matrixmath_internal_values_fill(vector->items, vector->count, value);
   return 0;
 }
 
 /** {@inheritdoc} */
 int vector_copy(const struct vector *source, struct vector *dest) {
-  if (!vector_can_take_result(dest, source)) {
+  if (!vector_internal_can_take_result(dest, source)) {
     return 1;
   }
-  vector_values_copy(source->items, dest->items, source->count);
+  matrixmath_internal_values_copy(source->items, dest->items, source->count);
   return 0;
 }
 
 /** {@inheritdoc} */
 struct vector *vector_clone(const struct vector *vector) {
-  if (!vector_has_values(vector)) {
+  if (!vector_internal_has_values(vector)) {
     return NULL;
   }
   struct vector *copy = vector_create(vector->count);
   if (copy == NULL) {
     return NULL;
   }
-  vector_values_copy(vector->items, copy->items, vector->count);
+  matrixmath_internal_values_copy(vector->items, copy->items, vector->count);
   return copy;
 }
 
 /** {@inheritdoc} */
 struct vector *vector_concatenate(const struct vector *a, const struct vector *b) {
-  if (!vector_has_values(a) || !vector_has_values(b)) {
+  if (!vector_internal_has_values(a) || !vector_internal_has_values(b)) {
     return NULL;
   }
   // An int counts the values, so a longer result can't exist.
@@ -84,8 +84,8 @@ struct vector *vector_concatenate(const struct vector *a, const struct vector *b
     return NULL;
   }
   double *behind_a = &result->items[a->count];
-  vector_values_copy(a->items, result->items, a->count);
-  vector_values_copy(b->items, behind_a, b->count);
+  matrixmath_internal_values_copy(a->items, result->items, a->count);
+  matrixmath_internal_values_copy(b->items, behind_a, b->count);
   return result;
 }
 

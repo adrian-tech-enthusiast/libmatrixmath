@@ -66,7 +66,7 @@ static double scale_into_range(const struct random_fill *fill, double number) {
 
 /** {@inheritdoc} */
 int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
-  if (!vector_has_values(vector) || !random_fill_is_allowed(fill)) {
+  if (!vector_internal_has_values(vector) || !random_fill_is_allowed(fill)) {
     return 1;
   }
   for (int i = 0; i < vector->count; i++) {
@@ -81,11 +81,11 @@ int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
 
 /** {@inheritdoc} */
 int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
-  if (!matrix_has_values(matrix)) {
+  if (!matrix_internal_has_values(matrix)) {
     return 1;
   }
   // The rows stand one after the other, so they are filled like one long vector.
-  int value_count = matrix_value_count(matrix);
+  int value_count = matrix_internal_value_count(matrix);
   struct vector values = {.items = matrix->items, .count = value_count};
   return vector_fill_random(&values, fill);
 }

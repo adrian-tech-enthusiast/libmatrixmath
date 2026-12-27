@@ -172,8 +172,8 @@ static int is_factor(const struct matrix *matrix) {
  * @return int
  *   1 when it does, otherwise 0.
  */
-static int overlaps_factor(const struct vector *dest, const struct matrix *factor) {
-  int factor_count = matrix_value_count(factor);
+static int has_memory_of_factor(const struct vector *dest, const struct matrix *factor) {
+  int factor_count = matrix_internal_value_count(factor);
   size_t factor_size = (size_t)factor_count * sizeof(double);
   size_t dest_size = (size_t)dest->count * sizeof(double);
   return allocator_blocks_overlap(factor->items, factor_size, dest->items, dest_size);
@@ -244,7 +244,7 @@ static int all_are_finite(const struct vector *vector) {
 
 /** {@inheritdoc} */
 int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
-  if (!matrix_can_take_result(dest, a) || a->rows != a->columns) {
+  if (!matrix_internal_can_take_result(dest, a) || a->rows != a->columns) {
     return 1;
   }
   for (int i = 0; i < a->rows; i++) {
@@ -258,10 +258,10 @@ int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
 
 /** {@inheritdoc} */
 int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest) {
-  if (!matrix_has_values(factor) || !vector_can_take_result(dest, b)) {
+  if (!matrix_internal_has_values(factor) || !vector_internal_can_take_result(dest, b)) {
     return 1;
   }
-  if (overlaps_factor(dest, factor)) {
+  if (has_memory_of_factor(dest, factor)) {
     return 1;
   }
   if (b->count != factor->rows || !is_factor(factor)) {
