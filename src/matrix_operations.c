@@ -1,58 +1,63 @@
 /**
- * @file matrix_algebraic_operations.c
+ * @file matrix_operations.c
  * @brief Calculate with matrices: sums, differences, products and the transpose.
+ *
+ * Each operation asks matrix_layout.h whether the sizes fit. It takes a new matrix
+ * for the result, or the caller's one when its name ends in _dest. Then it hands
+ * the arrays to a loop: one of values.h, or its own.
  */
+
 #include <stddef.h>
-#include "../../include/matrixmath.h"
-#include "../values.h"
-#include "../vector/vector_layout.h"
+#include "../include/matrixmath.h"
 #include "matrix_layout.h"
+#include "values.h"
+#include "vector_layout.h"
 
 /** {@inheritdoc} */
 struct matrix *matrix_add(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_has_same_size(a, b)) {
+  if (!matrix_internal_has_same_size(a, b)) {
     return NULL;
   }
   struct matrix *sums = matrix_create(a->rows, a->columns);
   if (sums == NULL) {
     return NULL;
   }
-  int value_count = matrix_value_count(a);
-  vector_values_add(a->items, b->items, sums->items, value_count);
+  int value_count = matrix_internal_value_count(a);
+  matrixmath_internal_values_add(a->items, b->items, sums->items, value_count);
   return sums;
 }
 
 /** {@inheritdoc} */
 int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
-  if (!matrix_can_take_result(dest, a) || !matrix_can_take_result(dest, b)) {
+  if (!matrix_internal_can_take_result(dest, a) || !matrix_internal_can_take_result(dest, b)) {
     return 1;
   }
-  int value_count = matrix_value_count(a);
-  vector_values_add(a->items, b->items, dest->items, value_count);
+  int value_count = matrix_internal_value_count(a);
+  matrixmath_internal_values_add(a->items, b->items, dest->items, value_count);
   return 0;
 }
 
 /** {@inheritdoc} */
 struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_has_same_size(a, b)) {
+  if (!matrix_internal_has_same_size(a, b)) {
     return NULL;
   }
   struct matrix *differences = matrix_create(a->rows, a->columns);
   if (differences == NULL) {
     return NULL;
   }
-  int value_count = matrix_value_count(a);
-  vector_values_subtract(a->items, b->items, differences->items, value_count);
+  int value_count = matrix_internal_value_count(a);
+  matrixmath_internal_values_subtract(a->items, b->items, differences->items, value_count);
   return differences;
 }
 
 /** {@inheritdoc} */
 int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest) {
-  if (!matrix_can_take_result(dest, a) || !matrix_can_take_result(dest, b)) {
+  if (!matrix_internal_can_take_result(dest, a) || !matrix_internal_can_take_result(dest, b)) {
     return 1;
   }
-  int value_count = matrix_value_count(a);
-  vector_values_subtract(a->items, b->items, dest->items, value_count);
+  int value_count = matrix_internal_value_count(a);
+  matrixmath_internal_values_subtract(a->items, b->items, dest->items, value_count);
   return 0;
 }
 
@@ -99,7 +104,7 @@ static void multiply_row(const double *row, const struct matrix *matrix, double 
 
 /** {@inheritdoc} */
 struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_has_values(a) || !matrix_has_values(b) || a->columns != b->rows) {
+  if (!matrix_internal_has_values(a) || !matrix_internal_has_values(b) || a->columns != b->rows) {
     return NULL;
   }
   struct matrix *product = matrix_create(a->rows, b->columns);
@@ -116,31 +121,31 @@ struct matrix *matrix_mul(const struct matrix *a, const struct matrix *b) {
 
 /** {@inheritdoc} */
 struct matrix *matrix_scalar_mul(double scalar, const struct matrix *matrix) {
-  if (!matrix_has_values(matrix)) {
+  if (!matrix_internal_has_values(matrix)) {
     return NULL;
   }
   struct matrix *products = matrix_create(matrix->rows, matrix->columns);
   if (products == NULL) {
     return NULL;
   }
-  int value_count = matrix_value_count(matrix);
-  vector_values_scale(scalar, matrix->items, products->items, value_count);
+  int value_count = matrix_internal_value_count(matrix);
+  matrixmath_internal_values_scale(scalar, matrix->items, products->items, value_count);
   return products;
 }
 
 /** {@inheritdoc} */
 int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct matrix *dest) {
-  if (!matrix_can_take_result(dest, matrix)) {
+  if (!matrix_internal_can_take_result(dest, matrix)) {
     return 1;
   }
-  int value_count = matrix_value_count(matrix);
-  vector_values_scale(scalar, matrix->items, dest->items, value_count);
+  int value_count = matrix_internal_value_count(matrix);
+  matrixmath_internal_values_scale(scalar, matrix->items, dest->items, value_count);
   return 0;
 }
 
 /** {@inheritdoc} */
 struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vector *vector) {
-  if (!matrix_has_values(matrix) || !vector_has_values(vector) || matrix->columns != vector->count) {
+  if (!matrix_internal_has_values(matrix) || !vector_internal_has_values(vector) || matrix->columns != vector->count) {
     return NULL;
   }
   struct vector *product = vector_create(matrix->rows);
@@ -149,14 +154,14 @@ struct vector *matrix_mul_vector(const struct matrix *matrix, const struct vecto
   }
   for (int row = 0; row < matrix->rows; row++) {
     const double *values = &matrix->items[row * matrix->columns];
-    product->items[row] = vector_values_dot_product(values, vector->items, vector->count);
+    product->items[row] = matrixmath_internal_values_dot_product(values, vector->items, vector->count);
   }
   return product;
 }
 
 /** {@inheritdoc} */
 struct matrix *matrix_transpose(const struct matrix *matrix) {
-  if (!matrix_has_values(matrix)) {
+  if (!matrix_internal_has_values(matrix)) {
     return NULL;
   }
   struct matrix *transposed = matrix_create(matrix->columns, matrix->rows);

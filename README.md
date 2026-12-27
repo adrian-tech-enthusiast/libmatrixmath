@@ -30,10 +30,11 @@ Cholesky factorization is the algorithm in
 
 What is different:
 
-- **The factor is lower triangular:** the library computes L row by row, with A = L * L^T. The article
-  computes R column by column, with A = R^T * R. R is the transpose of L, so the steps are the same.
-- **No blocks:** the article also describes a version that works on blocks, which is faster for large
-  matrices. This library doesn't have it.
+- **The factor is lower triangular:** the library computes L row by row, with A = L * L^T. The
+  article computes R column by column, with A = R^T * R. R is the transpose of L, so the steps are
+  the same.
+- **No blocks:** the article also describes a version that works on blocks, which is faster for
+  large matrices. This library doesn't have it.
 
 ## Requirements
 
@@ -182,8 +183,9 @@ gcc -o my_program my_program.c -lmatrixmath -lallocator -lm
 
 ## API
 
-Each function is described in [`include/matrixmath.h`](include/matrixmath.h). The names say what
-they work on:
+Each function is described in [`include/matrixmath.h`](include/matrixmath.h): first those for
+vectors and then those for matrices, both in the order of this table. The names say what they work
+on:
 
 | Function | What it does |
 |---|---|
@@ -191,13 +193,39 @@ they work on:
 | `matrix_create()`, `matrix_create_random()`, `matrix_from_array()` | make matrices |
 | `vector_get()`, `vector_set()`, `matrix_get()`, `matrix_set()` | read and write one value, inside the bounds only |
 | `vector_fill()`, `vector_fill_random()`, `matrix_fill()`, `matrix_fill_random()`, `matrix_fill_from_array()` | set every value |
-| `vector_clone()`, `vector_copy()`, `vector_concatenate()`, `matrix_copy()` | copy and join |
-| `vector_add()`, `vector_sub()`, `vector_scalar_mul()`, `vector_scalar_sub()`, `vector_dot_product()`, `vector_hadamard_product()`, `vector_walk()` | calculate with vectors |
+| `vector_copy()`, `vector_clone()`, `vector_concatenate()`, `matrix_copy()` | copy and join |
+| `vector_add()`, `vector_sub()`, `vector_dot_product()`, `vector_hadamard_product()`, `vector_scalar_mul()`, `vector_scalar_sub()`, `vector_walk()` | calculate with vectors |
 | `matrix_add()`, `matrix_sub()`, `matrix_mul()`, `matrix_scalar_mul()`, `matrix_mul_vector()`, `matrix_transpose()` | calculate with matrices |
 | `matrix_cholesky_dest()`, `matrix_cholesky_solve_dest()` | factor a matrix, and solve with the factor |
 | `matrix_to_vector()`, `vector_to_matrix()` | convert one into the other |
 | `vector_print()`, `matrix_print()` | print, for a look at the values |
 | `vector_destroy()`, `matrix_destroy()` | free |
+
+## How it is built
+
+A vector and a matrix hold their values in one array each, a matrix row after row, which is called
+row-major order. So the same loops work for both, and everything else stands on them. Each file
+calls only those above it in this table:
+
+| File in `src/` | Its part |
+|---|---|
+| `values.c` | the loops over arrays: copy, fill, add, subtract, scale, and the dot product |
+| `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
+| `vector.c`, `matrix.c` | create, fill, copy and free the objects |
+| `random_fill.c` | fill them with the numbers of your generator |
+| `vector_operations.c`, `matrix_operations.c` | calculate with them |
+| `matrix_conversion.c` | make a vector from a matrix, and a matrix from a vector |
+| `matrix_cholesky.c` | factor a matrix, and solve A x = b with the factor |
+| `vector_print.c`, `matrix_print.c` | print them |
+
+This is the way of `matrix_add(a, b)`, and of most other operations:
+
+1. `matrix_operations.c` asks `matrix_layout.c` whether both matrices have the same size.
+2. It lets `matrix.c` create the matrix for the sums.
+3. It hands the three arrays to the loop in `values.c` that adds them.
+
+`matrix_add_dest(a, b, dest)` leaves out the second step, and asks in the first one whether `dest`
+can take the result: it may be an operand, but not overlap a part of one.
 
 ## From version 3 to version 4
 

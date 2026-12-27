@@ -200,7 +200,7 @@ static int check_limits(void) {
     int is_right = is_vector_fill_right(&fill, 1, unchanged) && is_matrix_fill_right(&fill, 1, unchanged);
     int is_refused = is_creation_refused(&fill) && list.call_count == 0;
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "random values from %g to %g", limits->minimum, limits->maximum);
+    (void)snprintf(name, sizeof(name), "random values from %g to %g", limits->minimum, limits->maximum);  // The room is enough for two numbers.
     failure_count += unit_test_report(name, is_right && is_refused, "are refused, and nothing changes");
   }
   return failure_count;
@@ -267,7 +267,7 @@ static int check_wrong_generator(void) {
     fill.state = &matrix_list;
     is_right = is_right && is_matrix_fill_right(&fill, 1, expected) && is_creation_refused(&fill);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "a generator that gives %g", wrong_numbers[i]);
+    (void)snprintf(name, sizeof(name), "a generator that gives %g", wrong_numbers[i]);  // The room is enough for a number.
     failure_count += unit_test_report(name, is_right, "is refused");
   }
   return failure_count;

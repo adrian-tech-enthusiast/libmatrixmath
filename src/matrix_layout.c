@@ -1,10 +1,11 @@
 /**
  * @file matrix_layout.c
- * @brief The size of a matrix, and its values one by one.
+ * @brief The size of a matrix, and its values one by one: they stand row after row in one array.
  */
+
 #include <limits.h>
 #include <stddef.h>
-#include "../values.h"
+#include "values.h"
 #include "matrix_layout.h"
 
 /**
@@ -59,32 +60,32 @@ static int has_same_size(const struct matrix *a, const struct matrix *b) {
 }
 
 /** {@inheritdoc} */
-int matrix_size_is_allowed(int rows, int columns) {
+int matrix_internal_size_is_allowed(int rows, int columns) {
   return size_is_allowed(rows, columns);
 }
 
 /** {@inheritdoc} */
-int matrix_has_values(const struct matrix *matrix) {
+int matrix_internal_has_values(const struct matrix *matrix) {
   return has_values(matrix);
 }
 
 /** {@inheritdoc} */
-int matrix_value_count(const struct matrix *matrix) {
+int matrix_internal_value_count(const struct matrix *matrix) {
   return matrix->rows * matrix->columns;
 }
 
 /** {@inheritdoc} */
-int matrix_has_same_size(const struct matrix *a, const struct matrix *b) {
+int matrix_internal_has_same_size(const struct matrix *a, const struct matrix *b) {
   return has_same_size(a, b);
 }
 
 /** {@inheritdoc} */
-int matrix_can_take_result(const struct matrix *dest, const struct matrix *operand) {
+int matrix_internal_can_take_result(const struct matrix *dest, const struct matrix *operand) {
   if (!has_same_size(dest, operand)) {
     return 0;
   }
   int value_count = dest->rows * dest->columns;
-  return vector_values_can_replace(operand->items, dest->items, value_count);
+  return matrixmath_internal_values_can_replace(operand->items, dest->items, value_count);
 }
 
 /**
@@ -108,20 +109,20 @@ static int has_position(const struct matrix *matrix, int row, int column) {
 }
 
 /** {@inheritdoc} */
+double *matrix_get(const struct matrix *matrix, int row, int column) {
+  if (!has_position(matrix, row, column)) {
+    return NULL;
+  }
+  int index = (row * matrix->columns) + column;
+  return &matrix->items[index];
+}
+
+/** {@inheritdoc} */
 double *matrix_set(struct matrix *matrix, int row, int column, double value) {
   if (!has_position(matrix, row, column)) {
     return NULL;
   }
   int index = (row * matrix->columns) + column;
   matrix->items[index] = value;
-  return &matrix->items[index];
-}
-
-/** {@inheritdoc} */
-double *matrix_get(const struct matrix *matrix, int row, int column) {
-  if (!has_position(matrix, row, column)) {
-    return NULL;
-  }
-  int index = (row * matrix->columns) + column;
   return &matrix->items[index];
 }

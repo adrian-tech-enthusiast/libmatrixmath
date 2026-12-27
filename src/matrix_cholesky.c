@@ -1,27 +1,19 @@
 /**
  * @file matrix_cholesky.c
  * @brief Factor a symmetric positive-definite matrix, and solve A x = b with the factor.
+ *
+ * Both work row by row, with the same step: subtract the products of two rows from
+ * a number. So the factor and the solve stand in one file, and nothing else in the
+ * library needs them.
  */
+
 #include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <allocator.h>
-#include "../../include/matrixmath.h"
-#include "../vector/vector_layout.h"
+#include "../include/matrixmath.h"
 #include "matrix_layout.h"
-
-/**
- * Tell whether a number is finite and above 0.
- *
- * @param double value
- *   The number.
- *
- * @return int
- *   1 when it is, otherwise 0: also for a NaN and an infinity.
- */
-static int is_finite_positive(double value) {
-  return isfinite(value) && value > 0.0;
-}
+#include "vector_layout.h"
 
 /**
  * Subtract the products of two arrays from a number: start - the sum of
@@ -110,18 +102,17 @@ static void clear_above_diagonal(struct matrix *factor) {
   }
 }
 
-/** {@inheritdoc} */
-int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
-  if (!matrix_can_take_result(dest, a) || a->rows != a->columns) {
-    return 1;
-  }
-  for (int i = 0; i < a->rows; i++) {
-    if (factor_row(a, dest, i) != 0) {
-      return 1;
-    }
-  }
-  clear_above_diagonal(dest);
-  return 0;
+/**
+ * Tell whether a number is finite and above 0.
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return int
+ *   1 when it is, otherwise 0: also for a NaN and an infinity.
+ */
+static int is_finite_positive(double value) {
+  return isfinite(value) && value > 0.0;
 }
 
 /**
@@ -170,6 +161,26 @@ static int is_factor(const struct matrix *matrix) {
     }
   }
   return 1;
+}
+
+/**
+ * Tell whether the place for a solution shares memory with the factor. The solution
+ * would then take the place of values that are still needed, also when both begin at
+ * the same address.
+ *
+ * @param const struct vector *dest
+ *   The vector for the solution.
+ * @param const struct matrix *factor
+ *   The factor.
+ *
+ * @return int
+ *   1 when it does, otherwise 0.
+ */
+static int has_memory_of_factor(const struct vector *dest, const struct matrix *factor) {
+  int factor_count = matrix_internal_value_count(factor);
+  size_t factor_size = (size_t)factor_count * sizeof(double);
+  size_t dest_size = (size_t)dest->count * sizeof(double);
+  return allocator_blocks_overlap(factor->items, factor_size, dest->items, dest_size);
 }
 
 /**
@@ -235,32 +246,26 @@ static int all_are_finite(const struct vector *vector) {
   return 1;
 }
 
-/**
- * Tell whether the place for a solution shares memory with the factor. The solution
- * would then take the place of values that are still needed, also when both begin at
- * the same address.
- *
- * @param const struct vector *dest
- *   The vector for the solution.
- * @param const struct matrix *factor
- *   The factor.
- *
- * @return int
- *   1 when it does, otherwise 0.
- */
-static int overlaps_factor(const struct vector *dest, const struct matrix *factor) {
-  int factor_count = matrix_value_count(factor);
-  size_t factor_size = (size_t)factor_count * sizeof(double);
-  size_t dest_size = (size_t)dest->count * sizeof(double);
-  return allocator_blocks_overlap(factor->items, factor_size, dest->items, dest_size);
+/** {@inheritdoc} */
+int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
+  if (!matrix_internal_can_take_result(dest, a) || a->rows != a->columns) {
+    return 1;
+  }
+  for (int i = 0; i < a->rows; i++) {
+    if (factor_row(a, dest, i) != 0) {
+      return 1;
+    }
+  }
+  clear_above_diagonal(dest);
+  return 0;
 }
 
 /** {@inheritdoc} */
 int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest) {
-  if (!matrix_has_values(factor) || !vector_can_take_result(dest, b)) {
+  if (!matrix_internal_has_values(factor) || !vector_internal_can_take_result(dest, b)) {
     return 1;
   }
-  if (overlaps_factor(dest, factor)) {
+  if (has_memory_of_factor(dest, factor)) {
     return 1;
   }
   if (b->count != factor->rows || !is_factor(factor)) {

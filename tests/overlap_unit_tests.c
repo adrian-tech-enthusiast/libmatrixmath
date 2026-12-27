@@ -294,8 +294,9 @@ static int copy_matrix(double *operand, double *dest) {
  *   What the function returned.
  */
 static int fill_from_array(double *operand, double *dest) {
+  const struct matrix source = matrix_of(operand);
   struct matrix matrix = matrix_of(dest);
-  return matrix_fill_from_array(&matrix, operand, 2, 2);
+  return matrix_fill_from_array(&matrix, source.items, source.rows, source.columns);
 }
 
 /**

@@ -1,9 +1,10 @@
 /**
  * @file matrix_print.c
- * @brief Print a matrix to the standard output.
+ * @brief Print a matrix to the standard output, for a look at its values.
  */
+
 #include <stdio.h>
-#include "../../include/matrixmath.h"
+#include "../include/matrixmath.h"
 #include "matrix_layout.h"
 
 /**
@@ -24,7 +25,7 @@ static void print_row(const double *values, int count) {
 
 /** {@inheritdoc} */
 void matrix_print(const struct matrix *matrix) {
-  if (!matrix_has_values(matrix)) {
+  if (!matrix_internal_has_values(matrix)) {
     return;
   }
   printf("[\n");

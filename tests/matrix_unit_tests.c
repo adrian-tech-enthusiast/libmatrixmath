@@ -123,7 +123,7 @@ static int check_position(const struct position_case *test) {
   struct matrix matrix = {.items = values, .rows = 2, .columns = 3};
   const struct matrix expected = {.items = expected_values, .rows = 2, .columns = 3};
   const double *expected_place = NULL;
-  if (test->is_inside == 1) {
+  if (test->is_inside != 0) {
     int index = test->row * 3 + test->column;
     expected_values[index] = 7.5;
     expected_place = &values[index];
@@ -133,7 +133,7 @@ static int check_position(const struct position_case *test) {
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "row %d and column %d of a 2x3 matrix", test->row, test->column);  // The room is enough for two ints.
   int is_right = written_place == expected_place && read_place == expected_place;
-  int failure_count = unit_test_report(name, is_right, (test->is_inside == 1) ? "are found" : "give NULL");
+  int failure_count = unit_test_report(name, is_right, (test->is_inside != 0) ? "are found" : "give NULL");
   failure_count += check_matrix_values(name, &matrix, &expected);
   return failure_count;
 }
