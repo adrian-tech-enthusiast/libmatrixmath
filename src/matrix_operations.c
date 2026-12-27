@@ -2,9 +2,9 @@
  * @file matrix_operations.c
  * @brief Calculate with matrices: sums, differences, products and the transpose.
  *
- * Each operation asks matrix_layout.h whether the sizes fit. It takes a new matrix
- * for the result, or the caller's one when its name ends in _dest. Then it hands
- * the arrays to a loop: one of values.h, or its own.
+ * Several operations come as a pair: matrix_add() creates the matrix for its result, and
+ * matrix_add_dest() writes into one of the caller. Neither calls the other. Both ask
+ * matrix_layout.h whether the sizes fit, and then the same loop of values.h does the work.
  */
 
 #include <stddef.h>

@@ -1,6 +1,9 @@
 /**
  * @file vector.c
  * @brief Create, fill, copy, join and free vectors.
+ *
+ * There are two ways to copy: vector_copy() writes the values into a vector that is there, and
+ * vector_clone() creates a new vector with the same values.
  */
 
 #include <limits.h>

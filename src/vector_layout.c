@@ -1,58 +1,28 @@
 /**
  * @file vector_layout.c
  * @brief The size of a vector, and its values one by one.
+ *
+ * vector_get() and vector_set() stand here for speed: a program calls them for each value, and the
+ * compiler can place the question about the size in them only when both are in one file.
  */
 
 #include <stddef.h>
 #include "values.h"
 #include "vector_layout.h"
 
-/**
- * Tell whether a vector is there and has values.
- *
- * It stands apart from vector_internal_has_values() for the speed: inside a shared
- * library, the compiler can only inline a static function. vector_get() and
- * vector_set() stand in this file for the same reason.
- *
- * @param const struct vector *vector
- *   The vector, or NULL.
- *
- * @return int
- *   1 when it has at least one value, otherwise 0.
- */
-static int has_values(const struct vector *vector) {
-  return vector != NULL && vector->items != NULL && vector->count > 0;
-}
-
-/**
- * Tell whether two vectors have values, and the same number of them. It stands
- * apart for the same reason.
- *
- * @param const struct vector *a
- *   The first vector, or NULL.
- * @param const struct vector *b
- *   The second vector, or NULL.
- *
- * @return int
- *   1 when both have as many values, and at least one, otherwise 0.
- */
-static int has_same_size(const struct vector *a, const struct vector *b) {
-  return has_values(a) && has_values(b) && a->count == b->count;
-}
-
 /** {@inheritdoc} */
 int vector_internal_has_values(const struct vector *vector) {
-  return has_values(vector);
+  return vector != NULL && vector->items != NULL && vector->count > 0;
 }
 
 /** {@inheritdoc} */
 int vector_internal_has_same_size(const struct vector *a, const struct vector *b) {
-  return has_same_size(a, b);
+  return vector_internal_has_values(a) && vector_internal_has_values(b) && a->count == b->count;
 }
 
 /** {@inheritdoc} */
 int vector_internal_can_take_result(const struct vector *dest, const struct vector *operand) {
-  if (!has_same_size(dest, operand)) {
+  if (!vector_internal_has_same_size(dest, operand)) {
     return 0;
   }
   return matrixmath_internal_values_can_replace(operand->items, dest->items, dest->count);
@@ -70,7 +40,7 @@ int vector_internal_can_take_result(const struct vector *dest, const struct vect
  *   1 when it has, otherwise 0.
  */
 static int has_position(const struct vector *vector, int index) {
-  return has_values(vector) && index >= 0 && index < vector->count;
+  return vector_internal_has_values(vector) && index >= 0 && index < vector->count;
 }
 
 /** {@inheritdoc} */
