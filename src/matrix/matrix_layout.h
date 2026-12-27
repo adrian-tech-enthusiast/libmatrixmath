@@ -8,14 +8,27 @@
 #include "../../include/matrixmath.h"
 
 /**
+ * Tell whether a matrix may have so many rows and columns.
+ *
+ * @param int rows
+ *   The number of rows.
+ * @param int columns
+ *   The number of columns.
+ *
+ * @return int
+ *   1 when both are positive and an int can count the values, otherwise 0.
+ */
+int matrix_size_is_allowed(int rows, int columns);
+
+/**
  * Tell whether a matrix is there and has values.
  *
  * @param const struct matrix *matrix
  *   The matrix, or NULL.
  *
  * @return int
- *   1 when it has at least one row and one column, otherwise 0. A struct that
- *   was only set to 0 has none.
+ *   1 when it has its array and an allowed size, otherwise 0. A struct that was
+ *   only set to 0 has neither.
  */
 int matrix_has_values(const struct matrix *matrix);
 
@@ -27,7 +40,7 @@ int matrix_has_values(const struct matrix *matrix);
  *
  * @return int
  *   Its rows times its columns. An int holds this for every matrix that
- *   matrix_create() gives.
+ *   matrix_has_values().
  */
 int matrix_value_count(const struct matrix *matrix);
 
@@ -43,5 +56,19 @@ int matrix_value_count(const struct matrix *matrix);
  *   1 when both have values and the same size, otherwise 0.
  */
 int matrix_has_same_size(const struct matrix *a, const struct matrix *b);
+
+/**
+ * Tell whether a matrix can take the results of an operation with another one.
+ *
+ * @param const struct matrix *dest
+ *   The matrix for the results, or NULL.
+ * @param const struct matrix *operand
+ *   The matrix that is read, or NULL.
+ *
+ * @return int
+ *   1 when both have values and the same size, and their values are one array or
+ *   don't overlap; otherwise 0.
+ */
+int matrix_can_take_result(const struct matrix *dest, const struct matrix *operand);
 
 #endif // MATRIX_LAYOUT_H

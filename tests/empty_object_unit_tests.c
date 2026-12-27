@@ -1,14 +1,21 @@
 /**
  * @file empty_object_unit_tests.c
- * @brief The tests with a vector and a matrix that were only set to 0.
+ * @brief The tests with a vector and a matrix that have no values, or have too many.
  */
 
+#include <limits.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "empty_object_unit_tests.h"
 #include "stub_generator.h"
 #include "test_checks.h"
+
+/**
+ * The room for the name of a check.
+ */
+#define NAME_SIZE 100
 
 /**
  * Give back a value as it is; the callback for vector_walk().
@@ -152,6 +159,91 @@ static int check_single_values(void) {
   return failure_count;
 }
 
+/**
+ * Check objects that have a size, and whose array was forgotten, and one with an
+ * array and no size.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_missing_arrays(void) {
+  struct vector vector = {.count = 3};
+  struct matrix matrix = {.rows = 2, .columns = 3};
+  double values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  const struct vector three = {.items = values, .count = 3};
+  const struct matrix wide = {.items = values, .rows = 2, .columns = 3};
+  struct vector empty = {.items = values, .count = 0};
+  struct vector pair = {.items = values, .count = 2};
+  const struct matrix factor = {.rows = 2, .columns = 2};
+  const struct refused_call calls[] = {
+    {"vector_fill() with an array and a count of 0", vector_fill(&empty, 1.0)},
+    {"vector_fill() without an array", vector_fill(&vector, 1.0)},
+    {"vector_copy() without an array to write", vector_copy(&three, &vector)},
+    {"vector_copy() without an array to read", vector_copy(&vector, &vector)},
+    {"matrix_fill() without an array", matrix_fill(&matrix, 1.0)},
+    {"matrix_copy() without an array to write", matrix_copy(&wide, &matrix)},
+    {"matrix_copy() without an array to read", matrix_copy(&matrix, &matrix)},
+    {"matrix_cholesky_solve_dest() without the array of the factor", matrix_cholesky_solve_dest(&factor, &pair, &pair)},
+  };
+  const struct refused_result results[] = {
+    {"vector_get() without an array", vector_get(&vector, 0)},
+    {"vector_set() without an array", vector_set(&vector, 0, 1.0)},
+    {"vector_clone() without an array", vector_clone(&vector)},
+    {"matrix_get() without an array", matrix_get(&matrix, 0, 0)},
+    {"matrix_set() without an array", matrix_set(&matrix, 0, 0, 1.0)},
+    {"matrix_transpose() without an array", matrix_transpose(&matrix)},
+  };
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += check_refused_results(results, sizeof(results) / sizeof(results[0]));
+  return failure_count;
+}
+
+/**
+ * Fill a matrix whose size an int can't count, and ask for its first value. The
+ * array has one value: a size that is allowed isn't filled here.
+ *
+ * @param int rows
+ *   The number of rows.
+ * @param int columns
+ *   The number of columns.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_too_large_size(int rows, int columns) {
+  double value = 0.0;
+  struct matrix matrix = {.items = &value, .rows = rows, .columns = columns};
+  const double *place = matrix_get(&matrix, 0, 0);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "a matrix of %d x %d", rows, columns);  // The room is enough for two numbers.
+  int failure_count = unit_test_report(name, place == NULL, "has no first value");
+  int status = matrix_fill(&matrix, 7.0);
+  failure_count += unit_test_report(name, status == 1 && value == 0.0, "isn't filled");
+  return failure_count;
+}
+
+/**
+ * Check the sizes around the largest one. The products of the first three go round
+ * to 0, to a number below 0, and to 1 when only 32 bits of them are kept.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_large_sizes(void) {
+  int failure_count = check_too_large_size(65536, 65536);
+  failure_count += check_too_large_size(65536, 32768);
+  failure_count += check_too_large_size(641, 6700417);
+  failure_count += check_too_large_size(INT_MAX, INT_MAX);
+  double value = 5.0;
+  struct matrix high = {.items = &value, .rows = INT_MAX, .columns = 1};
+  struct matrix wide = {.items = &value, .rows = 1, .columns = INT_MAX};
+  const double *high_place = matrix_get(&high, 0, 0);
+  const double *wide_place = matrix_get(&wide, 0, 0);
+  failure_count += unit_test_report("a matrix with INT_MAX rows and one column", high_place == &value, "has a first value");
+  failure_count += unit_test_report("a matrix with one row and INT_MAX columns", wide_place == &value, "has a first value");
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_empty_object_unit_tests(void) {
   int failure_count = check_vector_statuses();
@@ -159,5 +251,7 @@ int run_empty_object_unit_tests(void) {
   failure_count += check_matrix_statuses();
   failure_count += check_matrix_results();
   failure_count += check_single_values();
+  failure_count += check_missing_arrays();
+  failure_count += check_large_sizes();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

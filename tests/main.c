@@ -13,6 +13,7 @@
 #include "matrix_operation_unit_tests.h"
 #include "matrix_unit_tests.h"
 #include "operation_refusal_unit_tests.h"
+#include "overlap_unit_tests.h"
 #include "random_fill_unit_tests.h"
 #include "test_memory.h"
 #include "vector_operation_unit_tests.h"
@@ -39,7 +40,8 @@ int main(void) {
     {"the solve with a Cholesky factor", run_cholesky_solution_unit_tests},
     {"random fills", run_random_fill_unit_tests},
     {"what the functions refuse", run_operation_refusal_unit_tests},
-    {"objects that were only set to 0", run_empty_object_unit_tests},
+    {"objects without values", run_empty_object_unit_tests},
+    {"objects that share memory", run_overlap_unit_tests},
     {"missing memory", run_allocation_unit_tests},
   };
   return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), test_memory_blocks, counter);

@@ -193,8 +193,8 @@ static double cube(double value) {
  *   The number of failures.
  */
 static int check_walk(void) {
-  double values[] = {1.0, 2.0, 3.0, 4.0, 5.0};
-  const double expected[] = {1.0, 8.0, 27.0, 64.0, 125.0};
+  double values[] = {2.0, 3.0, 4.0, 5.0, 6.0};
+  const double expected[] = {8.0, 27.0, 64.0, 125.0, 216.0};
   struct vector vector = {.items = values, .count = 5};
   int walk_result = vector_walk(&vector, cube);
   int failure_count = unit_test_report("vector_walk()", walk_result == 0, "returns 0");

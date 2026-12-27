@@ -22,7 +22,7 @@ struct vector *vector_add(const struct vector *a, const struct vector *b) {
 
 /** {@inheritdoc} */
 int vector_add_dest(const struct vector *a, const struct vector *b, struct vector *dest) {
-  if (!vector_has_same_size(a, b) || !vector_has_same_size(a, dest)) {
+  if (!vector_can_take_result(dest, a) || !vector_can_take_result(dest, b)) {
     return 1;
   }
   vector_values_add(a->items, b->items, dest->items, a->count);
@@ -44,7 +44,7 @@ struct vector *vector_sub(const struct vector *a, const struct vector *b) {
 
 /** {@inheritdoc} */
 int vector_sub_dest(const struct vector *a, const struct vector *b, struct vector *dest) {
-  if (!vector_has_same_size(a, b) || !vector_has_same_size(a, dest)) {
+  if (!vector_can_take_result(dest, a) || !vector_can_take_result(dest, b)) {
     return 1;
   }
   vector_values_subtract(a->items, b->items, dest->items, a->count);
@@ -56,12 +56,7 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
   if (!vector_has_same_size(a, b) || result == NULL) {
     return 1;
   }
-  double sum = 0.0;
-  for (int i = 0; i < a->count; i++) {
-    double product = a->items[i] * b->items[i];
-    sum = sum + product;
-  }
-  *result = sum;
+  *result = vector_values_dot_product(a->items, b->items, a->count);
   return 0;
 }
 
@@ -95,7 +90,7 @@ struct vector *vector_scalar_mul(double scalar, const struct vector *vector) {
 
 /** {@inheritdoc} */
 int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct vector *dest) {
-  if (!vector_has_same_size(vector, dest)) {
+  if (!vector_can_take_result(dest, vector)) {
     return 1;
   }
   vector_values_scale(scalar, vector->items, dest->items, vector->count);

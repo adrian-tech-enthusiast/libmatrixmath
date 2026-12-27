@@ -5,13 +5,16 @@
  * - **Memory:** every vector and matrix that a function returns comes from
  *   liballocator, and goes back with vector_destroy() or matrix_destroy().
  * - **The destination may be an operand:** each function whose name ends in
- *   `_dest` also takes the same vector or matrix as an operand and as dest. Two
- *   objects that share a part of their values are not allowed.
+ *   `_dest`, vector_copy() and matrix_copy() also take the same vector or matrix as
+ *   an operand and as dest. Two objects that share only a part of their values are
+ *   refused: a result would take the place of a value that isn't read yet, or change
+ *   an operand that the caller wants to keep.
  * - **A missing object:** where a function takes a vector or a matrix, NULL is
- *   refused, and so is a struct that was only set to 0: it has no values. A
- *   refused call returns NULL or 1, and vector_print() and matrix_print() print
- *   nothing then. vector_destroy() and matrix_destroy() take NULL, and else only
- *   what a function of this library returned.
+ *   refused, and so is a struct that was only set to 0, one without its array, and
+ *   a matrix with more values than an int can count. A refused call returns NULL
+ *   or 1, and vector_print() and matrix_print() print nothing then.
+ *   vector_destroy() and matrix_destroy() take NULL, and else only what a function
+ *   of this library returned.
  * - **Large results:** the functions calculate as IEEE 754 says. A result that is
  *   too large for a double is an infinity, a NaN stays a NaN, and neither is a
  *   failure. Only the Cholesky functions refuse them, and say so.
@@ -265,8 +268,8 @@ int vector_fill_random(struct vector *vector, const struct random_fill *fill);
  *   The vector that gets the values. It may be source itself.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when they
+ *   overlap. Nothing changes then.
  */
 int vector_copy(const struct vector *source, struct vector *dest);
 
@@ -295,8 +298,8 @@ struct vector *vector_add(const struct vector *a, const struct vector *b);
  *   The vector for the sums, of the same size. It may be a or b.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
+ *   overlaps a or b. Nothing changes then.
  */
 int vector_add_dest(const struct vector *a, const struct vector *b, struct vector *dest);
 
@@ -326,8 +329,8 @@ struct vector *vector_sub(const struct vector *a, const struct vector *b);
  *   The vector for the differences, of the same size. It may be a or b.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
+ *   overlaps a or b. Nothing changes then.
  */
 int vector_sub_dest(const struct vector *a, const struct vector *b, struct vector *dest);
 
@@ -390,8 +393,8 @@ struct vector *vector_scalar_mul(double scalar, const struct vector *vector);
  *   The vector for the products, of the same size. It may be the first one.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when they
+ *   overlap. Nothing changes then.
  */
 int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct vector *dest);
 
@@ -413,6 +416,8 @@ struct vector *vector_scalar_sub(double scalar, const struct vector *vector);
  *
  * The line is "[4.0000000000000, 3.0000000000000]". Each value is rounded to 13
  * decimals, so a very small one is printed as 0. A write that fails isn't told.
+ * After setlocale(), the decimal sign is that of the language, which may be a comma
+ * too.
  *
  * @param const struct vector *vector
  *   The vector, or NULL, which prints nothing.
@@ -581,8 +586,8 @@ int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill);
  *   The number of columns in the array. The matrix must have as many.
  *
  * @return int
- *   0, or 1 when matrix or array is NULL or when the matrix has another size.
- *   Nothing changes then.
+ *   0, or 1 when matrix or array is NULL, when the matrix has another size, or
+ *   when the array overlaps the values of the matrix. Nothing changes then.
  */
 int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows, int columns);
 
@@ -595,8 +600,8 @@ int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows,
  *   The matrix that gets the values. It may be source itself.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when they
+ *   overlap. Nothing changes then.
  */
 int matrix_copy(const struct matrix *source, struct matrix *dest);
 
@@ -625,8 +630,8 @@ struct matrix *matrix_add(const struct matrix *a, const struct matrix *b);
  *   The matrix for the sums, of the same size. It may be a or b.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
+ *   overlaps a or b. Nothing changes then.
  */
 int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
 
@@ -656,8 +661,8 @@ struct matrix *matrix_sub(const struct matrix *a, const struct matrix *b);
  *   The matrix for the differences, of the same size. It may be a or b.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
+ *   overlaps a or b. Nothing changes then.
  */
 int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
 
@@ -702,8 +707,8 @@ struct matrix *matrix_scalar_mul(double scalar, const struct matrix *matrix);
  *   The matrix for the products, of the same size. It may be the first one.
  *
  * @return int
- *   0, or 1 when one of them is NULL or when their sizes differ. Nothing changes
- *   then.
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when they
+ *   overlap. Nothing changes then.
  */
 int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct matrix *dest);
 
@@ -740,7 +745,7 @@ struct matrix *matrix_transpose(const struct matrix *matrix);
  *
  * Each row has a line of its own, between a line "[" and a line "]". Each value
  * is rounded to 13 decimals, so a very small one is printed as 0. A write that
- * fails isn't told.
+ * fails isn't told. After setlocale(), the decimal sign is that of the language.
  *
  * @param const struct matrix *matrix
  *   The matrix, or NULL, which prints nothing.
@@ -783,7 +788,14 @@ struct matrix *vector_to_matrix(const struct vector *vector);
  * Cholesky-Banachiewicz algorithm.
  *
  * Only the lower triangle of a is read, so nobody notices an a that isn't
- * symmetric.
+ * symmetric, or one that is a factor already. A second call with dest = a gives a
+ * factor of the factor.
+ *
+ * A singular matrix has a pivot of 0, but rounding often leaves a tiny number there.
+ * So a pivot up to n * DBL_EPSILON * A(i, i) is refused, for a matrix with n rows: a
+ * smaller one has no right digit. That finds nearly every singular matrix, but not each
+ * one. dpstrf() of LAPACK has a limit of this form too, with the largest value of the
+ * diagonal. Here it is the one of the same row, so rows of very different sizes pass.
  *
  * @param const struct matrix *a
  *   The matrix A, with as many rows as columns.
@@ -792,10 +804,11 @@ struct matrix *vector_to_matrix(const struct vector *vector);
  *   a.
  *
  * @return int
- *   0. 1 when a or dest is NULL, when a isn't square, or when the sizes differ:
- *   nothing changes then. Also 1 when a pivot isn't a finite positive number:
- *   A isn't positive-definite then, or has a NaN or an infinity in its lower
- *   triangle. The first rows of dest are new then, also when dest is a.
+ *   0. 1 when a or dest is NULL, when a isn't square, when the sizes differ, or
+ *   when the two overlap: nothing changes then. Also 1 when a pivot isn't finite, or
+ *   isn't above that limit. Then A isn't positive-definite, or is so close to a
+ *   matrix that isn't that a double can't tell, or it has a NaN or an infinity in
+ *   its lower triangle. The first rows of dest are new then, also when dest is a.
  */
 int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
 
@@ -807,19 +820,22 @@ int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
  *
  * @param const struct matrix *factor
  *   The factor L, as matrix_cholesky_dest() writes it. A matrix that can't be one
- *   is refused, and so is A in its place. Only a diagonal matrix A isn't noticed,
- *   because it looks like a factor.
+ *   is refused, such as a full A in its place. An A with zeros above its diagonal
+ *   isn't noticed, because it looks like a factor: a diagonal one, or one of which
+ *   only the lower triangle was stored.
  * @param const struct vector *b
  *   The right-hand side, with one value for each row of the factor.
  * @param struct vector *dest
- *   The vector for the solution x, of the same size. It may be b.
+ *   The vector for the solution x, of the same size. It may be b, and it may not
+ *   overlap the factor at all.
  *
  * @return int
  *   0, and every value of x is finite. 1 when one of them is NULL, when factor
- *   isn't square, when the sizes don't fit, when a value on the diagonal isn't a
- *   finite positive number, or when a value above it isn't 0: nothing changes
- *   then. Also 1 when a value of x isn't finite, because it is too large, or
- *   because factor or b has a NaN or an infinity: dest holds no solution then.
+ *   isn't square, when the sizes don't fit, when dest overlaps the factor or b, when
+ *   a value on the diagonal isn't a finite positive number, or when a value above it
+ *   isn't 0: nothing changes then. Also 1 when a value of x isn't finite, because it
+ *   is too large, or because factor or b has a NaN or an infinity: dest holds no
+ *   solution then.
  */
 int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest);
 

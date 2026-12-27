@@ -252,20 +252,20 @@ static int check_scalar_destinations(void) {
 }
 
 /**
- * Calculate a dot product: 4 * 1 + 3 * 2.
+ * Calculate a dot product: 4 * 1 + 3 * 5.
  *
  * @return int
  *   The number of failures.
  */
 static int check_dot_product(void) {
   double a_values[] = {4.0, 3.0};
-  double b_values[] = {1.0, 2.0};
+  double b_values[] = {1.0, 5.0};
   const struct vector a = {.items = a_values, .count = VALUE_COUNT};
   const struct vector b = {.items = b_values, .count = VALUE_COUNT};
   double product = EARLIER_VALUE;
   int result = vector_dot_product(&a, &b, &product);
   int failure_count = unit_test_report("vector_dot_product()", result == 0, "returns 0");
-  failure_count += unit_test_value("vector_dot_product()", product, 10.0, 0.0);
+  failure_count += unit_test_value("vector_dot_product()", product, 19.0, 0.0);
   return failure_count;
 }
 
