@@ -6,11 +6,11 @@
 #define EMPTY_OBJECT_UNIT_TESTS_H
 
 /**
- * Give every function an object without values.
+ * Give every function an object without values: each of them has to refuse it.
  *
  * @return int
- *   EXIT_SUCCESS when each of them refuses it, otherwise EXIT_FAILURE.
+ *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
  */
-int empty_object_tests(void);
+int run_empty_object_unit_tests(void);
 
 #endif // EMPTY_OBJECT_UNIT_TESTS_H

@@ -1,59 +1,46 @@
-#include <stdio.h>
+/**
+ * @file main.c
+ * @brief The unit tests of libmatrixmath.
+ */
+
+#include <stddef.h>
 #include <stdlib.h>
-#include <allocator.h>
-#include <allocator_counter.h>
+#include <test.h>
 #include "allocation_unit_tests.h"
+#include "cholesky_factor_unit_tests.h"
 #include "cholesky_solution_unit_tests.h"
 #include "empty_object_unit_tests.h"
+#include "matrix_operation_unit_tests.h"
 #include "matrix_unit_tests.h"
 #include "operation_refusal_unit_tests.h"
 #include "random_fill_unit_tests.h"
+#include "test_memory.h"
+#include "vector_operation_unit_tests.h"
 #include "vector_unit_tests.h"
 
 /**
- * Runs all tests, and checks after each group that no block is left.
+ * Run every group. A group that leaves a block of memory or an open file fails.
  *
  * @return int
- *   EXIT_SUCCESS if all tests pass, otherwise EXIT_FAILURE.
+ *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
  */
 int main(void) {
-  // The counter stands before malloc(), and has to stay as long as the program
-  // uses memory.
-  static struct allocator_counter counter;
-  if (allocator_counter_install(&counter) != 0) {
-    printf("[Failed] The counter could not be set as the allocator.\n");
+  struct allocator_counter *counter = test_memory_counter();
+  if (allocator_counter_install(counter) != 0) {
+    (void)unit_test_report("the counter", 0, "stands before malloc()");  // The program ends with a failure anyway.
     return EXIT_FAILURE;
   }
-
-  int (*groups[])(void) = {
-    vector_tests,
-    matrix_tests,
-    operation_refusal_tests,
-    random_fill_tests,
-    cholesky_solution_tests,
-    empty_object_tests
+  static const struct unit_test_group groups[] = {
+    {"vectors", run_vector_unit_tests},
+    {"operations with vectors", run_vector_operation_unit_tests},
+    {"matrices", run_matrix_unit_tests},
+    {"operations with matrices", run_matrix_operation_unit_tests},
+    {"the Cholesky factorization", run_cholesky_factor_unit_tests},
+    {"the solve with a Cholesky factor", run_cholesky_solution_unit_tests},
+    {"random fills", run_random_fill_unit_tests},
+    {"what the functions refuse", run_operation_refusal_unit_tests},
+    {"objects that were only set to 0", run_empty_object_unit_tests},
+    {"missing memory", run_allocation_unit_tests},
   };
-  for (size_t i = 0; i < sizeof(groups) / sizeof(groups[0]); i++) {
-    const int status = groups[i]();
-    const size_t block_count = allocator_counter_blocks(&counter);
-    if (block_count != 0) {
-      printf("[Failed] After test group %zu, %zu blocks are left.\n", i + 1, block_count);
-    }
-    if (status != EXIT_SUCCESS || block_count != 0) {
-      return EXIT_FAILURE;
-    }
-  }
-  if (run_allocation_unit_tests(&counter) != EXIT_SUCCESS) {
-    return EXIT_FAILURE;
-  }
-
-  // This one runs last: it sends the standard output into a file, and plain C
-  // can't bring it back. So its messages go to the standard error.
-  const int capture_status = vector_tests_output_capture();
-  const size_t block_count = allocator_counter_blocks(&counter);
-  if (block_count != 0) {
-    fprintf(stderr, "[Failed] At the end, %zu blocks are left.\n", block_count);
-    return EXIT_FAILURE;
-  }
-  return capture_status;
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), test_memory_blocks, counter);
 }

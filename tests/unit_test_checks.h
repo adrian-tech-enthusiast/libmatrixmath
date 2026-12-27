@@ -1,80 +1,148 @@
+/**
+ * @file unit_test_checks.h
+ * @brief What the unit tests share: checks of whole objects, and lists of calls.
+ */
 #ifndef UNIT_TEST_CHECKS_H
 #define UNIT_TEST_CHECKS_H
 
+#include <stddef.h>
 #include "../include/matrixmath.h"
 
 /**
- * The tolerance of every value check: 1e-9 sits above double's rounding for
- * the test magnitudes (values up to about 3000 have a spacing near 4.5e-13)
- * and is still tight; every known answer in the tests is exactly representable.
+ * What stands in a destination before a call. No result of the tests has it.
  */
-#define UNIT_TEST_VALUE_TOLERANCE 0.000000001
+#define UNIT_TEST_EARLIER_VALUE 99.0
 
 /**
- * Keep the exit status of every check.
- *
- * @param int exit_status
- *   The exit status kept so far.
- * @param int check_status
- *   The status of the check or of the section that just ran.
+ * A check: it prints a line for each thing it looks at.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when all of them passed, otherwise EXIT_FAILURE.
  */
-int unit_test_keep_status(int exit_status, int check_status);
+typedef int (*unit_test_check)(void);
 
 /**
- * Check that a vector item equals the expected one within the tolerance and
- * report the check.
+ * A call that has to return 1, and what it returned.
+ */
+struct unit_test_refused_call {
+
+  /**
+   * The call, such as "vector_fill() without a vector".
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * What it returned.
+   *
+   * @var int status.
+   */
+  int status;
+};
+
+/**
+ * A call that has to return NULL, and what it returned.
+ */
+struct unit_test_refused_result {
+
+  /**
+   * The call, such as "vector_add() without the first vector".
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * What it returned.
+   *
+   * @var const void *result.
+   */
+  const void *result;
+};
+
+/**
+ * Run checks one after the other. Each of them runs, also after a failure.
  *
- * @param struct vector *object
- *   The vector to read the item from.
- * @param int index
- *   The position of the item.
- * @param double expected
- *   The expected value of the item.
- * @param const char *object_name
- *   The name of the checked operation, for the report.
+ * @param const unit_test_check *checks
+ *   The checks.
+ * @param size_t count
+ *   How many there are.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when all of them passed, otherwise EXIT_FAILURE.
  */
-int unit_test_check_vector_item(struct vector *object, int index, double expected, const char *object_name);
+int unit_test_run_checks(const unit_test_check *checks, size_t count);
 
 /**
- * Check that a matrix item equals the expected one within the tolerance and
- * report the check.
+ * Join the results of two checks.
  *
- * @param struct matrix *object
- *   The matrix to read the item from.
- * @param int j
- *   The row position of the item.
- * @param int k
- *   The column position of the item.
- * @param double expected
- *   The expected value of the item.
- * @param const char *object_name
- *   The name of the checked operation, for the report.
+ * @param int first_status
+ *   The result of the one.
+ * @param int second_status
+ *   The result of the other one.
  *
  * @return int
- *   The constant that represent the exit status.
+ *   EXIT_SUCCESS when both passed, otherwise EXIT_FAILURE.
  */
-int unit_test_check_matrix_item(struct matrix *object, int j, int k, double expected, const char *object_name);
+int unit_test_both(int first_status, int second_status);
 
 /**
- * Set the first values of a vector, and check what vector_set() gives for each:
- * the address of the stored value.
+ * Check that a vector has exactly the expected values, and as many of them.
  *
- * @param struct vector *object
- *   The vector.
- * @param const double *values
- *   The values.
+ * @param const char *name
+ *   Where the vector comes from.
+ * @param const struct vector *vector
+ *   The vector, or NULL, which fails.
+ * @param const double *expected
+ *   The values it has to have.
  * @param int count
- *   The number of values.
+ *   How many there are.
  *
  * @return int
- *   EXIT_SUCCESS when each value is stored, otherwise EXIT_FAILURE.
+ *   EXIT_SUCCESS or EXIT_FAILURE.
  */
-int unit_test_set_vector_items(struct vector *object, const double *values, int count);
+int unit_test_vector(const char *name, const struct vector *vector, const double *expected, int count);
+
+/**
+ * Check that a matrix has the expected size and values.
+ *
+ * @param const char *name
+ *   Where the matrix comes from.
+ * @param const struct matrix *matrix
+ *   The matrix, or NULL, which fails.
+ * @param const struct matrix *expected
+ *   The rows, the columns and the values it has to have.
+ *
+ * @return int
+ *   EXIT_SUCCESS or EXIT_FAILURE.
+ */
+int unit_test_matrix(const char *name, const struct matrix *matrix, const struct matrix *expected);
+
+/**
+ * Check that each call returned 1.
+ *
+ * @param const struct unit_test_refused_call *calls
+ *   The calls.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   EXIT_SUCCESS or EXIT_FAILURE.
+ */
+int unit_test_refused_calls(const struct unit_test_refused_call *calls, size_t count);
+
+/**
+ * Check that each call returned NULL.
+ *
+ * @param const struct unit_test_refused_result *results
+ *   The calls.
+ * @param size_t count
+ *   How many there are.
+ *
+ * @return int
+ *   EXIT_SUCCESS or EXIT_FAILURE.
+ */
+int unit_test_refused_results(const struct unit_test_refused_result *results, size_t count);
 
 #endif // UNIT_TEST_CHECKS_H

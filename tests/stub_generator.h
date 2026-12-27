@@ -1,14 +1,17 @@
+/**
+ * @file stub_generator.h
+ * @brief A generator for the tests that always gives the same numbers.
+ */
 #ifndef STUB_GENERATOR_H
 #define STUB_GENERATOR_H
 
 /**
- * The state of the fixed-sequence stub generator: the position in the sequence.
+ * The state of the generator. Set to 0, it stands before the first number.
  */
 struct stub_generator_state {
 
   /**
-   * The number of calls made so far; the generator returns the value at this
-   * position in the fixed sequence, cycling.
+   * How many numbers it has given so far.
    *
    * @var int index.
    */
@@ -16,17 +19,14 @@ struct stub_generator_state {
 };
 
 /**
- * The caller's generator for the tests: returns a fixed sequence of values in
- * [0, 1), cycling, so a random fill has known answers.
- *
- * The library takes the caller's generator and keeps no global state; the tests
- * supply this fixed-sequence stub so every random result is known exactly.
+ * Give 0, 0.25, 0.5 and 0.75, one after the other, and then from the start
+ * again. So the values of a random fill are known.
  *
  * @param void *state
- *   The stub's state, a struct stub_generator_state whose index advances.
+ *   A struct stub_generator_state.
  *
  * @return double
- *   The next value in the fixed sequence, in [0, 1).
+ *   The next number.
  */
 double stub_uniform(void *state);
 

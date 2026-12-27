@@ -1,55 +1,63 @@
-#include <stdio.h>
+/**
+ * @file unit_test_checks.c
+ * @brief What the unit tests share: checks of whole objects, and lists of calls.
+ */
+
 #include <stdlib.h>
 #include <test.h>
 #include "unit_test_checks.h"
 
-/**
- * The room for a check's name: the name of an operation and the place of an item.
- */
-#define NAME_SIZE 200
-
 /** {@inheritdoc} */
-int unit_test_keep_status(int exit_status, int check_status) {
-  if (check_status == EXIT_FAILURE) {
-    return EXIT_FAILURE;
+int unit_test_run_checks(const unit_test_check *checks, size_t count) {
+  int status = EXIT_SUCCESS;
+  for (size_t i = 0; i < count; i++) {
+    int check_status = checks[i]();
+    status = unit_test_both(status, check_status);
   }
-  return exit_status;
+  return status;
 }
 
 /** {@inheritdoc} */
-int unit_test_check_vector_item(struct vector *object, int index, double expected, const char *object_name) {
-  // Read the item; a missing item fails the check.
-  double *item_value = vector_get(object, index);
-  if (item_value == NULL) {
-    printf("[Failed] %s item %d failed: expected %.11f, got no item.\n", object_name, index, expected);
+int unit_test_both(int first_status, int second_status) {
+  if (first_status != EXIT_SUCCESS || second_status != EXIT_SUCCESS) {
     return EXIT_FAILURE;
-  }
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s item %d", object_name, index);  // A name that is cut still names the operation.
-  return unit_test_value(name, *item_value, expected, UNIT_TEST_VALUE_TOLERANCE);
-}
-
-/** {@inheritdoc} */
-int unit_test_check_matrix_item(struct matrix *object, int j, int k, double expected, const char *object_name) {
-  // Read the item; a missing item fails the check.
-  double *item_value = matrix_get(object, j, k);
-  if (item_value == NULL) {
-    printf("[Failed] %s item (%d, %d) failed: expected %.11f, got no item.\n", object_name, j, k, expected);
-    return EXIT_FAILURE;
-  }
-  char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s item (%d, %d)", object_name, j, k);  // A name that is cut still names the operation.
-  return unit_test_value(name, *item_value, expected, UNIT_TEST_VALUE_TOLERANCE);
-}
-
-/** {@inheritdoc} */
-int unit_test_set_vector_items(struct vector *object, const double *values, int count) {
-  for (int i = 0; i < count; i++) {
-    const double *stored_value = vector_set(object, i, values[i]);
-    if (stored_value == NULL || *stored_value != values[i]) {
-      printf("[Failed] vector_set() did not store %f at position %d.\n", values[i], i);
-      return EXIT_FAILURE;
-    }
   }
   return EXIT_SUCCESS;
+}
+
+/** {@inheritdoc} */
+int unit_test_vector(const char *name, const struct vector *vector, const double *expected, int count) {
+  if (vector == NULL || vector->count != count) {
+    return unit_test_report(name, 0, "gives a vector with the expected number of values");
+  }
+  return unit_test_array(name, vector->items, expected, (size_t)count, 0.0);
+}
+
+/** {@inheritdoc} */
+int unit_test_matrix(const char *name, const struct matrix *matrix, const struct matrix *expected) {
+  if (matrix == NULL || matrix->rows != expected->rows || matrix->columns != expected->columns) {
+    return unit_test_report(name, 0, "gives a matrix with the expected rows and columns");
+  }
+  size_t value_count = (size_t)expected->rows * (size_t)expected->columns;
+  return unit_test_array(name, matrix->items, expected->items, value_count, 0.0);
+}
+
+/** {@inheritdoc} */
+int unit_test_refused_calls(const struct unit_test_refused_call *calls, size_t count) {
+  int status = EXIT_SUCCESS;
+  for (size_t i = 0; i < count; i++) {
+    int call_status = unit_test_report(calls[i].name, calls[i].status == 1, "is refused");
+    status = unit_test_both(status, call_status);
+  }
+  return status;
+}
+
+/** {@inheritdoc} */
+int unit_test_refused_results(const struct unit_test_refused_result *results, size_t count) {
+  int status = EXIT_SUCCESS;
+  for (size_t i = 0; i < count; i++) {
+    int result_status = unit_test_report(results[i].name, results[i].result == NULL, "gives NULL");
+    status = unit_test_both(status, result_status);
+  }
+  return status;
 }

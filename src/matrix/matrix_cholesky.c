@@ -92,9 +92,9 @@ static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
  *   A square matrix.
  */
 static void clear_above_diagonal(struct matrix *factor) {
-  for (int j = 0; j < factor->rows; j++) {
-    double *row = &factor->items[j * factor->columns];
-    for (int k = j + 1; k < factor->columns; k++) {
+  for (int i = 0; i < factor->rows; i++) {
+    double *row = &factor->items[i * factor->columns];
+    for (int k = i + 1; k < factor->columns; k++) {
       row[k] = 0.0;
     }
   }
