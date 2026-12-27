@@ -1,6 +1,6 @@
 /**
  * @file vector_layout.h
- * @brief The size of a vector: whether it has values, and whether another one has as many.
+ * @brief What an operation asks about its vectors first: have they values, and the same size?
  */
 #ifndef VECTOR_LAYOUT_H
 #define VECTOR_LAYOUT_H

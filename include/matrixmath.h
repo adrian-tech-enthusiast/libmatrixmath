@@ -2,6 +2,8 @@
  * @file matrixmath.h
  * @brief Linear algebra with vectors and matrices of doubles.
  *
+ * - **One array:** a vector and a matrix hold their values in one array, a matrix row
+ *   after row, which is called row-major order.
  * - **Memory:** every vector and matrix that a function returns comes from
  *   liballocator, and goes back with vector_destroy() or matrix_destroy().
  * - **The destination may be an operand:** each function whose name ends in

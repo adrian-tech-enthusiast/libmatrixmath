@@ -1,6 +1,9 @@
 /**
  * @file values.h
- * @brief What the vectors and the matrices do with their values: one array, and a count.
+ * @brief The loops over the values of a vector or a matrix: one array, and a count.
+ *
+ * Nothing is checked here: an operation asks vector_layout.h or matrix_layout.h
+ * first, and then hands its arrays to one of these loops.
  *
  * A matrix holds its rows one after the other in one block, so its values are
  * one array too, like those of a vector.

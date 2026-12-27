@@ -1,6 +1,6 @@
 /**
  * @file matrix_layout.h
- * @brief The size of a matrix: whether it has values, how many, and whether another one has the same.
+ * @brief What an operation asks about its matrices first: have they values, and the same size?
  */
 #ifndef MATRIX_LAYOUT_H
 #define MATRIX_LAYOUT_H

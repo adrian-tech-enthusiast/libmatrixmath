@@ -116,7 +116,7 @@ static int check_diagonal_value(int row, double wrong_value) {
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "a factor with %g on the diagonal of row %d", wrong_value, row);  // The room is enough for each case.
   int failure_count = unit_test_report(name, result == 1, "is refused by the solve");
-  failure_count += check_vector_values("the solution after it", &solution, unchanged, 3);
+  failure_count += check_vector_values(name, &solution, unchanged, 3);
   return failure_count;
 }
 
@@ -145,7 +145,7 @@ static int check_value_above_diagonal(int row, int column) {
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "a factor with a 4 in row %d and column %d", row, column);  // The room is enough for each case.
   int failure_count = unit_test_report(name, result == 1, "is refused by the solve");
-  failure_count += check_vector_values("the solution after it", &solution, unchanged, 3);
+  failure_count += check_vector_values(name, &solution, unchanged, 3);
   return failure_count;
 }
 

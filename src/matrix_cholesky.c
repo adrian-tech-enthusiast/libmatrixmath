@@ -1,6 +1,10 @@
 /**
  * @file matrix_cholesky.c
  * @brief Factor a symmetric positive-definite matrix, and solve A x = b with the factor.
+ *
+ * Both work row by row, with the same step: subtract the products of two rows from
+ * a number. So the factor and the solve stand in one file, and nothing else in the
+ * library needs them.
  */
 
 #include <float.h>

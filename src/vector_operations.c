@@ -1,6 +1,10 @@
 /**
  * @file vector_operations.c
  * @brief Calculate with vectors: sums, differences, products, and a function of the caller.
+ *
+ * Each operation asks vector_layout.h whether the sizes fit. It takes a new vector
+ * for the result, or the caller's one when its name ends in _dest. Then it hands
+ * the arrays to a loop.
  */
 
 #include <stddef.h>

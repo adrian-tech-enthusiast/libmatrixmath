@@ -89,7 +89,9 @@ static int check_factors(void) {
     int own_result = matrix_cholesky_dest(&a, &a);
     failure_count += unit_test_report(test.name, dest_result == 0 && own_result == 0, "is found");
     failure_count += check_matrix_values(test.name, &dest, &expected);
-    failure_count += check_matrix_values("the same factor in the place of the matrix", &a, &expected);
+    char own_name[NAME_SIZE];
+    (void)snprintf(own_name, sizeof(own_name), "%s, in the place of the matrix", test.name);  // The room is enough for each name.
+    failure_count += check_matrix_values(own_name, &a, &expected);
   }
   return failure_count;
 }
@@ -124,7 +126,7 @@ static int check_refused_sizes(void) {
 }
 
 /**
- * Factor matrices that aren't positive definite.
+ * Factor matrices that aren't positive definite, the last one in its own place.
  *
  * @return int
  *   The number of failures.
@@ -134,17 +136,20 @@ static int check_not_positive_definite(void) {
   double semidefinite_values[] = {1.0, 1.0, 1.0, 1.0};
   double zeros[4] = {0.0};
   double negative_values[] = {-4.0, 0.0, 0.0, -4.0};
+  double own_values[] = {1.0, 2.0, 2.0, 1.0};
   double values[4] = {0.0};
   const struct matrix indefinite = {.items = indefinite_values, .rows = 2, .columns = 2};
   const struct matrix semidefinite = {.items = semidefinite_values, .rows = 2, .columns = 2};
   const struct matrix zero_matrix = {.items = zeros, .rows = 2, .columns = 2};
   const struct matrix negative = {.items = negative_values, .rows = 2, .columns = 2};
+  struct matrix own = {.items = own_values, .rows = 2, .columns = 2};
   struct matrix dest = {.items = values, .rows = 2, .columns = 2};
   const struct refused_call calls[] = {
     {"a matrix whose second pivot is below 0", matrix_cholesky_dest(&indefinite, &dest)},
     {"a matrix whose second pivot is 0", matrix_cholesky_dest(&semidefinite, &dest)},
     {"a matrix of zeros", matrix_cholesky_dest(&zero_matrix, &dest)},
     {"a matrix whose first pivot is below 0", matrix_cholesky_dest(&negative, &dest)},
+    {"a matrix in its own place, whose second pivot is below 0", matrix_cholesky_dest(&own, &own)},
   };
   return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }

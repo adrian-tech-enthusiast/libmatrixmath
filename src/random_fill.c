@@ -1,6 +1,9 @@
 /**
  * @file random_fill.c
  * @brief Fill a vector or a matrix with random numbers from the caller's generator.
+ *
+ * Here is all that struct random_fill promises: which limits are refused, which
+ * numbers of the generator, and how each number gets into the range.
  */
 
 #include <math.h>
