@@ -254,6 +254,31 @@ static int check_product_with_vector(void) {
 }
 
 /**
+ * Multiply with two rows whose sums depend on the order of the additions, because 1e16 + 1
+ * is rounded to 1e16. From the first product to the last, the sums are 1 and 0. The other
+ * way round, they are 0 and 1.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_order_of_additions(void) {
+  double values[] = {1e16, -1e16, 1.0, 1.0, 1e16, -1e16};
+  double ones[] = {1.0, 1.0, 1.0};
+  double sums[] = {1.0, 0.0};
+  const struct matrix rows = make_matrix(values, 2, 3);
+  const struct matrix column = make_matrix(ones, 3, 1);
+  const struct vector vector = make_vector(ones, 3);
+  const struct matrix expected = make_matrix(sums, 2, 1);
+  struct matrix *matrix_product = matrix_mul(&rows, &column);
+  struct vector *vector_product = matrix_mul_vector(&rows, &vector);
+  int failure_count = check_matrix_values("the sums of matrix_mul() from the first product to the last", matrix_product, &expected);
+  failure_count += check_vector_values("the sums of matrix_mul_vector() from the first product to the last", vector_product, sums, 2);
+  matrix_destroy(matrix_product);
+  vector_destroy(vector_product);
+  return failure_count;
+}
+
+/**
  * Transpose a matrix of 2 rows and 3 columns.
  *
  * @return int
@@ -277,6 +302,7 @@ int run_matrix_operation_unit_tests(void) {
   failure_count += check_scalar_products();
   failure_count += check_scalar_product_of_zeros();
   failure_count += check_product_with_vector();
+  failure_count += check_order_of_additions();
   failure_count += check_transposition();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

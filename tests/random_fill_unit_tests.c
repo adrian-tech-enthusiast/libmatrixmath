@@ -201,21 +201,55 @@ static int check_missing_generator(void) {
 }
 
 /**
- * Take the ends of what a generator may give. The largest number below 1 rounds the sum up
- * to 2, and that isn't in the range any more.
+ * A range, and what the ends and the middle of a generator's numbers give in it.
+ */
+struct range_case {
+
+  /**
+   * The two limits.
+   *
+   * @var struct limits limits.
+   */
+  struct limits limits;
+
+  /**
+   * The values for 0, for the largest number below 1, and for 0.5.
+   *
+   * @var double expected[VALUE_COUNT].
+   */
+  double expected[VALUE_COUNT];
+};
+
+/**
+ * The ranges. In both, the largest number below 1 rounds the sum up to the upper limit, and
+ * that isn't in the range any more. The largest double below -1 is further away from 0 than
+ * -1, and the one below 2 is nearer to it.
+ */
+static const struct range_case range_cases[] = {
+  {{1.0, 2.0}, {1.0, 2.0 - DBL_EPSILON, 1.5}},
+  {{-2.0, -1.0}, {-2.0, -1.0 - DBL_EPSILON, -1.5}},
+};
+
+/**
+ * Take the ends of what a generator may give, in each range.
  *
  * @return int
  *   The number of failures.
  */
 static int check_ends_of_range(void) {
   double largest_number = nextafter(1.0, 0.0);
-  double largest_value = nextafter(2.0, 1.0);
   const double numbers[VALUE_COUNT] = {0.0, largest_number, 0.5};
-  const double expected[VALUE_COUNT] = {1.0, largest_value, 1.5};
-  struct number_list list = {.numbers = numbers, .call_count = 0};
-  const struct random_fill fill = {.minimum = 1.0, .maximum = 2.0, .uniform = next_number, .state = &list};
-  int is_right = is_vector_fill_right(&fill, 0, expected) && is_matrix_fill_right(&fill, 0, expected);
-  return unit_test_report("random values from 1 to 2", is_right, "can be 1, and stay below 2");
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(range_cases) / sizeof(range_cases[0]); i++) {
+    const struct range_case *test = &range_cases[i];
+    struct number_list list = {.numbers = numbers, .call_count = 0};
+    const struct random_fill fill = {.minimum = test->limits.minimum, .maximum = test->limits.maximum, .uniform = next_number, .state = &list};
+    int is_right = is_vector_fill_right(&fill, 0, test->expected) && is_matrix_fill_right(&fill, 0, test->expected);
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "random values from %g to below %g", fill.minimum, fill.maximum); // The room is enough for two numbers.
+    failure_count += unit_test_report(name, is_right, "reach the first limit, and stay below the second one");
+  }
+  return failure_count;
 }
 
 /**

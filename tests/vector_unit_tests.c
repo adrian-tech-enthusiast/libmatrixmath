@@ -202,6 +202,43 @@ static int check_walk(void) {
   return failure_count;
 }
 
+/**
+ * How often add_call_number() was called. The function of a walk gets no context.
+ */
+static int walk_call_count = 0;
+
+/**
+ * Add the number of this call to a number; the callback for vector_walk().
+ *
+ * @param double value
+ *   The number.
+ *
+ * @return double
+ *   The sum.
+ */
+static double add_call_number(double value) {
+  walk_call_count++;
+  return value + walk_call_count;
+}
+
+/**
+ * Walk with a function whose answer depends on the order of the calls: one call for each
+ * value, from the first to the last.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_walk_order(void) {
+  double values[] = {10.0, 20.0, 30.0};
+  const double expected[] = {11.0, 22.0, 33.0};
+  struct vector vector = make_vector(values, 3);
+  walk_call_count = 0;
+  int walk_result = vector_walk(&vector, add_call_number);
+  int failure_count = unit_test_report("vector_walk() with a function that counts", walk_result == 0 && walk_call_count == 3, "calls it once for each value");
+  failure_count += check_vector_values("vector_walk() from the first value to the last", &vector, expected, 3);
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_vector_unit_tests(void) {
   int failure_count = check_creation();
@@ -214,5 +251,6 @@ int run_vector_unit_tests(void) {
   failure_count += check_concatenation();
   failure_count += check_too_long_concatenation();
   failure_count += check_walk();
+  failure_count += check_walk_order();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

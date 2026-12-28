@@ -264,6 +264,29 @@ static int check_dot_product(void) {
   return failure_count;
 }
 
+/**
+ * Calculate dot products that depend on the order of the additions, because 1e16 + 1 is
+ * rounded to 1e16. From the last product to the first, they would be 0 and 1.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_order_of_additions(void) {
+  double one_last[] = {1e16, -1e16, 1.0};
+  double one_first[] = {1.0, 1e16, -1e16};
+  double ones[] = {1.0, 1.0, 1.0};
+  const struct vector a = make_vector(one_last, 3);
+  const struct vector b = make_vector(one_first, 3);
+  const struct vector factors = make_vector(ones, 3);
+  double products[] = {EARLIER_VALUE, EARLIER_VALUE};
+  const double expected[] = {1.0, 0.0};
+  int a_result = vector_dot_product(&a, &factors, &products[0]);
+  int b_result = vector_dot_product(&b, &factors, &products[1]);
+  int failure_count = unit_test_report("vector_dot_product() of 3 values", a_result == 0 && b_result == 0, "returns 0");
+  failure_count += unit_test_array("the sums of vector_dot_product() from the first product to the last", products, expected, 2, 0.0);
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 int run_vector_operation_unit_tests(void) {
   int failure_count = check_results();
@@ -271,5 +294,6 @@ int run_vector_operation_unit_tests(void) {
   failure_count += check_scalar_results();
   failure_count += check_scalar_destinations();
   failure_count += check_dot_product();
+  failure_count += check_order_of_additions();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
