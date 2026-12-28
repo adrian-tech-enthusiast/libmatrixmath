@@ -2,6 +2,7 @@
  * @file vector_unit_tests.h
  * @brief The tests of vectors: how they are made, read, filled, copied and joined.
  */
+
 #ifndef VECTOR_UNIT_TESTS_H
 #define VECTOR_UNIT_TESTS_H
 

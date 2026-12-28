@@ -2,6 +2,7 @@
  * @file overlap_unit_tests.h
  * @brief The tests of objects that share memory.
  */
+
 #ifndef OVERLAP_UNIT_TESTS_H
 #define OVERLAP_UNIT_TESTS_H
 

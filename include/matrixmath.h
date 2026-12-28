@@ -25,6 +25,7 @@
  *   Nicholas J. Higham, "Cholesky factorization", 2009. Also at
  *   https://eprints.maths.manchester.ac.uk/1199/
  */
+
 #ifndef MATRIXMATH_H
 #define MATRIXMATH_H
 

@@ -2,6 +2,7 @@
  * @file cholesky_solution_unit_tests.h
  * @brief The tests of the solve with a Cholesky factor.
  */
+
 #ifndef CHOLESKY_SOLUTION_UNIT_TESTS_H
 #define CHOLESKY_SOLUTION_UNIT_TESTS_H
 

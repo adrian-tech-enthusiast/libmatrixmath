@@ -2,6 +2,7 @@
  * @file stub_generator.h
  * @brief A generator for the tests that always gives the same numbers.
  */
+
 #ifndef STUB_GENERATOR_H
 #define STUB_GENERATOR_H
 

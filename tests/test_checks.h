@@ -2,6 +2,7 @@
  * @file test_checks.h
  * @brief What the unit tests share: checks of whole objects, and lists of calls.
  */
+
 #ifndef TEST_CHECKS_H
 #define TEST_CHECKS_H
 

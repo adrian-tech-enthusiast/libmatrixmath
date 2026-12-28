@@ -2,6 +2,7 @@
  * @file matrix_unit_tests.h
  * @brief The tests of matrices: how they are made, read, filled, copied and converted.
  */
+
 #ifndef MATRIX_UNIT_TESTS_H
 #define MATRIX_UNIT_TESTS_H
 

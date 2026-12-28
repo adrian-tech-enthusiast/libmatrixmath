@@ -2,6 +2,7 @@
  * @file matrix_operation_unit_tests.h
  * @brief The tests of what is calculated with matrices.
  */
+
 #ifndef MATRIX_OPERATION_UNIT_TESTS_H
 #define MATRIX_OPERATION_UNIT_TESTS_H
 

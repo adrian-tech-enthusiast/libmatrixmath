@@ -2,6 +2,7 @@
  * @file matrix_layout.h
  * @brief What an operation asks about its matrices first: have they values, and the same size?
  */
+
 #ifndef MATRIX_LAYOUT_H
 #define MATRIX_LAYOUT_H
 

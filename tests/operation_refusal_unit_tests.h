@@ -2,6 +2,7 @@
  * @file operation_refusal_unit_tests.h
  * @brief The tests of what the functions refuse: missing objects, and sizes that don't fit.
  */
+
 #ifndef OPERATION_REFUSAL_UNIT_TESTS_H
 #define OPERATION_REFUSAL_UNIT_TESTS_H
 

@@ -22,6 +22,7 @@ int main(void) {
   if (fresh == NULL) {
     return EXIT_FAILURE;
   }
+
   // The first two print nothing.
   printf("Matrices without values:\n");
   matrix_print(NULL);

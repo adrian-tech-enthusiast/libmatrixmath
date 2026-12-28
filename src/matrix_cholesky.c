@@ -52,8 +52,9 @@ static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
   }
   double rounding_limit = a->rows * DBL_EPSILON * a_row[i];
   double pivot = num_subtract_products(a_row[i], row, row, (size_t)i);
+
   // For an infinity on the diagonal, the limit is infinite too, and nothing is above it.
-  int is_above_rounding = pivot > rounding_limit;
+  int is_above_rounding = (pivot > rounding_limit);
   if (is_above_rounding == 0) {
     return 1;
   }
@@ -97,7 +98,7 @@ static void clear_above_diagonal(struct matrix *factor) {
 static int is_factor_row(const double *row, int i, int count) {
   int nonzero_count = 0;
   for (int k = i + 1; k < count; k++) {
-    nonzero_count += row[k] != 0.0;
+    nonzero_count += (row[k] != 0.0);
   }
   return num_is_finite_positive(row[i]) && nonzero_count == 0;
 }
@@ -216,6 +217,7 @@ int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector 
   }
   substitute_forward(factor, b->items, dest->items);
   substitute_backward(factor, dest->items);
+
   // A NaN or an infinity in the factor or in b always reaches the solution, but
   // for an infinity on the diagonal, which is_factor() refuses.
   if (!num_are_finite(dest->items, (size_t)dest->count)) {

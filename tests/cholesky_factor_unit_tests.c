@@ -90,7 +90,7 @@ static int check_factors(void) {
     failure_count += unit_test_report(test.name, dest_result == 0 && own_result == 0, "is found");
     failure_count += check_matrix_values(test.name, &dest, &expected);
     char own_name[NAME_SIZE];
-    (void)snprintf(own_name, sizeof(own_name), "%s, in the place of the matrix", test.name);  // The room is enough for each name.
+    (void)snprintf(own_name, sizeof(own_name), "%s, in the place of the matrix", test.name); // The room is enough for each name.
     failure_count += check_matrix_values(own_name, &a, &expected);
   }
   return failure_count;
@@ -211,7 +211,7 @@ static int check_non_finite_values(void) {
     struct matrix dest = {.items = values, .rows = 3, .columns = 3};
     int result = matrix_cholesky_dest(&a, &dest);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "a matrix with %g in row %d and column %d", test->value, test->row, test->column);  // The room is enough for each case.
+    (void)snprintf(name, sizeof(name), "a matrix with %g in row %d and column %d", test->value, test->row, test->column); // The room is enough for each case.
     failure_count += unit_test_report(name, result == 1, "is refused");
   }
   return failure_count;

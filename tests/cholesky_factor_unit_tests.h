@@ -2,6 +2,7 @@
  * @file cholesky_factor_unit_tests.h
  * @brief The tests of the Cholesky factorization.
  */
+
 #ifndef CHOLESKY_FACTOR_UNIT_TESTS_H
 #define CHOLESKY_FACTOR_UNIT_TESTS_H
 

@@ -161,7 +161,7 @@ static int check_three_destinations(const struct destination_case *test) {
     struct vector dest = as_vector(values[i]);
     int result = test->operation(&a, &b, &dest);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s into %s", test->name, places[i]);  // A name that is cut still names the function.
+    (void)snprintf(name, sizeof(name), "%s into %s", test->name, places[i]); // A name that is cut still names the function.
     failure_count += unit_test_report(name, result == 0, "returns 0");
     failure_count += check_vector_values(name, &dest, test->expected, VALUE_COUNT);
   }
