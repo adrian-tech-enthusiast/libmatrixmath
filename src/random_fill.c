@@ -8,6 +8,7 @@
 
 #include <math.h>
 #include <stddef.h>
+#include <num.h>
 #include "../include/matrixmath.h"
 #include "matrix_layout.h"
 #include "vector_layout.h"
@@ -30,20 +31,7 @@ static int random_fill_is_allowed(const struct random_fill *fill) {
     return 0;
   }
   double range = fill->maximum - fill->minimum;
-  return isfinite(range) && range > 0.0;
-}
-
-/**
- * Tell whether a number is one that a generator may give.
- *
- * @param double number
- *   The number.
- *
- * @return int
- *   1 when it is 0 or more, and less than 1, otherwise 0: also for a NaN.
- */
-static int is_uniform_number(double number) {
-  return number >= 0.0 && number < 1.0;
+  return num_is_finite_positive(range);
 }
 
 /**
@@ -72,7 +60,7 @@ static double scale_into_range(const struct random_fill *fill, double number) {
  *
  * @param double *values
  *   The values.
- * @param int count
+ * @param size_t count
  *   The number of values.
  * @param const struct random_fill *fill
  *   The fill, or NULL.
@@ -81,13 +69,13 @@ static double scale_into_range(const struct random_fill *fill, double number) {
  *   0, or 1 when the fill is refused, or when its generator gives a number outside of
  *   its range. The values before that one are new then.
  */
-static int fill_values(double *values, int count, const struct random_fill *fill) {
+static int fill_values(double *values, size_t count, const struct random_fill *fill) {
   if (!random_fill_is_allowed(fill)) {
     return 1;
   }
-  for (int i = 0; i < count; i++) {
+  for (size_t i = 0; i < count; i++) {
     double number = fill->uniform(fill->state);
-    if (!is_uniform_number(number)) {
+    if (!num_is_probability_below_one(number)) {
       return 1;
     }
     values[i] = scale_into_range(fill, number);
@@ -100,7 +88,7 @@ int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
   if (!vector_internal_has_values(vector)) {
     return 1;
   }
-  return fill_values(vector->items, vector->count, fill);
+  return fill_values(vector->items, (size_t)vector->count, fill);
 }
 
 /** {@inheritdoc} */
@@ -108,7 +96,7 @@ int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
   if (!matrix_internal_has_values(matrix)) {
     return 1;
   }
-  int value_count = matrix_internal_value_count(matrix);
+  size_t value_count = matrix_internal_value_count(matrix);
   return fill_values(matrix->items, value_count, fill);
 }
 

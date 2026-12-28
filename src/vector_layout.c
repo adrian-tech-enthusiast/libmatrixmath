@@ -25,7 +25,7 @@ int vector_internal_can_take_result(const struct vector *dest, const struct vect
   if (!vector_internal_has_same_size(dest, operand)) {
     return 0;
   }
-  return matrixmath_internal_values_can_replace(operand->items, dest->items, dest->count);
+  return matrixmath_internal_values_can_replace(operand->items, dest->items, (size_t)dest->count);
 }
 
 /**

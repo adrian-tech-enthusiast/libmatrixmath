@@ -4,12 +4,12 @@
  *
  * Several operations come as a pair: vector_add() creates the vector for its result, and
  * vector_add_dest() writes into one of the caller. Neither calls the other. Both ask
- * vector_layout.h whether the sizes fit, and then the same loop of values.h does the work.
+ * vector_layout.h whether the sizes fit, and then the same loop of libnum does the work.
  */
 
 #include <stddef.h>
+#include <num.h>
 #include "../include/matrixmath.h"
-#include "values.h"
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
@@ -21,7 +21,7 @@ struct vector* vector_add(const struct vector *a, const struct vector *b) {
   if (sums == NULL) {
     return NULL;
   }
-  matrixmath_internal_values_add(a->items, b->items, sums->items, a->count);
+  num_add(a->items, b->items, sums->items, (size_t)a->count);
   return sums;
 }
 
@@ -30,7 +30,7 @@ int vector_add_dest(const struct vector *a, const struct vector *b, struct vecto
   if (!vector_internal_can_take_result(dest, a) || !vector_internal_can_take_result(dest, b)) {
     return 1;
   }
-  matrixmath_internal_values_add(a->items, b->items, dest->items, a->count);
+  num_add(a->items, b->items, dest->items, (size_t)a->count);
   return 0;
 }
 
@@ -43,7 +43,7 @@ struct vector* vector_sub(const struct vector *a, const struct vector *b) {
   if (differences == NULL) {
     return NULL;
   }
-  matrixmath_internal_values_subtract(a->items, b->items, differences->items, a->count);
+  num_subtract(a->items, b->items, differences->items, (size_t)a->count);
   return differences;
 }
 
@@ -52,7 +52,7 @@ int vector_sub_dest(const struct vector *a, const struct vector *b, struct vecto
   if (!vector_internal_can_take_result(dest, a) || !vector_internal_can_take_result(dest, b)) {
     return 1;
   }
-  matrixmath_internal_values_subtract(a->items, b->items, dest->items, a->count);
+  num_subtract(a->items, b->items, dest->items, (size_t)a->count);
   return 0;
 }
 
@@ -61,7 +61,7 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
   if (!vector_internal_has_same_size(a, b) || result == NULL) {
     return 1;
   }
-  *result = matrixmath_internal_values_dot_product(a->items, b->items, a->count);
+  *result = num_sum_products(0.0, a->items, b->items, (size_t)a->count);
   return 0;
 }
 
@@ -74,9 +74,7 @@ struct vector* vector_hadamard_product(const struct vector *a, const struct vect
   if (products == NULL) {
     return NULL;
   }
-  for (int i = 0; i < a->count; i++) {
-    products->items[i] = a->items[i] * b->items[i];
-  }
+  num_multiply(a->items, b->items, products->items, (size_t)a->count);
   return products;
 }
 
@@ -89,7 +87,7 @@ struct vector* vector_scalar_mul(double scalar, const struct vector *vector) {
   if (products == NULL) {
     return NULL;
   }
-  matrixmath_internal_values_scale(scalar, vector->items, products->items, vector->count);
+  num_scale(scalar, vector->items, products->items, (size_t)vector->count);
   return products;
 }
 
@@ -98,7 +96,7 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
   if (!vector_internal_can_take_result(dest, vector)) {
     return 1;
   }
-  matrixmath_internal_values_scale(scalar, vector->items, dest->items, vector->count);
+  num_scale(scalar, vector->items, dest->items, (size_t)vector->count);
   return 0;
 }
 

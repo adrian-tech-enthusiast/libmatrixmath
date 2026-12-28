@@ -11,6 +11,7 @@
 #include <math.h>
 #include <stddef.h>
 #include <allocator.h>
+#include <num.h>
 #include "../include/matrixmath.h"
 #include "matrix_layout.h"
 #include "vector_layout.h"
@@ -96,23 +97,10 @@ static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
 static void clear_above_diagonal(struct matrix *factor) {
   for (int i = 0; i < factor->rows; i++) {
     double *row = &factor->items[i * factor->columns];
-    for (int k = i + 1; k < factor->columns; k++) {
-      row[k] = 0.0;
-    }
+    int first = i + 1;
+    int count = factor->columns - first;
+    num_fill(0.0, &row[first], (size_t)count);
   }
-}
-
-/**
- * Tell whether a number is finite and above 0.
- *
- * @param double value
- *   The number.
- *
- * @return int
- *   1 when it is, otherwise 0: also for a NaN and an infinity.
- */
-static int is_finite_positive(double value) {
-  return isfinite(value) && value > 0.0;
 }
 
 /**
@@ -138,7 +126,7 @@ static int is_factor_row(const double *row, int i, int count) {
   for (int k = i + 1; k < count; k++) {
     nonzero_count += row[k] != 0.0;
   }
-  return is_finite_positive(row[i]) && nonzero_count == 0;
+  return num_is_finite_positive(row[i]) && nonzero_count == 0;
 }
 
 /**
@@ -177,8 +165,8 @@ static int is_factor(const struct matrix *matrix) {
  *   1 when it does, otherwise 0.
  */
 static int has_memory_of_factor(const struct vector *dest, const struct matrix *factor) {
-  int factor_count = matrix_internal_value_count(factor);
-  size_t factor_size = (size_t)factor_count * sizeof(double);
+  size_t factor_count = matrix_internal_value_count(factor);
+  size_t factor_size = factor_count * sizeof(double);
   size_t dest_size = (size_t)dest->count * sizeof(double);
   return allocator_blocks_overlap(factor->items, factor_size, dest->items, dest_size);
 }
@@ -228,24 +216,6 @@ static void substitute_backward(const struct matrix *factor, double *x) {
   }
 }
 
-/**
- * Tell whether every value of a vector is finite.
- *
- * @param const struct vector *vector
- *   The vector.
- *
- * @return int
- *   1 when they are, otherwise 0.
- */
-static int all_are_finite(const struct vector *vector) {
-  for (int i = 0; i < vector->count; i++) {
-    if (!isfinite(vector->items[i])) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
 /** {@inheritdoc} */
 int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
   if (!matrix_internal_can_take_result(dest, a) || a->rows != a->columns) {
@@ -275,7 +245,7 @@ int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector 
   substitute_backward(factor, dest->items);
   // A NaN or an infinity in the factor or in b always reaches the solution, but
   // for an infinity on the diagonal, which is_factor() refuses.
-  if (!all_are_finite(dest)) {
+  if (!num_are_finite(dest->items, (size_t)dest->count)) {
     return 1;
   }
   return 0;

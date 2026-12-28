@@ -42,7 +42,14 @@ You need a C compiler, such as `gcc` or `clang`. This library comes first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.0.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.0.0) or later | gives the memory, and lets your program replace where it comes from |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.1.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.1.0) or later | gives the memory, and lets your program replace where it comes from |
+
+The build also needs this one, which is only a header. `.github/build.sh` fetches it. A program that
+uses libmatrixmath doesn't need it:
+
+| Library | Version | What it does here |
+|---|---|---|
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.0.0) or later | has the loops over arrays of numbers |
 
 ## Installation
 
@@ -204,12 +211,13 @@ on:
 ## How it is built
 
 A vector and a matrix hold their values in one array each, a matrix row after row, which is called
-row-major order. So the same loops work for both, and everything else stands on them. Each file
-calls only those above it in this table:
+row-major order. So the same loops work for both. They come from
+[libnum](https://github.com/adrian-tech-enthusiast/libnum), one header with small functions for
+numbers, which is compiled into this library. Each file calls only those above it in this table:
 
 | File in `src/` | Its part |
 |---|---|
-| `values.c` | the loops over arrays: copy, fill, add, subtract, scale, and the dot product |
+| `values.c` | whether a result may take the place of an operand, and what the library assumes about a `double` and an `int` |
 | `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
 | `random_fill.c` | fill them with the numbers of your generator |
@@ -222,7 +230,7 @@ This is the way of `matrix_add(a, b)`, and of most other operations:
 
 1. `matrix_operations.c` asks `matrix_layout.c` whether both matrices have the same size.
 2. It lets `matrix.c` create the matrix for the sums.
-3. It hands the three arrays to the loop in `values.c` that adds them.
+3. It hands the three arrays to `num_add()`, which adds them.
 
 `matrix_add_dest(a, b, dest)` leaves out the second step, and asks in the first one whether `dest`
 can take the result: it may be an operand, but not overlap a part of one.

@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include <allocator.h>
+#include <num.h>
 #include "../include/matrixmath.h"
 #include "values.h"
 #include "matrix_layout.h"
@@ -20,8 +21,8 @@ struct matrix* matrix_create(int rows, int columns) {
   }
   matrix->rows = rows;
   matrix->columns = columns;
-  int value_count = matrix_internal_value_count(matrix);
-  matrix->items = allocator_allocate_zeroed((size_t)value_count, sizeof(double));
+  size_t value_count = matrix_internal_value_count(matrix);
+  matrix->items = allocator_allocate_zeroed(value_count, sizeof(double));
   if (matrix->items == NULL) {
     matrix_destroy(matrix);
     return NULL;
@@ -38,8 +39,8 @@ struct matrix* matrix_from_array(const double *array, int rows, int columns) {
   if (matrix == NULL) {
     return NULL;
   }
-  int value_count = matrix_internal_value_count(matrix);
-  matrixmath_internal_values_copy(array, matrix->items, value_count);
+  size_t value_count = matrix_internal_value_count(matrix);
+  num_copy(array, matrix->items, value_count);
   return matrix;
 }
 
@@ -48,8 +49,8 @@ int matrix_fill(struct matrix *matrix, double value) {
   if (!matrix_internal_has_values(matrix)) {
     return 1;
   }
-  int value_count = matrix_internal_value_count(matrix);
-  matrixmath_internal_values_fill(matrix->items, value_count, value);
+  size_t value_count = matrix_internal_value_count(matrix);
+  num_fill(value, matrix->items, value_count);
   return 0;
 }
 
@@ -61,11 +62,11 @@ int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows,
   if (rows != matrix->rows || columns != matrix->columns) {
     return 1;
   }
-  int value_count = matrix_internal_value_count(matrix);
+  size_t value_count = matrix_internal_value_count(matrix);
   if (!matrixmath_internal_values_can_replace(array, matrix->items, value_count)) {
     return 1;
   }
-  matrixmath_internal_values_copy(array, matrix->items, value_count);
+  num_copy(array, matrix->items, value_count);
   return 0;
 }
 
@@ -74,8 +75,8 @@ int matrix_copy(const struct matrix *source, struct matrix *dest) {
   if (!matrix_internal_can_take_result(dest, source)) {
     return 1;
   }
-  int value_count = matrix_internal_value_count(source);
-  matrixmath_internal_values_copy(source->items, dest->items, value_count);
+  size_t value_count = matrix_internal_value_count(source);
+  num_copy(source->items, dest->items, value_count);
   return 0;
 }
 
