@@ -49,7 +49,7 @@ uses libmatrixmath doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.1.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.1.0) or later | has the loops over arrays of numbers |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.2.0) or later | has the loops over arrays of numbers |
 
 ## Installation
 
@@ -205,7 +205,7 @@ on:
 | `matrix_add()`, `matrix_sub()`, `matrix_mul()`, `matrix_scalar_mul()`, `matrix_mul_vector()`, `matrix_transpose()` | calculate with matrices |
 | `matrix_cholesky_dest()`, `matrix_cholesky_solve_dest()` | factor a matrix, and solve with the factor |
 | `matrix_to_vector()`, `vector_to_matrix()` | convert one into the other |
-| `vector_print()`, `matrix_print()` | print, for a look at the values |
+| `vector_print()`, `vector_print_values()`, `matrix_print()` | print, for a look at the values |
 | `vector_destroy()`, `matrix_destroy()` | free |
 
 ## How it is built
