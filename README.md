@@ -55,12 +55,12 @@ uses libmatrixmath doesn't need it:
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
-install version 4.0.1:
+install version 4.0.2:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v4.0.1
+   VERSION=v4.0.2
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so -o /usr/local/lib/libmatrixmath.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/matrixmath.h -o /usr/local/include/matrixmath.h
    ```
@@ -79,7 +79,7 @@ To put the library into your program instead, download `libmatrixmath.a` from th
 gcc -o my_program my_program.c libmatrixmath.a liballocator.a -lm
 ```
 
-To build both yourself, clone the repository, run `.github/build.sh`, and then
+To build the library yourself, clone the repository, run `.github/build.sh`, and then
 `sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`.
 
 ## Usage
