@@ -74,7 +74,7 @@ static int is_vector_fill_right(const struct random_fill *fill, int expected_sta
     return 0;
   }
   int status = vector_fill_random(vector, fill);
-  int is_right = status == expected_status && holds_values(vector->items, expected, VALUE_COUNT);
+  int is_right = status == expected_status && unit_test_are_same_numbers(vector->items, expected, VALUE_COUNT);
   vector_destroy(vector);
   return is_right;
 }
@@ -99,7 +99,7 @@ static int is_matrix_fill_right(const struct random_fill *fill, int expected_sta
   }
   int fill_status = matrix_fill(matrix, EARLIER_VALUE);
   int status = matrix_fill_random(matrix, fill);
-  int is_right = fill_status == 0 && status == expected_status && holds_values(matrix->items, expected, VALUE_COUNT);
+  int is_right = fill_status == 0 && status == expected_status && unit_test_are_same_numbers(matrix->items, expected, VALUE_COUNT);
   matrix_destroy(matrix);
   return is_right;
 }

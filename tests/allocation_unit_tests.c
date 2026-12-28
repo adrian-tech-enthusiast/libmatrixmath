@@ -66,7 +66,7 @@ static enum allocator_job_result check_vector(struct vector *result, const doubl
     return ALLOCATOR_JOB_FAILED;
   }
   enum allocator_job_result job_result = ALLOCATOR_JOB_WRONG;
-  if (result->count == count && holds_values(result->items, expected, count)) {
+  if (result->count == count && unit_test_are_same_numbers(result->items, expected, (size_t)count)) {
     job_result = ALLOCATOR_JOB_DONE;
   }
   vector_destroy(result);
@@ -94,7 +94,7 @@ static enum allocator_job_result check_matrix(struct matrix *result, const doubl
   }
   int has_right_size = (result->rows == rows && result->columns == columns);
   enum allocator_job_result job_result = ALLOCATOR_JOB_WRONG;
-  if (has_right_size != 0 && holds_values(result->items, expected, rows * columns)) {
+  if (has_right_size != 0 && unit_test_are_same_numbers(result->items, expected, (size_t)(rows * columns))) {
     job_result = ALLOCATOR_JOB_DONE;
   }
   matrix_destroy(result);

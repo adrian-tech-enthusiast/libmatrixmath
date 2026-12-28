@@ -88,21 +88,6 @@ struct vector make_vector(double *values, int count);
 struct matrix make_matrix(double *values, int rows, int columns);
 
 /**
- * Tell whether two lists of numbers are the same. It prints nothing.
- *
- * @param const double *values
- *   The numbers.
- * @param const double *expected
- *   The right ones.
- * @param int count
- *   How many each list has.
- *
- * @return int
- *   1 when they are the same, otherwise 0. The sign of a 0 doesn't count.
- */
-int holds_values(const double *values, const double *expected, int count);
-
-/**
  * Check that a vector has exactly the expected values, and as many of them.
  *
  * @param const char *name

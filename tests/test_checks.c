@@ -17,16 +17,6 @@ struct matrix make_matrix(double *values, int rows, int columns) {
 }
 
 /** {@inheritdoc} */
-int holds_values(const double *values, const double *expected, int count) {
-  for (int i = 0; i < count; i++) {
-    if (values[i] != expected[i]) {
-      return 0;
-    }
-  }
-  return 1;
-}
-
-/** {@inheritdoc} */
 int check_vector_values(const char *name, const struct vector *vector, const double *expected, int count) {
   if (vector == NULL || vector->count != count) {
     return unit_test_report(name, 0, "gives a vector with the expected number of values");
