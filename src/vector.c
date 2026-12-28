@@ -9,8 +9,8 @@
 #include <limits.h>
 #include <stddef.h>
 #include <allocator.h>
+#include <num.h>
 #include "../include/matrixmath.h"
-#include "values.h"
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
@@ -37,7 +37,7 @@ struct vector* vector_create_with_value(int count, double value) {
   if (vector == NULL) {
     return NULL;
   }
-  matrixmath_internal_values_fill(vector->items, count, value);
+  num_fill(value, vector->items, (size_t)count);
   return vector;
 }
 
@@ -46,7 +46,7 @@ int vector_fill(struct vector *vector, double value) {
   if (!vector_internal_has_values(vector)) {
     return 1;
   }
-  matrixmath_internal_values_fill(vector->items, vector->count, value);
+  num_fill(value, vector->items, (size_t)vector->count);
   return 0;
 }
 
@@ -55,7 +55,7 @@ int vector_copy(const struct vector *source, struct vector *dest) {
   if (!vector_internal_can_take_result(dest, source)) {
     return 1;
   }
-  matrixmath_internal_values_copy(source->items, dest->items, source->count);
+  num_copy(source->items, dest->items, (size_t)source->count);
   return 0;
 }
 
@@ -68,7 +68,7 @@ struct vector* vector_clone(const struct vector *vector) {
   if (copy == NULL) {
     return NULL;
   }
-  matrixmath_internal_values_copy(vector->items, copy->items, vector->count);
+  num_copy(vector->items, copy->items, (size_t)vector->count);
   return copy;
 }
 
@@ -87,8 +87,8 @@ struct vector* vector_concatenate(const struct vector *a, const struct vector *b
     return NULL;
   }
   double *behind_a = &result->items[a->count];
-  matrixmath_internal_values_copy(a->items, result->items, a->count);
-  matrixmath_internal_values_copy(b->items, behind_a, b->count);
+  num_copy(a->items, result->items, (size_t)a->count);
+  num_copy(b->items, behind_a, (size_t)b->count);
   return result;
 }
 

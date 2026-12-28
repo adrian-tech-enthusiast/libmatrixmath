@@ -4,9 +4,9 @@
  */
 
 #include <stddef.h>
+#include <num.h>
 #include "../include/matrixmath.h"
 #include "matrix_layout.h"
-#include "values.h"
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
@@ -14,12 +14,13 @@ struct vector* matrix_to_vector(const struct matrix *matrix) {
   if (!matrix_internal_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
     return NULL;
   }
-  int value_count = matrix_internal_value_count(matrix);
-  struct vector *vector = vector_create(value_count);
+  // One of the two is 1.
+  int count = matrix->rows * matrix->columns;
+  struct vector *vector = vector_create(count);
   if (vector == NULL) {
     return NULL;
   }
-  matrixmath_internal_values_copy(matrix->items, vector->items, value_count);
+  num_copy(matrix->items, vector->items, (size_t)count);
   return vector;
 }
 

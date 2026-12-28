@@ -522,8 +522,8 @@ static const struct memory_case memory_cases[] = {
 };
 
 /**
- * Let each request for memory of each job fail: the function returns NULL then,
- * and leaves no block.
+ * Let each request for memory of each job fail, once alone and once with all requests after it:
+ * the function returns NULL then, and leaves no block.
  *
  * @return int
  *   The number of failures.
@@ -533,11 +533,16 @@ static int check_missing_memory(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(memory_cases) / sizeof(memory_cases[0]); i++) {
     const struct memory_case *test = &memory_cases[i];
-    const struct allocator_counter_report report = allocator_counter_fail_each(counter, test->job, NULL, MOST_ROUNDS);
+    char text[ALLOCATOR_COUNTER_TEXT_SIZE];
+    struct allocator_counter_report report = allocator_counter_fail_each(counter, test->job, NULL, MOST_ROUNDS);
+    int is_right = allocator_counter_describe(&report, REQUEST_COUNT, text, sizeof(text));
+    failure_count += unit_test_report(test->name, is_right, text);
+
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "asks for memory %d times (%zu)", REQUEST_COUNT, report.failed_count);  // The room is enough for two numbers.
-    failure_count += unit_test_report(test->name, report.failed_count == REQUEST_COUNT, name);
-    failure_count += unit_test_report(test->name, report.wrong_count == 0, "gives NULL for each request that fails, and leaves no block");
+    (void)snprintf(name, sizeof(name), "%s, with no memory after that", test->name);  // The room is enough for each name.
+    report = allocator_counter_fail_from_each(counter, test->job, NULL, MOST_ROUNDS);
+    is_right = allocator_counter_describe(&report, REQUEST_COUNT, text, sizeof(text));
+    failure_count += unit_test_report(name, is_right, text);
   }
   return failure_count;
 }

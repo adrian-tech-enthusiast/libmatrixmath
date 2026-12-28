@@ -23,8 +23,8 @@ int matrix_internal_has_values(const struct matrix *matrix) {
 }
 
 /** {@inheritdoc} */
-int matrix_internal_value_count(const struct matrix *matrix) {
-  return matrix->rows * matrix->columns;
+size_t matrix_internal_value_count(const struct matrix *matrix) {
+  return (size_t)matrix->rows * (size_t)matrix->columns;
 }
 
 /** {@inheritdoc} */
@@ -40,7 +40,7 @@ int matrix_internal_can_take_result(const struct matrix *dest, const struct matr
   if (!matrix_internal_has_same_size(dest, operand)) {
     return 0;
   }
-  int value_count = dest->rows * dest->columns;
+  size_t value_count = matrix_internal_value_count(dest);
   return matrixmath_internal_values_can_replace(operand->items, dest->items, value_count);
 }
 

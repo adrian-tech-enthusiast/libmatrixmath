@@ -5,6 +5,7 @@
 #ifndef MATRIX_LAYOUT_H
 #define MATRIX_LAYOUT_H
 
+#include <stddef.h>
 #include "../include/matrixmath.h"
 
 /**
@@ -38,11 +39,11 @@ int matrix_internal_has_values(const struct matrix *matrix);
  * @param const struct matrix *matrix
  *   The matrix.
  *
- * @return int
- *   Its rows times its columns. An int holds this for every matrix that
+ * @return size_t
+ *   Its rows times its columns. An int holds this too, for every matrix that
  *   matrix_internal_has_values().
  */
-int matrix_internal_value_count(const struct matrix *matrix);
+size_t matrix_internal_value_count(const struct matrix *matrix);
 
 /**
  * Tell whether two matrices have values, in the same rows and columns.

@@ -4,13 +4,13 @@
  *
  * Several operations come as a pair: matrix_add() creates the matrix for its result, and
  * matrix_add_dest() writes into one of the caller. Neither calls the other. Both ask
- * matrix_layout.h whether the sizes fit, and then the same loop of values.h does the work.
+ * matrix_layout.h whether the sizes fit, and then the same loop of libnum does the work.
  */
 
 #include <stddef.h>
+#include <num.h>
 #include "../include/matrixmath.h"
 #include "matrix_layout.h"
-#include "values.h"
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
@@ -22,8 +22,8 @@ struct matrix* matrix_add(const struct matrix *a, const struct matrix *b) {
   if (sums == NULL) {
     return NULL;
   }
-  int value_count = matrix_internal_value_count(a);
-  matrixmath_internal_values_add(a->items, b->items, sums->items, value_count);
+  size_t value_count = matrix_internal_value_count(a);
+  num_add(a->items, b->items, sums->items, value_count);
   return sums;
 }
 
@@ -32,8 +32,8 @@ int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matri
   if (!matrix_internal_can_take_result(dest, a) || !matrix_internal_can_take_result(dest, b)) {
     return 1;
   }
-  int value_count = matrix_internal_value_count(a);
-  matrixmath_internal_values_add(a->items, b->items, dest->items, value_count);
+  size_t value_count = matrix_internal_value_count(a);
+  num_add(a->items, b->items, dest->items, value_count);
   return 0;
 }
 
@@ -46,8 +46,8 @@ struct matrix* matrix_sub(const struct matrix *a, const struct matrix *b) {
   if (differences == NULL) {
     return NULL;
   }
-  int value_count = matrix_internal_value_count(a);
-  matrixmath_internal_values_subtract(a->items, b->items, differences->items, value_count);
+  size_t value_count = matrix_internal_value_count(a);
+  num_subtract(a->items, b->items, differences->items, value_count);
   return differences;
 }
 
@@ -56,28 +56,9 @@ int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matri
   if (!matrix_internal_can_take_result(dest, a) || !matrix_internal_can_take_result(dest, b)) {
     return 1;
   }
-  int value_count = matrix_internal_value_count(a);
-  matrixmath_internal_values_subtract(a->items, b->items, dest->items, value_count);
+  size_t value_count = matrix_internal_value_count(a);
+  num_subtract(a->items, b->items, dest->items, value_count);
   return 0;
-}
-
-/**
- * Add a multiple of one row to another one.
- *
- * @param double factor
- *   What each value of the row is multiplied by.
- * @param const double *row
- *   The row.
- * @param double *sums
- *   The row that the products are added to.
- * @param int count
- *   The number of values in each of them.
- */
-static void add_multiple(double factor, const double *row, double *sums, int count) {
-  for (int i = 0; i < count; i++) {
-    double product = factor * row[i];
-    sums[i] = sums[i] + product;
-  }
 }
 
 /**
@@ -98,7 +79,7 @@ static void add_multiple(double factor, const double *row, double *sums, int cou
 static void multiply_row(const double *row, const struct matrix *matrix, double *product) {
   for (int i = 0; i < matrix->rows; i++) {
     const double *matrix_row = &matrix->items[i * matrix->columns];
-    add_multiple(row[i], matrix_row, product, matrix->columns);
+    num_add_multiple(row[i], matrix_row, product, (size_t)matrix->columns);
   }
 }
 
@@ -128,8 +109,8 @@ struct matrix* matrix_scalar_mul(double scalar, const struct matrix *matrix) {
   if (products == NULL) {
     return NULL;
   }
-  int value_count = matrix_internal_value_count(matrix);
-  matrixmath_internal_values_scale(scalar, matrix->items, products->items, value_count);
+  size_t value_count = matrix_internal_value_count(matrix);
+  num_scale(scalar, matrix->items, products->items, value_count);
   return products;
 }
 
@@ -138,8 +119,8 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
   if (!matrix_internal_can_take_result(dest, matrix)) {
     return 1;
   }
-  int value_count = matrix_internal_value_count(matrix);
-  matrixmath_internal_values_scale(scalar, matrix->items, dest->items, value_count);
+  size_t value_count = matrix_internal_value_count(matrix);
+  num_scale(scalar, matrix->items, dest->items, value_count);
   return 0;
 }
 
@@ -154,7 +135,7 @@ struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vecto
   }
   for (int row = 0; row < matrix->rows; row++) {
     const double *values = &matrix->items[row * matrix->columns];
-    product->items[row] = matrixmath_internal_values_dot_product(values, vector->items, vector->count);
+    product->items[row] = num_sum_products(0.0, values, vector->items, (size_t)vector->count);
   }
   return product;
 }
