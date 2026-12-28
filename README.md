@@ -87,9 +87,8 @@ To build the library yourself, clone the repository, run `.github/build.sh`, and
 ### Multiply two matrices
 
 ```c
-#include <matrixmath.h>
-#include <stdio.h>
 #include <stdlib.h>
+#include <matrixmath.h>
 
 /**
  * Multiply two matrices, and print their product.
@@ -133,9 +132,9 @@ This program finds x for A x = b. Its objects use arrays of the program, so noth
 and nothing has to be freed:
 
 ```c
-#include <matrixmath.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <matrixmath.h>
 
 /**
  * Solve a system with two unknowns: 4 x + 2 y = 8, and 2 x + 5 y = 12.
