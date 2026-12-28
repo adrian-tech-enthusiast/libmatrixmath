@@ -16,10 +16,11 @@ Cholesky factorization is the algorithm in
 - **Cholesky factorization:** factor a symmetric positive-definite matrix, and solve A x = b with
   the factor.
 - **Your storage or a new object:** the functions that end in `_dest` write into an object you pass,
-  and allocate nothing for the result.
+  and allocate nothing for the result. Each calculation that gives a vector or a matrix has both
+  forms. Only the two Cholesky functions don't: they have the form with `_dest`.
 - **Your own random numbers:** a random fill takes your generator and its state in a
-  `struct random_fill`, so the library holds no global state. It refuses a generator that gives
-  a number outside of 0 to 1.
+  `struct random_fill`, so the library holds no global state. The generator gives numbers that are
+  0 or more, and less than 1. Each other number is refused.
 
 ## Standards and papers
 
@@ -33,6 +34,9 @@ What is different:
 - **The factor is lower triangular:** the library computes L row by row, with A = L * L^T. The
   article computes R column by column, with A = R^T * R. R is the transpose of L, so the steps are
   the same.
+- **A limit for each pivot:** the article takes the square root of each pivot, which is above 0 for
+  a positive-definite matrix. The library can't know that its matrix is one. So it refuses a pivot
+  that rounding alone could have left, as the header describes.
 - **No blocks:** the article also describes a version that works on blocks, which is faster for
   large matrices. This library doesn't have it.
 
@@ -144,32 +148,44 @@ and nothing has to be freed:
  */
 int main(void) {
   double a_values[] = {4, 2, 2, 5};
+  double factor_values[4] = {0};
   double b_values[] = {8, 12};
   double x_values[2] = {0};
+  double product_values[2] = {0};
   struct matrix a = {.items = a_values, .rows = 2, .columns = 2};
+  struct matrix factor = {.items = factor_values, .rows = 2, .columns = 2};
   struct vector b = {.items = b_values, .count = 2};
   struct vector x = {.items = x_values, .count = 2};
+  struct vector product = {.items = product_values, .count = 2};
 
-  // The factor takes the place of A here. It can also go into a matrix of its own.
-  if (matrix_cholesky_dest(&a, &a) != 0) {
+  // The factor can also take the place of A, but A is needed again below.
+  if (matrix_cholesky_dest(&a, &factor) != 0) {
     fprintf(stderr, "The matrix isn't positive definite.\n");
     return EXIT_FAILURE;
   }
 
   // One factor solves the system for as many b as you like.
-  if (matrix_cholesky_solve_dest(&a, &b, &x) != 0) {
+  if (matrix_cholesky_solve_dest(&factor, &b, &x) != 0) {
     fprintf(stderr, "The solution has a value that isn't finite.\n");
     return EXIT_FAILURE;
   }
   vector_print(&x);
+
+  // A times the solution is b again, but for the rounding.
+  if (matrix_mul_vector_dest(&a, &x, &product) != 0) {
+    fprintf(stderr, "The sizes of A and x don't fit.\n");
+    return EXIT_FAILURE;
+  }
+  vector_print(&product);
   return EXIT_SUCCESS;
 }
 ```
 
-It prints x and y:
+It prints x and y, and then the two sums:
 
 ```text
 [1.0000000000000, 2.0000000000000]
+[8.0000000000000, 12.0000000000000]
 ```
 
 Two mistakes look like right calls, and no function can notice them:
@@ -207,16 +223,22 @@ on:
 | `vector_print()`, `vector_print_values()`, `matrix_print()` | print, for a look at the values |
 | `vector_destroy()`, `matrix_destroy()` | free |
 
+Each function of the two rows that calculate has a second form when it returns a new object:
+`vector_add_dest()` for `vector_add()`, `matrix_mul_dest()` for `matrix_mul()`, and so on. It takes
+your object as its last argument, and returns 0 or 1.
+
 ## How it is built
 
 A vector and a matrix hold their values in one array each, a matrix row after row, which is called
 row-major order. So the same loops work for both. They come from
 [libnum](https://github.com/adrian-tech-enthusiast/libnum), one header with small functions for
-numbers, which is compiled into this library. Each file calls only those above it in this table:
+numbers, which is compiled into this library. Four loops with a calculation are its own: the walk
+with your function, a number minus a vector, the transposed matrix, and the second half of the
+solution with a factor. Each file calls only those above it in this table:
 
 | File in `src/` | Its part |
 |---|---|
-| `values.c` | whether a result may take the place of an operand, and what the library assumes about a `double` and an `int` |
+| `values.c` | whether two arrays share memory, whether a result may take the place of an operand, and what the library assumes about a `double` and an `int` |
 | `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
 | `random_fill.c` | fill them with the numbers of your generator |
@@ -227,12 +249,13 @@ numbers, which is compiled into this library. Each file calls only those above i
 
 This is the way of `matrix_add(a, b)`, and of most other operations:
 
-1. `matrix_operations.c` asks `matrix_layout.c` whether both matrices have the same size.
-2. It lets `matrix.c` create the matrix for the sums.
-3. It hands the three arrays to `num_add()`, which adds them.
+1. `matrix_operations.c` lets `matrix.c` create a matrix `dest` for the sums, with the size of `a`.
+2. It calls `matrix_add_dest(a, b, dest)`, which your program can also call with its own matrix.
+3. That asks `matrix_layout.c` whether the three have the same size, and whether `dest` can take the
+   result: it may be an operand, but not overlap a part of one.
+4. It hands the three arrays to `num_add()`, which adds them.
 
-`matrix_add_dest(a, b, dest)` leaves out the second step, and asks in the first one whether `dest`
-can take the result: it may be an operand, but not overlap a part of one.
+When the third step refuses the call, `matrix_add()` frees its matrix again, and returns NULL.
 
 ## From version 3 to version 4
 

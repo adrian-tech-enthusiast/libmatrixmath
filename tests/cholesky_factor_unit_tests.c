@@ -23,11 +23,6 @@
 #define HILBERT_SIZE 8
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
-
-/**
  * A matrix that has a factor.
  */
 struct factor_case {
@@ -105,18 +100,22 @@ static int check_factors(void) {
  */
 static int check_refused_sizes(void) {
   double a_values[] = {4.0, 12.0, 12.0, 37.0, 2.0, 5.0};
-  double values[6] = {0.0};
-  double unchanged_values[6] = {0.0};
+  double values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  double unchanged_values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   const struct matrix a = {.items = a_values, .rows = 2, .columns = 2};
   const struct matrix wide = {.items = a_values, .rows = 2, .columns = 3};
+  const struct matrix high = {.items = a_values, .rows = 3, .columns = 2};
   struct matrix dest = {.items = values, .rows = 2, .columns = 2};
   struct matrix wide_dest = {.items = values, .rows = 2, .columns = 3};
   struct matrix high_dest = {.items = values, .rows = 3, .columns = 2};
+  struct matrix row_dest = {.items = values, .rows = 1, .columns = 4};
   const struct matrix unchanged = {.items = unchanged_values, .rows = 2, .columns = 3};
   const struct refused_call calls[] = {
     {"matrix_cholesky_dest() without a matrix", matrix_cholesky_dest(NULL, &dest)},
     {"matrix_cholesky_dest() without a destination", matrix_cholesky_dest(&a, NULL)},
     {"matrix_cholesky_dest() of a 2x3 matrix", matrix_cholesky_dest(&wide, &wide_dest)},
+    {"matrix_cholesky_dest() of a 3x2 matrix", matrix_cholesky_dest(&high, &high_dest)},
+    {"matrix_cholesky_dest() of 2x2 into 1x4", matrix_cholesky_dest(&a, &row_dest)},
     {"matrix_cholesky_dest() of 2x2 into 2x3", matrix_cholesky_dest(&a, &wide_dest)},
     {"matrix_cholesky_dest() of 2x2 into 3x2", matrix_cholesky_dest(&a, &high_dest)},
   };
@@ -182,7 +181,7 @@ struct non_finite_case {
 };
 
 /**
- * The values on the diagonal, and one below it.
+ * The values: on the diagonal, and below it in each row.
  */
 static const struct non_finite_case non_finite_cases[] = {
   {0, 0, NAN},
@@ -192,6 +191,11 @@ static const struct non_finite_case non_finite_cases[] = {
   {2, 2, NAN},
   {2, 2, INFINITY},
   {1, 0, NAN},
+  {1, 0, INFINITY},
+  {2, 0, NAN},
+  {2, 0, INFINITY},
+  {2, 1, NAN},
+  {2, 1, -INFINITY},
 };
 
 /**

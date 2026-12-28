@@ -5,11 +5,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <test.h>
 #include "../include/matrixmath.h"
 
 /**
  * Print a missing matrix, one that was only set to 0, one that was never filled,
- * and one with values.
+ * and one with values. That one is printed in Spanish too, which has a comma as its decimal
+ * sign.
  *
  * @return int
  *   EXIT_SUCCESS when all of them were printed, otherwise EXIT_FAILURE.
@@ -31,5 +33,9 @@ int main(void) {
   matrix_print(fresh);
   matrix_print(&matrix);
   matrix_destroy(fresh);
-  return EXIT_SUCCESS;
+  printf("In a language with a decimal comma:\n");
+  int language_status = unit_test_enter_language("es_ES.utf8", "0,5");
+  matrix_print(&matrix);
+  unit_test_leave_language();
+  return (language_status == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

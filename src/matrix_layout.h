@@ -73,4 +73,19 @@ int matrix_internal_has_same_size(const struct matrix *a, const struct matrix *b
  */
 int matrix_internal_can_take_result(const struct matrix *dest, const struct matrix *operand);
 
+/**
+ * Tell whether a matrix shares memory with the values of another object.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix, which has values.
+ * @param const double *values
+ *   The other values.
+ * @param size_t count
+ *   Their number.
+ *
+ * @return int
+ *   1 when it does, also when both begin at the same place; otherwise 0.
+ */
+int matrix_internal_shares_memory(const struct matrix *matrix, const double *values, size_t count);
+
 #endif // MATRIX_LAYOUT_H

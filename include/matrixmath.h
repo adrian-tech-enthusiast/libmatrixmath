@@ -11,6 +11,12 @@
  *   an operand and as dest. Two objects that share only a part of their values are
  *   refused: a result would take the place of a value that isn't read yet, or change
  *   an operand that the caller wants to keep.
+ * - **Four exceptions:** matrix_mul_dest(), matrix_mul_vector_dest() and
+ *   matrix_transpose_dest() read their operands until the end, and
+ *   matrix_cholesky_solve_dest() reads the factor until the end. So dest may share
+ *   no memory with these.
+ * - **Sums:** each sum of products begins with 0. So a product of -0 and 1 comes out
+ *   as 0, without its sign.
  * - **A missing object:** where a function takes a vector or a matrix, NULL is
  *   refused, and so is a struct that was only set to 0, one without its array, and
  *   a matrix with more values than an int can count. A refused call returns NULL
@@ -351,6 +357,23 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
 struct vector* vector_hadamard_product(const struct vector *a, const struct vector *b);
 
 /**
+ * Multiply two vectors, value by value, into a vector of the caller: the Hadamard
+ * product.
+ *
+ * @param const struct vector *a
+ *   The first vector.
+ * @param const struct vector *b
+ *   The second vector, of the same size.
+ * @param struct vector *dest
+ *   The vector for the products, of the same size. It may be a or b.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
+ *   overlaps a or b. Nothing changes then.
+ */
+int vector_hadamard_product_dest(const struct vector *a, const struct vector *b, struct vector *dest);
+
+/**
  * Multiply every value of a vector by one number.
  *
  * @param double scalar
@@ -391,6 +414,23 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
  *   A new vector, or NULL when vector is NULL or when there is no memory.
  */
 struct vector* vector_scalar_sub(double scalar, const struct vector *vector);
+
+/**
+ * Subtract every value of a vector from one number, into a vector of the caller:
+ * scalar - vector[i].
+ *
+ * @param double scalar
+ *   The number to subtract from.
+ * @param const struct vector *vector
+ *   The vector whose values are subtracted.
+ * @param struct vector *dest
+ *   The vector for the differences, of the same size. It may be the first one.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when they
+ *   overlap. Nothing changes then.
+ */
+int vector_scalar_sub_dest(double scalar, const struct vector *vector, struct vector *dest);
 
 /**
  * Change every value of a vector with a function, from the first value to the
@@ -689,6 +729,24 @@ int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matri
 struct matrix* matrix_mul(const struct matrix *a, const struct matrix *b);
 
 /**
+ * Multiply two matrices into a matrix of the caller: a * b. The sums are those of
+ * matrix_mul().
+ *
+ * @param const struct matrix *a
+ *   The matrix on the left.
+ * @param const struct matrix *b
+ *   The matrix on the right, with as many rows as a has columns.
+ * @param struct matrix *dest
+ *   The matrix for the product, with the rows of a and the columns of b. It may be
+ *   neither a nor b, because their values are needed until the end.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes don't fit, or when dest
+ *   shares memory with a or b. Nothing changes then.
+ */
+int matrix_mul_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
+
+/**
  * Multiply every value of a matrix by one number.
  *
  * @param double scalar
@@ -735,6 +793,24 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
 struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vector *vector);
 
 /**
+ * Multiply a matrix by a vector, into another vector of the caller: matrix * vector.
+ * The sums are those of matrix_mul_vector().
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param const struct vector *vector
+ *   The vector, with as many values as the matrix has columns.
+ * @param struct vector *dest
+ *   The vector for the product, with one value for each row. It may not be the
+ *   first one, because the values of that are needed until the end.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes don't fit, or when dest
+ *   shares memory with the matrix or the vector. Nothing changes then.
+ */
+int matrix_mul_vector_dest(const struct matrix *matrix, const struct vector *vector, struct vector *dest);
+
+/**
  * Transpose a matrix: its rows become the columns.
  *
  * @param const struct matrix *matrix
@@ -744,6 +820,23 @@ struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vecto
  *   A new matrix, or NULL when matrix is NULL or when there is no memory.
  */
 struct matrix* matrix_transpose(const struct matrix *matrix);
+
+/**
+ * Transpose a matrix into a matrix of the caller: the rows of the first one become
+ * the columns of the second one.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param struct matrix *dest
+ *   The matrix for the result, with as many rows as the first one has columns, and
+ *   as many columns as that one has rows. It may not be the first one, also when
+ *   that is square.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes don't fit, or when they
+ *   share memory. Nothing changes then.
+ */
+int matrix_transpose_dest(const struct matrix *matrix, struct matrix *dest);
 
 /**
  * Factor a symmetric positive-definite matrix: the Cholesky factorization.
@@ -766,9 +859,8 @@ struct matrix* matrix_transpose(const struct matrix *matrix);
  * the largest value of the diagonal. Here it is the one of the same row, so rows of very
  * different sizes pass.
  *
- * That finds most singular matrices, but not each one. When only one row depends on the
- * others, the rounding of the earlier rows can leave a larger pivot: in a trial with
- * random numbers, 10 % of such matrices with 3 rows still gave a 0, and 30 % with 100.
+ * That finds most singular matrices, but not each one: the rounding of the earlier rows
+ * can leave a larger pivot. How often that happens depends on the values.
  *
  * @param const struct matrix *a
  *   The matrix A, with as many rows as columns.
@@ -781,7 +873,8 @@ struct matrix* matrix_transpose(const struct matrix *matrix);
  *   when the two overlap: nothing changes then. Also 1 when a pivot isn't finite, or
  *   isn't above that limit. Then A isn't positive-definite, or is so close to a
  *   matrix that isn't that a double can't tell, or it has a NaN or an infinity in
- *   its lower triangle. The first rows of dest are new then, also when dest is a.
+ *   its lower triangle. The first rows of dest are new then, and the last of them only
+ *   on the left of its diagonal. So dest holds nothing of use, also when it is a.
  */
 int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
 

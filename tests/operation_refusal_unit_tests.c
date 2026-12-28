@@ -15,10 +15,16 @@
 #define VALUE_COUNT 9
 
 /**
- * The values of every object here. A refused call writes nothing, so they are
- * all still 0 at the end.
+ * The values that every object here has before the calls. None of them is 0, or stands in
+ * two places: a sum, a difference, a product or a copy to another place would be noticed.
  */
-static double shared_values[VALUE_COUNT];
+static const double earlier_values[VALUE_COUNT] = {11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0};
+
+/**
+ * The values of every object here. A refused call writes nothing, so they are the earlier
+ * ones at the end too.
+ */
+static double shared_values[VALUE_COUNT] = {11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0};
 
 /**
  * A matrix with 2 rows and 3 columns.
@@ -35,6 +41,12 @@ static struct matrix square = {.items = shared_values, .rows = 3, .columns = 3};
  * one's.
  */
 static struct matrix narrow = {.items = shared_values, .rows = 2, .columns = 2};
+
+/**
+ * A matrix with 3 rows and 2 columns: it has as many values as the wide one, in another
+ * form.
+ */
+static struct matrix high = {.items = shared_values, .rows = 3, .columns = 2};
 
 /**
  * A vector with 3 values.
@@ -108,22 +120,29 @@ static double add_one(double value) {
 }
 
 /**
- * Check the functions that fill, walk or copy a vector.
+ * Check the functions that fill, walk or copy a vector. The copies go to an array of their
+ * own: a copy of the shared values into themselves would change nothing.
  *
  * @return int
  *   The number of failures.
  */
 static int check_vector_changes(void) {
+  double copied_values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const double unchanged[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  struct vector three_copies = make_vector(copied_values, 3);
+  struct vector two_copies = make_vector(copied_values, 2);
   const struct refused_call calls[] = {
     {"vector_fill() without a vector", vector_fill(NULL, 4.5)},
     {"vector_walk() without a vector", vector_walk(NULL, add_one)},
     {"vector_walk() without a function", vector_walk(&three, NULL)},
-    {"vector_copy() without a source", vector_copy(NULL, &three)},
+    {"vector_copy() without a source", vector_copy(NULL, &three_copies)},
     {"vector_copy() without a destination", vector_copy(&three, NULL)},
-    {"vector_copy() of 3 values into 2", vector_copy(&three, &two)},
-    {"vector_copy() of 2 values into 3", vector_copy(&two, &three)},
+    {"vector_copy() of 3 values into 2", vector_copy(&three, &two_copies)},
+    {"vector_copy() of 2 values into 3", vector_copy(&two, &three_copies)},
   };
-  return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += unit_test_array("the destination after the refused copies of vectors", copied_values, unchanged, 3, 0.0);
+  return failure_count;
 }
 
 /**
@@ -145,6 +164,14 @@ static int check_vector_destinations(void) {
     {"vector_sub_dest() without a destination", vector_sub_dest(&three, &three, NULL)},
     {"vector_sub_dest() of 3 and 2 values", vector_sub_dest(&three, &two, &three)},
     {"vector_sub_dest() of 3 values into 2", vector_sub_dest(&three, &three, &two)},
+    {"vector_hadamard_product_dest() without the first vector", vector_hadamard_product_dest(NULL, &three, &three)},
+    {"vector_hadamard_product_dest() without the second vector", vector_hadamard_product_dest(&three, NULL, &three)},
+    {"vector_hadamard_product_dest() without a destination", vector_hadamard_product_dest(&three, &three, NULL)},
+    {"vector_hadamard_product_dest() of 3 and 2 values", vector_hadamard_product_dest(&three, &two, &three)},
+    {"vector_hadamard_product_dest() of 3 values into 2", vector_hadamard_product_dest(&three, &three, &two)},
+    {"vector_scalar_sub_dest() without a vector", vector_scalar_sub_dest(4.5, NULL, &three)},
+    {"vector_scalar_sub_dest() without a destination", vector_scalar_sub_dest(4.5, &three, NULL)},
+    {"vector_scalar_sub_dest() of 3 values into 2", vector_scalar_sub_dest(4.5, &three, &two)},
     {"vector_scalar_mul_dest() without a vector", vector_scalar_mul_dest(4.5, NULL, &three)},
     {"vector_scalar_mul_dest() without a destination", vector_scalar_mul_dest(4.5, &three, NULL)},
     {"vector_scalar_mul_dest() of 3 values into 2", vector_scalar_mul_dest(4.5, &three, &two)},
@@ -183,10 +210,12 @@ static int check_matrix_results(void) {
     {"matrix_add() without the second matrix", matrix_add(&wide, NULL)},
     {"matrix_add() with other rows", matrix_add(&wide, &square)},
     {"matrix_add() with other columns", matrix_add(&wide, &narrow)},
+    {"matrix_add() of 2x3 and 3x2", matrix_add(&wide, &high)},
     {"matrix_sub() without the first matrix", matrix_sub(NULL, &wide)},
     {"matrix_sub() without the second matrix", matrix_sub(&wide, NULL)},
     {"matrix_sub() with other rows", matrix_sub(&wide, &square)},
     {"matrix_sub() with other columns", matrix_sub(&wide, &narrow)},
+    {"matrix_sub() of 2x3 and 3x2", matrix_sub(&wide, &high)},
     {"matrix_mul() without the first matrix", matrix_mul(NULL, &wide)},
     {"matrix_mul() without the second matrix", matrix_mul(&wide, NULL)},
     {"matrix_mul() of 2x3 and 2x3", matrix_mul(&wide, &wide)},
@@ -217,6 +246,8 @@ static int check_matrix_destinations(void) {
     {"matrix_add_dest() with other columns", matrix_add_dest(&wide, &narrow, &wide)},
     {"matrix_add_dest() into other rows", matrix_add_dest(&wide, &wide, &square)},
     {"matrix_add_dest() into other columns", matrix_add_dest(&wide, &wide, &narrow)},
+    {"matrix_add_dest() of 2x3 and 3x2", matrix_add_dest(&wide, &high, &wide)},
+    {"matrix_add_dest() of 2x3 into 3x2", matrix_add_dest(&wide, &wide, &high)},
     {"matrix_sub_dest() without the first matrix", matrix_sub_dest(NULL, &wide, &wide)},
     {"matrix_sub_dest() without the second matrix", matrix_sub_dest(&wide, NULL, &wide)},
     {"matrix_sub_dest() without a destination", matrix_sub_dest(&wide, &wide, NULL)},
@@ -224,22 +255,100 @@ static int check_matrix_destinations(void) {
     {"matrix_sub_dest() with other columns", matrix_sub_dest(&wide, &narrow, &wide)},
     {"matrix_sub_dest() into other rows", matrix_sub_dest(&wide, &wide, &square)},
     {"matrix_sub_dest() into other columns", matrix_sub_dest(&wide, &wide, &narrow)},
+    {"matrix_sub_dest() of 2x3 and 3x2", matrix_sub_dest(&wide, &high, &wide)},
+    {"matrix_sub_dest() of 2x3 into 3x2", matrix_sub_dest(&wide, &wide, &high)},
     {"matrix_scalar_mul_dest() without a matrix", matrix_scalar_mul_dest(4.5, NULL, &wide)},
     {"matrix_scalar_mul_dest() without a destination", matrix_scalar_mul_dest(4.5, &wide, NULL)},
     {"matrix_scalar_mul_dest() into other rows", matrix_scalar_mul_dest(4.5, &wide, &square)},
     {"matrix_scalar_mul_dest() into other columns", matrix_scalar_mul_dest(4.5, &wide, &narrow)},
+    {"matrix_scalar_mul_dest() of 2x3 into 3x2", matrix_scalar_mul_dest(4.5, &wide, &high)},
   };
   return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
 
 /**
- * Check the functions that fill or copy a matrix. The array has the values of a
- * matrix of 3 rows and 3 columns, and none of them is 0.
+ * Check the products and the transposed matrix that go into an object of the caller. They
+ * get an array of their own, because one that shares memory with an operand is refused
+ * whatever its size is.
  *
  * @return int
  *   The number of failures.
  */
-static int check_matrix_changes(void) {
+static int check_product_destinations(void) {
+  double values[VALUE_COUNT];
+  double unchanged[VALUE_COUNT];
+  for (int i = 0; i < VALUE_COUNT; i++) {
+    values[i] = EARLIER_VALUE;
+    unchanged[i] = EARLIER_VALUE;
+  }
+  struct matrix wide_dest = make_matrix(values, 2, 3);
+  struct matrix square_dest = make_matrix(values, 3, 3);
+  struct matrix narrow_dest = make_matrix(values, 2, 2);
+  struct matrix high_dest = make_matrix(values, 3, 2);
+  struct vector two_dest = make_vector(values, 2);
+  struct vector three_dest = make_vector(values, 3);
+  const struct refused_call calls[] = {
+    {"matrix_mul_dest() without the first matrix", matrix_mul_dest(NULL, &square, &wide_dest)},
+    {"matrix_mul_dest() without the second matrix", matrix_mul_dest(&wide, NULL, &wide_dest)},
+    {"matrix_mul_dest() without a destination", matrix_mul_dest(&wide, &square, NULL)},
+    {"matrix_mul_dest() of 2x3 and 2x3", matrix_mul_dest(&wide, &wide, &wide_dest)},
+    {"matrix_mul_dest() of 2x3 and 3x3 into 3x3", matrix_mul_dest(&wide, &square, &square_dest)},
+    {"matrix_mul_dest() of 2x3 and 3x3 into 2x2", matrix_mul_dest(&wide, &square, &narrow_dest)},
+    {"matrix_mul_dest() of 2x3 and 3x3 into 3x2", matrix_mul_dest(&wide, &square, &high_dest)},
+    {"matrix_mul_vector_dest() without a matrix", matrix_mul_vector_dest(NULL, &three, &two_dest)},
+    {"matrix_mul_vector_dest() without a vector", matrix_mul_vector_dest(&wide, NULL, &two_dest)},
+    {"matrix_mul_vector_dest() without a destination", matrix_mul_vector_dest(&wide, &three, NULL)},
+    {"matrix_mul_vector_dest() of 2x3 and 2 values", matrix_mul_vector_dest(&wide, &two, &two_dest)},
+    {"matrix_mul_vector_dest() of 2x3 and 3 values into 3", matrix_mul_vector_dest(&wide, &three, &three_dest)},
+    {"matrix_transpose_dest() without a matrix", matrix_transpose_dest(NULL, &high_dest)},
+    {"matrix_transpose_dest() without a destination", matrix_transpose_dest(&wide, NULL)},
+    {"matrix_transpose_dest() of 2x3 into 2x3", matrix_transpose_dest(&wide, &wide_dest)},
+    {"matrix_transpose_dest() of 2x3 into 3x3", matrix_transpose_dest(&wide, &square_dest)},
+    {"matrix_transpose_dest() of 2x3 into 2x2", matrix_transpose_dest(&wide, &narrow_dest)},
+  };
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += unit_test_array("the destination after the refused products", values, unchanged, VALUE_COUNT, 0.0);
+  return failure_count;
+}
+
+/**
+ * Check the copy of a matrix. The copies go to an array of their own: a copy of the shared
+ * values into themselves would change nothing.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_matrix_copies(void) {
+  double copied_values[VALUE_COUNT];
+  double unchanged[VALUE_COUNT];
+  for (int i = 0; i < VALUE_COUNT; i++) {
+    copied_values[i] = EARLIER_VALUE;
+    unchanged[i] = EARLIER_VALUE;
+  }
+  struct matrix wide_copy = make_matrix(copied_values, 2, 3);
+  struct matrix square_copy = make_matrix(copied_values, 3, 3);
+  struct matrix narrow_copy = make_matrix(copied_values, 2, 2);
+  struct matrix high_copy = make_matrix(copied_values, 3, 2);
+  const struct refused_call calls[] = {
+    {"matrix_copy() without a source", matrix_copy(NULL, &wide_copy)},
+    {"matrix_copy() without a destination", matrix_copy(&wide, NULL)},
+    {"matrix_copy() into other rows", matrix_copy(&wide, &square_copy)},
+    {"matrix_copy() into other columns", matrix_copy(&wide, &narrow_copy)},
+    {"matrix_copy() of 2x3 into 3x2", matrix_copy(&wide, &high_copy)},
+  };
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += unit_test_array("the destination after the refused copies of matrices", copied_values, unchanged, VALUE_COUNT, 0.0);
+  return failure_count;
+}
+
+/**
+ * Check the functions that fill a matrix. The array has the values of a matrix of 3 rows
+ * and 3 columns, and the matrix holds none of them.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_matrix_fills(void) {
   const double array[VALUE_COUNT] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0};
   const struct refused_call calls[] = {
     {"matrix_fill() without a matrix", matrix_fill(NULL, 4.5)},
@@ -249,10 +358,7 @@ static int check_matrix_changes(void) {
     {"matrix_fill_from_array() with 0 columns", matrix_fill_from_array(&wide, array, 2, 0)},
     {"matrix_fill_from_array() with other rows", matrix_fill_from_array(&wide, array, 3, 3)},
     {"matrix_fill_from_array() with other columns", matrix_fill_from_array(&wide, array, 2, 2)},
-    {"matrix_copy() without a source", matrix_copy(NULL, &wide)},
-    {"matrix_copy() without a destination", matrix_copy(&wide, NULL)},
-    {"matrix_copy() into other rows", matrix_copy(&wide, &square)},
-    {"matrix_copy() into other columns", matrix_copy(&wide, &narrow)},
+    {"matrix_fill_from_array() of 2x3 with 3x2", matrix_fill_from_array(&wide, array, 3, 2)},
   };
   return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
@@ -279,8 +385,7 @@ static int check_creation_from_array(void) {
  *   The number of failures.
  */
 static int check_shared_values(void) {
-  static const double zeros[VALUE_COUNT];
-  return unit_test_array("the values after all refused calls", shared_values, zeros, VALUE_COUNT, 0.0);
+  return unit_test_array("the values after all refused calls", shared_values, earlier_values, VALUE_COUNT, 0.0);
 }
 
 /** {@inheritdoc} */
@@ -292,7 +397,9 @@ int run_operation_refusal_unit_tests(void) {
   failure_count += check_dot_product();
   failure_count += check_matrix_results();
   failure_count += check_matrix_destinations();
-  failure_count += check_matrix_changes();
+  failure_count += check_product_destinations();
+  failure_count += check_matrix_copies();
+  failure_count += check_matrix_fills();
   failure_count += check_creation_from_array();
   failure_count += check_shared_values();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

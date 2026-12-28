@@ -1,7 +1,7 @@
 /**
  * @file values.c
- * @brief Whether a result may take the place of an operand, and what the library assumes about
- *   its values.
+ * @brief Whether two arrays share memory, whether a result may take the place of an operand, and
+ *   what the library assumes about its values.
  */
 
 #include <float.h>
@@ -21,10 +21,11 @@ _Static_assert(INT_MAX == 2147483647, "libmatrixmath needs an int of 32 bits: it
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath needs the usual double of 64 bits (IEEE 754): its results depend on how that rounds");
 
 /** {@inheritdoc} */
+int matrixmath_internal_values_overlap(const double *first, size_t first_count, const double *second, size_t second_count) {
+  return allocator_blocks_overlap(first, first_count * sizeof(double), second, second_count * sizeof(double));
+}
+
+/** {@inheritdoc} */
 int matrixmath_internal_values_can_replace(const double *operand, const double *dest, size_t count) {
-  if (dest == operand) {
-    return 1;
-  }
-  size_t size = count * sizeof(double);
-  return !allocator_blocks_overlap(operand, size, dest, size);
+  return dest == operand || !matrixmath_internal_values_overlap(operand, count, dest, count);
 }

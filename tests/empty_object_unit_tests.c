@@ -13,11 +13,6 @@
 #include "test_checks.h"
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
-
-/**
  * Give back a value as it is; the callback for vector_walk().
  *
  * @param double value
@@ -50,7 +45,9 @@ static int check_vector_statuses(void) {
     {"vector_dot_product() without values", vector_dot_product(&empty, &dest, &product)},
     {"vector_add_dest() without values", vector_add_dest(&empty, &empty, &dest)},
     {"vector_sub_dest() without values", vector_sub_dest(&empty, &empty, &dest)},
+    {"vector_hadamard_product_dest() without values", vector_hadamard_product_dest(&empty, &empty, &dest)},
     {"vector_scalar_mul_dest() without values", vector_scalar_mul_dest(2.0, &empty, &dest)},
+    {"vector_scalar_sub_dest() without values", vector_scalar_sub_dest(2.0, &empty, &dest)},
   };
   int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
   failure_count += unit_test_value("the number after a refused dot product", product, EARLIER_VALUE, 0.0);
@@ -110,7 +107,10 @@ static int check_matrix_statuses(void) {
     {"matrix_copy() without values", matrix_copy(&empty, &dest)},
     {"matrix_add_dest() without values", matrix_add_dest(&empty, &empty, &dest)},
     {"matrix_sub_dest() without values", matrix_sub_dest(&empty, &empty, &dest)},
+    {"matrix_mul_dest() without values", matrix_mul_dest(&empty, &empty, &dest)},
     {"matrix_scalar_mul_dest() without values", matrix_scalar_mul_dest(2.0, &empty, &dest)},
+    {"matrix_mul_vector_dest() without values", matrix_mul_vector_dest(&empty, &b, &solution)},
+    {"matrix_transpose_dest() without values", matrix_transpose_dest(&empty, &dest)},
     {"matrix_cholesky_dest() without values", matrix_cholesky_dest(&empty, &dest)},
     {"matrix_cholesky_solve_dest() without values", matrix_cholesky_solve_dest(&empty, &b, &solution)},
   };

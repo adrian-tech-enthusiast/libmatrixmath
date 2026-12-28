@@ -3,6 +3,7 @@
  * @brief The tests of what is calculated with matrices.
  */
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <test.h>
@@ -14,11 +15,6 @@
  * The most values that a matrix here has.
  */
 #define MOST_VALUES 18
-
-/**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
 
 /**
  * A matrix that stands in a table.
@@ -46,23 +42,6 @@ struct table {
    */
   double values[MOST_VALUES];
 };
-
-/**
- * Give a matrix whose values stay where they are.
- *
- * @param double *values
- *   The values, row after row.
- * @param int rows
- *   The number of rows.
- * @param int columns
- *   The number of columns.
- *
- * @return struct matrix
- *   The matrix.
- */
-static struct matrix as_matrix(double *values, int rows, int columns) {
-  return (struct matrix){.items = values, .rows = rows, .columns = columns};
-}
 
 /**
  * An operation with two matrices that returns a new one.
@@ -129,9 +108,9 @@ static int check_results(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(result_cases) / sizeof(result_cases[0]); i++) {
     struct result_case test = result_cases[i];
-    const struct matrix a = as_matrix(test.a.values, test.a.rows, test.a.columns);
-    const struct matrix b = as_matrix(test.b.values, test.b.rows, test.b.columns);
-    const struct matrix expected = as_matrix(test.expected.values, test.expected.rows, test.expected.columns);
+    const struct matrix a = make_matrix(test.a.values, test.a.rows, test.a.columns);
+    const struct matrix b = make_matrix(test.b.values, test.b.rows, test.b.columns);
+    const struct matrix expected = make_matrix(test.expected.values, test.expected.rows, test.expected.columns);
     struct matrix *result = test.operation(&a, &b);
     failure_count += check_matrix_values(test.name, result, &expected);
     matrix_destroy(result);
@@ -187,13 +166,13 @@ static const struct destination_case destination_cases[] = {
  */
 static int check_three_destinations(struct destination_case test) {
   static const char *const places[] = {"a matrix of its own", "the first operand", "the second operand"};
-  const struct matrix expected = as_matrix(test.expected.values, test.expected.rows, test.expected.columns);
+  const struct matrix expected = make_matrix(test.expected.values, test.expected.rows, test.expected.columns);
   int failure_count = 0;
   for (int i = 0; i < 3; i++) {
     struct table tables[] = {{2, 3, {EARLIER_VALUE}}, {2, 3, {1.0, 2.0, 3.0, 4.0, 5.0, 6.0}}, {2, 3, {10.0, 20.0, 30.0, 40.0, 50.0, 60.0}}};
-    const struct matrix a = as_matrix(tables[1].values, tables[1].rows, tables[1].columns);
-    const struct matrix b = as_matrix(tables[2].values, tables[2].rows, tables[2].columns);
-    struct matrix dest = as_matrix(tables[i].values, tables[i].rows, tables[i].columns);
+    const struct matrix a = make_matrix(tables[1].values, tables[1].rows, tables[1].columns);
+    const struct matrix b = make_matrix(tables[2].values, tables[2].rows, tables[2].columns);
+    struct matrix dest = make_matrix(tables[i].values, tables[i].rows, tables[i].columns);
     int result = test.operation(&a, &b, &dest);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s into %s", test.name, places[i]); // A name that is cut still names the function.
@@ -228,9 +207,9 @@ static int check_scalar_products(void) {
   struct table table = {2, 3, {1.0, 2.0, 3.0, 5.0, 6.0, 7.0}};
   struct table dest_table = {2, 3, {EARLIER_VALUE}};
   struct table expected_table = {2, 3, {4.5, 9.0, 13.5, 22.5, 27.0, 31.5}};
-  struct matrix matrix = as_matrix(table.values, table.rows, table.columns);
-  struct matrix dest = as_matrix(dest_table.values, dest_table.rows, dest_table.columns);
-  const struct matrix expected = as_matrix(expected_table.values, expected_table.rows, expected_table.columns);
+  struct matrix matrix = make_matrix(table.values, table.rows, table.columns);
+  struct matrix dest = make_matrix(dest_table.values, dest_table.rows, dest_table.columns);
+  const struct matrix expected = make_matrix(expected_table.values, expected_table.rows, expected_table.columns);
   struct matrix *result = matrix_scalar_mul(4.5, &matrix);
   int failure_count = check_matrix_values("matrix_scalar_mul()", result, &expected);
   matrix_destroy(result);
@@ -250,7 +229,7 @@ static int check_scalar_products(void) {
  */
 static int check_scalar_product_of_zeros(void) {
   struct table zeros = {3, 3, {0.0}};
-  const struct matrix matrix = as_matrix(zeros.values, zeros.rows, zeros.columns);
+  const struct matrix matrix = make_matrix(zeros.values, zeros.rows, zeros.columns);
   struct matrix *result = matrix_scalar_mul(4.5, &matrix);
   int failure_count = check_matrix_values("matrix_scalar_mul() of zeros", result, &matrix);
   matrix_destroy(result);
@@ -267,11 +246,98 @@ static int check_product_with_vector(void) {
   struct table table = {3, 6, {1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0}};
   double values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
   const double expected[] = {21.0, 42.0, 63.0};
-  const struct matrix matrix = as_matrix(table.values, table.rows, table.columns);
+  const struct matrix matrix = make_matrix(table.values, table.rows, table.columns);
   const struct vector vector = {.items = values, .count = 6};
   struct vector *product = matrix_mul_vector(&matrix, &vector);
   int failure_count = check_vector_values("matrix_mul_vector() of 3x6 and 6 values", product, expected, 3);
   vector_destroy(product);
+  return failure_count;
+}
+
+/**
+ * Write two products and a transposed matrix into objects of the caller, in which other
+ * values stand before.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_own_destinations(void) {
+  double a_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  double b_values[] = {1.0, 0.0, 2.0, 1.0, 0.0, 3.0};
+  double pair[] = {10.0, 100.0};
+  double values[][6] = {{EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE}, {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE}, {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE}};
+  double product_values[] = {5.0, 11.0, 14.0, 23.0};
+  const double vector_values[] = {210.0, 430.0, 650.0};
+  double transposed_values[] = {1.0, 4.0, 2.0, 5.0, 3.0, 6.0};
+  const struct matrix wide = make_matrix(a_values, 2, 3);
+  const struct matrix high_b = make_matrix(b_values, 3, 2);
+  const struct matrix high_a = make_matrix(a_values, 3, 2);
+  const struct vector vector = make_vector(pair, 2);
+  struct matrix product = make_matrix(values[0], 2, 2);
+  struct vector vector_product = make_vector(values[1], 3);
+  struct matrix transposed = make_matrix(values[2], 3, 2);
+  const struct matrix expected_product = make_matrix(product_values, 2, 2);
+  const struct matrix expected_transposed = make_matrix(transposed_values, 3, 2);
+  int product_result = matrix_mul_dest(&wide, &high_b, &product);
+  int vector_result = matrix_mul_vector_dest(&high_a, &vector, &vector_product);
+  int transposed_result = matrix_transpose_dest(&wide, &transposed);
+  int failure_count = unit_test_report("matrix_mul_dest()", product_result == 0, "returns 0");
+  failure_count += check_matrix_values("matrix_mul_dest() of 2x3 and 3x2", &product, &expected_product);
+  failure_count += unit_test_report("matrix_mul_vector_dest()", vector_result == 0, "returns 0");
+  failure_count += check_vector_values("matrix_mul_vector_dest() of 3x2 and 2 values", &vector_product, vector_values, 3);
+  failure_count += unit_test_report("matrix_transpose_dest()", transposed_result == 0, "returns 0");
+  failure_count += check_matrix_values("matrix_transpose_dest() of 2x3", &transposed, &expected_transposed);
+  return failure_count;
+}
+
+/**
+ * Multiply -0 and 1. The product is -0, and it is added to the 0 with which each sum begins.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_sign_of_zero(void) {
+  double minus_zero = -0.0;
+  double one = 1.0;
+  double results[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const struct matrix matrix = make_matrix(&minus_zero, 1, 1);
+  const struct matrix factor = make_matrix(&one, 1, 1);
+  const struct vector first = make_vector(&minus_zero, 1);
+  const struct vector second = make_vector(&one, 1);
+  struct matrix product = make_matrix(&results[0], 1, 1);
+  struct vector vector_product = make_vector(&results[1], 1);
+  int status = matrix_mul_dest(&matrix, &factor, &product);
+  status += matrix_mul_vector_dest(&matrix, &second, &vector_product);
+  status += vector_dot_product(&first, &second, &results[2]);
+  int plus_count = 0;
+  for (int i = 0; i < 3; i++) {
+    plus_count += (results[i] == 0.0 && !signbit(results[i]));
+  }
+  return unit_test_report("the three sums of the product of -0 and 1", status == 0 && plus_count == 3, "are 0, and not -0");
+}
+
+/**
+ * Multiply with two rows whose sums depend on the order of the additions, because 1e16 + 1
+ * is rounded to 1e16. From the first product to the last, the sums are 1 and 0. The other
+ * way round, they are 0 and 1.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_order_of_additions(void) {
+  double values[] = {1e16, -1e16, 1.0, 1.0, 1e16, -1e16};
+  double ones[] = {1.0, 1.0, 1.0};
+  double sums[] = {1.0, 0.0};
+  const struct matrix rows = make_matrix(values, 2, 3);
+  const struct matrix column = make_matrix(ones, 3, 1);
+  const struct vector vector = make_vector(ones, 3);
+  const struct matrix expected = make_matrix(sums, 2, 1);
+  struct matrix *matrix_product = matrix_mul(&rows, &column);
+  struct vector *vector_product = matrix_mul_vector(&rows, &vector);
+  int failure_count = check_matrix_values("the sums of matrix_mul() from the first product to the last", matrix_product, &expected);
+  failure_count += check_vector_values("the sums of matrix_mul_vector() from the first product to the last", vector_product, sums, 2);
+  matrix_destroy(matrix_product);
+  vector_destroy(vector_product);
   return failure_count;
 }
 
@@ -284,8 +350,8 @@ static int check_product_with_vector(void) {
 static int check_transposition(void) {
   struct table table = {2, 3, {1.0, 2.0, 3.0, 4.0, 5.0, 6.0}};
   struct table expected_table = {3, 2, {1.0, 4.0, 2.0, 5.0, 3.0, 6.0}};
-  const struct matrix matrix = as_matrix(table.values, table.rows, table.columns);
-  const struct matrix expected = as_matrix(expected_table.values, expected_table.rows, expected_table.columns);
+  const struct matrix matrix = make_matrix(table.values, table.rows, table.columns);
+  const struct matrix expected = make_matrix(expected_table.values, expected_table.rows, expected_table.columns);
   struct matrix *transposed = matrix_transpose(&matrix);
   int failure_count = check_matrix_values("matrix_transpose()", transposed, &expected);
   matrix_destroy(transposed);
@@ -299,6 +365,9 @@ int run_matrix_operation_unit_tests(void) {
   failure_count += check_scalar_products();
   failure_count += check_scalar_product_of_zeros();
   failure_count += check_product_with_vector();
+  failure_count += check_own_destinations();
+  failure_count += check_sign_of_zero();
+  failure_count += check_order_of_additions();
   failure_count += check_transposition();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
