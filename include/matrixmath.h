@@ -11,6 +11,12 @@
  *   an operand and as dest. Two objects that share only a part of their values are
  *   refused: a result would take the place of a value that isn't read yet, or change
  *   an operand that the caller wants to keep.
+ * - **Four exceptions:** matrix_mul_dest(), matrix_mul_vector_dest() and
+ *   matrix_transpose_dest() read their operands until the end, and
+ *   matrix_cholesky_solve_dest() reads the factor until the end. So dest may share
+ *   no memory with these.
+ * - **Sums:** each sum of products begins with 0. So a product of -0 and 1 comes out
+ *   as 0, without its sign.
  * - **A missing object:** where a function takes a vector or a matrix, NULL is
  *   refused, and so is a struct that was only set to 0, one without its array, and
  *   a matrix with more values than an int can count. A refused call returns NULL
@@ -853,9 +859,8 @@ int matrix_transpose_dest(const struct matrix *matrix, struct matrix *dest);
  * the largest value of the diagonal. Here it is the one of the same row, so rows of very
  * different sizes pass.
  *
- * That finds most singular matrices, but not each one. When only one row depends on the
- * others, the rounding of the earlier rows can leave a larger pivot: in a trial with
- * random numbers, 10 % of such matrices with 3 rows still gave a 0, and 30 % with 100.
+ * That finds most singular matrices, but not each one: the rounding of the earlier rows
+ * can leave a larger pivot. How often that happens depends on the values.
  *
  * @param const struct matrix *a
  *   The matrix A, with as many rows as columns.
@@ -868,7 +873,8 @@ int matrix_transpose_dest(const struct matrix *matrix, struct matrix *dest);
  *   when the two overlap: nothing changes then. Also 1 when a pivot isn't finite, or
  *   isn't above that limit. Then A isn't positive-definite, or is so close to a
  *   matrix that isn't that a double can't tell, or it has a NaN or an infinity in
- *   its lower triangle. The first rows of dest are new then, also when dest is a.
+ *   its lower triangle. The first rows of dest are new then, and the last of them only
+ *   on the left of its diagonal. So dest holds nothing of use, also when it is a.
  */
 int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
 

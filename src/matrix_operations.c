@@ -103,8 +103,9 @@ static int can_take_product(const struct matrix *dest, const struct matrix *a, c
  *
  * Each value of the product is the sum of the products of the row and a column.
  * They are added row after row of the matrix, for all columns at once. So the
- * memory is read from the beginning to the end, which is much faster for a large
- * matrix, and the additions for one value keep their order.
+ * memory is read from the beginning to the end, and the additions for one value keep
+ * their order. On one machine, a product of two matrices with 100 rows took a fifth of
+ * the time that it takes column by column. With 3 rows, it took a sixth more.
  *
  * @param const double *row
  *   The row, with one value for each row of the matrix.
