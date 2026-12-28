@@ -77,6 +77,7 @@ struct vector* vector_concatenate(const struct vector *a, const struct vector *b
   if (!vector_internal_has_values(a) || !vector_internal_has_values(b)) {
     return NULL;
   }
+
   // An int counts the values, so a longer result can't exist.
   if (a->count > INT_MAX - b->count) {
     return NULL;
@@ -97,6 +98,7 @@ void vector_destroy(struct vector *vector) {
   if (vector == NULL) {
     return;
   }
+
   // The values are missing when their allocation failed; freeing NULL is fine.
   allocator_free(vector->items);
   allocator_free(vector);

@@ -14,6 +14,7 @@ struct vector* matrix_to_vector(const struct matrix *matrix) {
   if (!matrix_internal_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
     return NULL;
   }
+
   // One of the two is 1.
   int count = matrix->rows * matrix->columns;
   struct vector *vector = vector_create(count);

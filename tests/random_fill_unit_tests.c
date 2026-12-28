@@ -74,7 +74,7 @@ static double next_number(void *state) {
 static int holds_values(const double *values, const double *expected) {
   int same_count = 0;
   for (int i = 0; i < VALUE_COUNT; i++) {
-    same_count += values[i] == expected[i];
+    same_count += (values[i] == expected[i]);
   }
   return same_count == VALUE_COUNT;
 }
@@ -200,7 +200,7 @@ static int check_limits(void) {
     int is_right = is_vector_fill_right(&fill, 1, unchanged) && is_matrix_fill_right(&fill, 1, unchanged);
     int is_refused = is_creation_refused(&fill) && list.call_count == 0;
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "random values from %g to %g", limits->minimum, limits->maximum);  // The room is enough for two numbers.
+    (void)snprintf(name, sizeof(name), "random values from %g to %g", limits->minimum, limits->maximum); // The room is enough for two numbers.
     failure_count += unit_test_report(name, is_right != 0 && is_refused != 0, "are refused, and nothing changes");
   }
   return failure_count;
@@ -259,6 +259,7 @@ static int check_wrong_generator(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(wrong_numbers) / sizeof(wrong_numbers[0]); i++) {
     const double numbers[VALUE_COUNT] = {0.5, wrong_numbers[i], 0.5};
+
     // Each call begins with the first number.
     struct number_list vector_list = {.numbers = numbers, .call_count = 0};
     struct number_list matrix_list = vector_list;
@@ -267,7 +268,7 @@ static int check_wrong_generator(void) {
     fill.state = &matrix_list;
     is_right = is_right != 0 && is_matrix_fill_right(&fill, 1, expected) && is_creation_refused(&fill);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "a generator that gives %g", wrong_numbers[i]);  // The room is enough for a number.
+    (void)snprintf(name, sizeof(name), "a generator that gives %g", wrong_numbers[i]); // The room is enough for a number.
     failure_count += unit_test_report(name, is_right, "is refused");
   }
   return failure_count;
@@ -290,6 +291,7 @@ static int check_known_fills(void) {
   struct stub_generator_state state = {0};
   const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
   int vector_result = vector_fill_random(&vector, &fill);
+
   // Four numbers later, the generator is at its start again.
   int matrix_result = matrix_fill_random(&matrix, &fill);
   int failure_count = unit_test_report("both random fills", vector_result == 0 && matrix_result == 0, "return 0");

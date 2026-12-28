@@ -215,7 +215,7 @@ static int check_too_large_size(int rows, int columns) {
   struct matrix matrix = {.items = &value, .rows = rows, .columns = columns};
   const double *place = matrix_get(&matrix, 0, 0);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "a matrix of %d x %d", rows, columns);  // The room is enough for two numbers.
+  (void)snprintf(name, sizeof(name), "a matrix of %d x %d", rows, columns); // The room is enough for two numbers.
   int failure_count = unit_test_report(name, place == NULL, "has no first value");
   int status = matrix_fill(&matrix, 7.0);
   failure_count += unit_test_report(name, status == 1 && value == 0.0, "isn't filled");

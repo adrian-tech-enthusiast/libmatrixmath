@@ -85,6 +85,7 @@ void matrix_destroy(struct matrix *matrix) {
   if (matrix == NULL) {
     return;
   }
+
   // The values are missing when their allocation failed; freeing NULL is fine.
   allocator_free(matrix->items);
   allocator_free(matrix);

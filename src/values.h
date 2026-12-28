@@ -10,6 +10,7 @@
  * before the result is written to its place. An array that begins inside another
  * one is refused before, with matrixmath_internal_values_can_replace().
  */
+
 #ifndef VALUES_H
 #define VALUES_H
 

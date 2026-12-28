@@ -51,6 +51,7 @@ static double scale_into_range(const struct random_fill *fill, double number) {
   if (value < fill->maximum) {
     return value;
   }
+
   // The sum was rounded up to the limit.
   return nextafter(fill->maximum, fill->minimum);
 }

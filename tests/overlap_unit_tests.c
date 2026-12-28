@@ -419,7 +419,7 @@ static int check_place(const struct overlap_case *test, int dest_start) {
   int status = test->call(&room[OPERAND_START], &room[dest_start]);
   int distance = dest_start - OPERAND_START;
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "%s and a destination %d values from it", test->name, distance);  // The room is enough for each case.
+  (void)snprintf(name, sizeof(name), "%s and a destination %d values from it", test->name, distance); // The room is enough for each case.
   if (distance % VALUE_COUNT == 0) {
     return unit_test_report(name, status == 0, "is allowed");
   }
@@ -468,7 +468,7 @@ static int check_solution_place(int solution_start) {
   struct vector solution = {.items = &room[solution_start], .count = 2};
   int status = matrix_cholesky_solve_dest(&factor, &b, &solution);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "a solution at place %d, and the factor at 2 to 5,", solution_start);  // The room is enough for each case.
+  (void)snprintf(name, sizeof(name), "a solution at place %d, and the factor at 2 to 5,", solution_start); // The room is enough for each case.
   if (solution_start == 0 || solution_start == 6) {
     int failure_count = unit_test_report(name, status == 0, "is allowed");
     return failure_count + check_vector_values(name, &solution, expected, 2);

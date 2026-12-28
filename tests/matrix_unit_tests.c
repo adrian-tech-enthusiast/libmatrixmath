@@ -131,7 +131,7 @@ static int check_position(const struct position_case *test) {
   const double *written_place = matrix_set(&matrix, test->row, test->column, 7.5);
   const double *read_place = matrix_get(&matrix, test->row, test->column);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "row %d and column %d of a 2x3 matrix", test->row, test->column);  // The room is enough for two ints.
+  (void)snprintf(name, sizeof(name), "row %d and column %d of a 2x3 matrix", test->row, test->column); // The room is enough for two ints.
   int is_right = written_place == expected_place && read_place == expected_place;
   int failure_count = unit_test_report(name, is_right, (test->is_inside != 0) ? "are found" : "give NULL");
   failure_count += check_matrix_values(name, &matrix, &expected);

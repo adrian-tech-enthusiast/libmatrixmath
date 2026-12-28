@@ -196,7 +196,7 @@ static int check_three_destinations(struct destination_case test) {
     struct matrix dest = as_matrix(tables[i].values, tables[i].rows, tables[i].columns);
     int result = test.operation(&a, &b, &dest);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s into %s", test.name, places[i]);  // A name that is cut still names the function.
+    (void)snprintf(name, sizeof(name), "%s into %s", test.name, places[i]); // A name that is cut still names the function.
     failure_count += unit_test_report(name, result == 0, "returns 0");
     failure_count += check_matrix_values(name, &dest, &expected);
   }

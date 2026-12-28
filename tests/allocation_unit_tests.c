@@ -171,6 +171,7 @@ static enum allocator_job_result create_with_value(void *context) {
 static enum allocator_job_result create_random_vector(void *context) {
   (void)context;
   const double expected[] = {2.0, 2.5};
+
   // The generator gives 0 and 0.25, for the range from 2 to 4.
   struct stub_generator_state state = {0};
   const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
@@ -350,6 +351,7 @@ static enum allocator_job_result create_matrix(void *context) {
 static enum allocator_job_result create_random_matrix(void *context) {
   (void)context;
   const double expected[] = {2.0, 2.5, 3.0, 3.5};
+
   // The generator gives 0, 0.25, 0.5 and 0.75, for the range from 2 to 4.
   struct stub_generator_state state = {0};
   const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
@@ -614,7 +616,7 @@ static int check_matrix_sizes(void) {
     const struct size_case *test = &size_cases[i];
     size_t request_count = count_matrix_requests(test->rows, test->columns);
     char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "a matrix of %dx%d", test->rows, test->columns);  // The room is enough for two ints.
+    (void)snprintf(name, sizeof(name), "a matrix of %dx%d", test->rows, test->columns); // The room is enough for two ints.
     failure_count += unit_test_report(name, request_count == test->request_count, (test->request_count == 1) ? "is asked for" : "is refused without a request");
   }
   return failure_count;
