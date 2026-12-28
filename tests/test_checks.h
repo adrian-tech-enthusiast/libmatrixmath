@@ -1,6 +1,6 @@
 /**
  * @file test_checks.h
- * @brief What the unit tests share: checks of whole objects, and lists of calls.
+ * @brief What the unit tests share: objects from arrays, checks of whole objects, and lists of calls.
  */
 
 #ifndef TEST_CHECKS_H
@@ -13,6 +13,11 @@
  * What stands in a destination before a call. No result of the tests has it.
  */
 #define EARLIER_VALUE 99.0
+
+/**
+ * The room for the name of a check.
+ */
+#define NAME_SIZE 160
 
 /**
  * A call that has to return 1, and what it returned.
@@ -53,6 +58,49 @@ struct refused_result {
    */
   const void *result;
 };
+
+/**
+ * Give a vector whose values stay in the caller's array.
+ *
+ * @param double *values
+ *   The values.
+ * @param int count
+ *   How many there are.
+ *
+ * @return struct vector
+ *   The vector. Nobody destroys it.
+ */
+struct vector make_vector(double *values, int count);
+
+/**
+ * Give a matrix whose values stay in the caller's array.
+ *
+ * @param double *values
+ *   The values, row after row.
+ * @param int rows
+ *   The number of rows.
+ * @param int columns
+ *   The number of columns.
+ *
+ * @return struct matrix
+ *   The matrix. Nobody destroys it.
+ */
+struct matrix make_matrix(double *values, int rows, int columns);
+
+/**
+ * Tell whether two lists of numbers are the same. It prints nothing.
+ *
+ * @param const double *values
+ *   The numbers.
+ * @param const double *expected
+ *   The right ones.
+ * @param int count
+ *   How many each list has.
+ *
+ * @return int
+ *   1 when they are the same, otherwise 0. The sign of a 0 doesn't count.
+ */
+int holds_values(const double *values, const double *expected, int count);
 
 /**
  * Check that a vector has exactly the expected values, and as many of them.

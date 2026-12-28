@@ -23,11 +23,6 @@
 #define HILBERT_SIZE 8
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
-
-/**
  * A matrix that has a factor.
  */
 struct factor_case {

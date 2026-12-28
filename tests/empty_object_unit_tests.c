@@ -13,11 +13,6 @@
 #include "test_checks.h"
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
-
-/**
  * Give back a value as it is; the callback for vector_walk().
  *
  * @param double value

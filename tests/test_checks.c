@@ -1,10 +1,30 @@
 /**
  * @file test_checks.c
- * @brief What the unit tests share: checks of whole objects, and lists of calls.
+ * @brief What the unit tests share: objects from arrays, checks of whole objects, and lists of calls.
  */
 
 #include <test.h>
 #include "test_checks.h"
+
+/** {@inheritdoc} */
+struct vector make_vector(double *values, int count) {
+  return (struct vector){.items = values, .count = count};
+}
+
+/** {@inheritdoc} */
+struct matrix make_matrix(double *values, int rows, int columns) {
+  return (struct matrix){.items = values, .rows = rows, .columns = columns};
+}
+
+/** {@inheritdoc} */
+int holds_values(const double *values, const double *expected, int count) {
+  for (int i = 0; i < count; i++) {
+    if (values[i] != expected[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
 
 /** {@inheritdoc} */
 int check_vector_values(const char *name, const struct vector *vector, const double *expected, int count) {

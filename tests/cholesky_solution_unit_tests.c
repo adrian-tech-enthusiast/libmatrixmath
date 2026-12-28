@@ -13,11 +13,6 @@
 #include "test_checks.h"
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
-
-/**
  * A system with two unknowns that has to be refused.
  */
 struct refused_system {

@@ -20,11 +20,6 @@
 #define VALUE_COUNT 3
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 160
-
-/**
  * A generator that gives the numbers of a list.
  */
 struct number_list {
@@ -61,25 +56,6 @@ static double next_number(void *state) {
 }
 
 /**
- * Tell whether an object holds these values, bit for bit but for the sign of 0.
- *
- * @param const double *values
- *   Its values.
- * @param const double *expected
- *   The right ones.
- *
- * @return int
- *   1 when they are the same, otherwise 0.
- */
-static int holds_values(const double *values, const double *expected) {
-  int same_count = 0;
-  for (int i = 0; i < VALUE_COUNT; i++) {
-    same_count += (values[i] == expected[i]);
-  }
-  return same_count == VALUE_COUNT;
-}
-
-/**
  * Fill a vector.
  *
  * @param const struct random_fill *fill
@@ -98,7 +74,7 @@ static int is_vector_fill_right(const struct random_fill *fill, int expected_sta
     return 0;
   }
   int status = vector_fill_random(vector, fill);
-  int is_right = status == expected_status && holds_values(vector->items, expected);
+  int is_right = status == expected_status && holds_values(vector->items, expected, VALUE_COUNT);
   vector_destroy(vector);
   return is_right;
 }
@@ -123,7 +99,7 @@ static int is_matrix_fill_right(const struct random_fill *fill, int expected_sta
   }
   int fill_status = matrix_fill(matrix, EARLIER_VALUE);
   int status = matrix_fill_random(matrix, fill);
-  int is_right = fill_status == 0 && status == expected_status && holds_values(matrix->items, expected);
+  int is_right = fill_status == 0 && status == expected_status && holds_values(matrix->items, expected, VALUE_COUNT);
   matrix_destroy(matrix);
   return is_right;
 }

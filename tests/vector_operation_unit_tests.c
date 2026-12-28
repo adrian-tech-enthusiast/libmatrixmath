@@ -16,24 +16,6 @@
 #define VALUE_COUNT 2
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
-
-/**
- * Give a vector whose values stay where they are.
- *
- * @param double *values
- *   The values, VALUE_COUNT of them.
- *
- * @return struct vector
- *   The vector.
- */
-static struct vector as_vector(double *values) {
-  return (struct vector){.items = values, .count = VALUE_COUNT};
-}
-
-/**
  * An operation with two vectors that returns a new one.
  */
 struct result_case {
@@ -156,9 +138,9 @@ static int check_three_destinations(const struct destination_case *test) {
   int failure_count = 0;
   for (int i = 0; i < 3; i++) {
     double values[][VALUE_COUNT] = {{EARLIER_VALUE, EARLIER_VALUE}, {4.0, 3.0}, {1.0, 2.0}};
-    const struct vector a = as_vector(values[1]);
-    const struct vector b = as_vector(values[2]);
-    struct vector dest = as_vector(values[i]);
+    const struct vector a = make_vector(values[1], VALUE_COUNT);
+    const struct vector b = make_vector(values[2], VALUE_COUNT);
+    struct vector dest = make_vector(values[i], VALUE_COUNT);
     int result = test->operation(&a, &b, &dest);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s into %s", test->name, places[i]); // A name that is cut still names the function.

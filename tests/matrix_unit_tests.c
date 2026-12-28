@@ -12,11 +12,6 @@
 #include "test_checks.h"
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 80
-
-/**
  * Create a matrix: its values are 0.
  *
  * @return int

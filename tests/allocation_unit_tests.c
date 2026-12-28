@@ -19,11 +19,6 @@
 #define REQUEST_COUNT 2
 
 /**
- * The room for the name of a check.
- */
-#define NAME_SIZE 100
-
-/**
  * The values of the matrix whose rows are [1, 2] and [3, 4].
  */
 static double square_values[] = {1.0, 2.0, 3.0, 4.0};
@@ -54,28 +49,6 @@ static double pair_values[] = {7.0, 8.0};
 static const struct vector pair = {.items = pair_values, .count = 2};
 
 /**
- * Tell whether two lists of numbers are the same.
- *
- * @param const double *values
- *   The numbers.
- * @param const double *expected
- *   The right ones.
- * @param int count
- *   The number of values in each list.
- *
- * @return enum allocator_job_result
- *   ALLOCATOR_JOB_DONE when they are, otherwise ALLOCATOR_JOB_WRONG.
- */
-static enum allocator_job_result compare_values(const double *values, const double *expected, int count) {
-  for (int i = 0; i < count; i++) {
-    if (values[i] != expected[i]) {
-      return ALLOCATOR_JOB_WRONG;
-    }
-  }
-  return ALLOCATOR_JOB_DONE;
-}
-
-/**
  * Compare a vector that a function returned with the right one, and free it.
  *
  * @param struct vector *result
@@ -93,8 +66,8 @@ static enum allocator_job_result check_vector(struct vector *result, const doubl
     return ALLOCATOR_JOB_FAILED;
   }
   enum allocator_job_result job_result = ALLOCATOR_JOB_WRONG;
-  if (result->count == count) {
-    job_result = compare_values(result->items, expected, count);
+  if (result->count == count && holds_values(result->items, expected, count)) {
+    job_result = ALLOCATOR_JOB_DONE;
   }
   vector_destroy(result);
   return job_result;
@@ -119,9 +92,10 @@ static enum allocator_job_result check_matrix(struct matrix *result, const doubl
   if (result == NULL) {
     return ALLOCATOR_JOB_FAILED;
   }
+  int has_right_size = (result->rows == rows && result->columns == columns);
   enum allocator_job_result job_result = ALLOCATOR_JOB_WRONG;
-  if (result->rows == rows && result->columns == columns) {
-    job_result = compare_values(result->items, expected, rows * columns);
+  if (has_right_size != 0 && holds_values(result->items, expected, rows * columns)) {
+    job_result = ALLOCATOR_JOB_DONE;
   }
   matrix_destroy(result);
   return job_result;
