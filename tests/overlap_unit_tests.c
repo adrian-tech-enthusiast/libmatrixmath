@@ -53,7 +53,7 @@ static double other_values[VALUE_COUNT] = {1.0, 3.0, 5.0, 7.0};
  * @return struct vector
  *   The vector.
  */
-static struct vector vector_of(double *values) {
+static struct vector make_vector(double *values) {
   return (struct vector){.items = values, .count = VALUE_COUNT};
 }
 
@@ -66,7 +66,7 @@ static struct vector vector_of(double *values) {
  * @return struct matrix
  *   The matrix.
  */
-static struct matrix matrix_of(double *values) {
+static struct matrix make_matrix(double *values) {
   return (struct matrix){.items = values, .rows = 2, .columns = 2};
 }
 
@@ -82,9 +82,9 @@ static struct matrix matrix_of(double *values) {
  *   What the function returned.
  */
 static int add_first_vector(double *operand, double *dest) {
-  struct vector a = vector_of(operand);
-  struct vector b = vector_of(other_values);
-  struct vector sums = vector_of(dest);
+  struct vector a = make_vector(operand);
+  struct vector b = make_vector(other_values);
+  struct vector sums = make_vector(dest);
   return vector_add_dest(&a, &b, &sums);
 }
 
@@ -100,9 +100,9 @@ static int add_first_vector(double *operand, double *dest) {
  *   What the function returned.
  */
 static int add_second_vector(double *operand, double *dest) {
-  struct vector a = vector_of(other_values);
-  struct vector b = vector_of(operand);
-  struct vector sums = vector_of(dest);
+  struct vector a = make_vector(other_values);
+  struct vector b = make_vector(operand);
+  struct vector sums = make_vector(dest);
   return vector_add_dest(&a, &b, &sums);
 }
 
@@ -118,9 +118,9 @@ static int add_second_vector(double *operand, double *dest) {
  *   What the function returned.
  */
 static int subtract_from_vector(double *operand, double *dest) {
-  struct vector a = vector_of(operand);
-  struct vector b = vector_of(other_values);
-  struct vector differences = vector_of(dest);
+  struct vector a = make_vector(operand);
+  struct vector b = make_vector(other_values);
+  struct vector differences = make_vector(dest);
   return vector_sub_dest(&a, &b, &differences);
 }
 
@@ -136,9 +136,9 @@ static int subtract_from_vector(double *operand, double *dest) {
  *   What the function returned.
  */
 static int subtract_vector(double *operand, double *dest) {
-  struct vector a = vector_of(other_values);
-  struct vector b = vector_of(operand);
-  struct vector differences = vector_of(dest);
+  struct vector a = make_vector(other_values);
+  struct vector b = make_vector(operand);
+  struct vector differences = make_vector(dest);
   return vector_sub_dest(&a, &b, &differences);
 }
 
@@ -154,8 +154,8 @@ static int subtract_vector(double *operand, double *dest) {
  *   What the function returned.
  */
 static int scale_vector(double *operand, double *dest) {
-  struct vector vector = vector_of(operand);
-  struct vector products = vector_of(dest);
+  struct vector vector = make_vector(operand);
+  struct vector products = make_vector(dest);
   return vector_scalar_mul_dest(3.0, &vector, &products);
 }
 
@@ -171,8 +171,8 @@ static int scale_vector(double *operand, double *dest) {
  *   What the function returned.
  */
 static int copy_vector(double *operand, double *dest) {
-  struct vector source = vector_of(operand);
-  struct vector copy = vector_of(dest);
+  struct vector source = make_vector(operand);
+  struct vector copy = make_vector(dest);
   return vector_copy(&source, &copy);
 }
 
@@ -188,9 +188,9 @@ static int copy_vector(double *operand, double *dest) {
  *   What the function returned.
  */
 static int add_first_matrix(double *operand, double *dest) {
-  struct matrix a = matrix_of(operand);
-  struct matrix b = matrix_of(other_values);
-  struct matrix sums = matrix_of(dest);
+  struct matrix a = make_matrix(operand);
+  struct matrix b = make_matrix(other_values);
+  struct matrix sums = make_matrix(dest);
   return matrix_add_dest(&a, &b, &sums);
 }
 
@@ -206,9 +206,9 @@ static int add_first_matrix(double *operand, double *dest) {
  *   What the function returned.
  */
 static int add_second_matrix(double *operand, double *dest) {
-  struct matrix a = matrix_of(other_values);
-  struct matrix b = matrix_of(operand);
-  struct matrix sums = matrix_of(dest);
+  struct matrix a = make_matrix(other_values);
+  struct matrix b = make_matrix(operand);
+  struct matrix sums = make_matrix(dest);
   return matrix_add_dest(&a, &b, &sums);
 }
 
@@ -224,9 +224,9 @@ static int add_second_matrix(double *operand, double *dest) {
  *   What the function returned.
  */
 static int subtract_from_matrix(double *operand, double *dest) {
-  struct matrix a = matrix_of(operand);
-  struct matrix b = matrix_of(other_values);
-  struct matrix differences = matrix_of(dest);
+  struct matrix a = make_matrix(operand);
+  struct matrix b = make_matrix(other_values);
+  struct matrix differences = make_matrix(dest);
   return matrix_sub_dest(&a, &b, &differences);
 }
 
@@ -242,9 +242,9 @@ static int subtract_from_matrix(double *operand, double *dest) {
  *   What the function returned.
  */
 static int subtract_matrix(double *operand, double *dest) {
-  struct matrix a = matrix_of(other_values);
-  struct matrix b = matrix_of(operand);
-  struct matrix differences = matrix_of(dest);
+  struct matrix a = make_matrix(other_values);
+  struct matrix b = make_matrix(operand);
+  struct matrix differences = make_matrix(dest);
   return matrix_sub_dest(&a, &b, &differences);
 }
 
@@ -260,8 +260,8 @@ static int subtract_matrix(double *operand, double *dest) {
  *   What the function returned.
  */
 static int scale_matrix(double *operand, double *dest) {
-  struct matrix matrix = matrix_of(operand);
-  struct matrix products = matrix_of(dest);
+  struct matrix matrix = make_matrix(operand);
+  struct matrix products = make_matrix(dest);
   return matrix_scalar_mul_dest(3.0, &matrix, &products);
 }
 
@@ -277,8 +277,8 @@ static int scale_matrix(double *operand, double *dest) {
  *   What the function returned.
  */
 static int copy_matrix(double *operand, double *dest) {
-  struct matrix source = matrix_of(operand);
-  struct matrix copy = matrix_of(dest);
+  struct matrix source = make_matrix(operand);
+  struct matrix copy = make_matrix(dest);
   return matrix_copy(&source, &copy);
 }
 
@@ -294,8 +294,8 @@ static int copy_matrix(double *operand, double *dest) {
  *   What the function returned.
  */
 static int fill_from_array(double *operand, double *dest) {
-  const struct matrix source = matrix_of(operand);
-  struct matrix matrix = matrix_of(dest);
+  const struct matrix source = make_matrix(operand);
+  struct matrix matrix = make_matrix(dest);
   return matrix_fill_from_array(&matrix, source.items, source.rows, source.columns);
 }
 
@@ -311,8 +311,8 @@ static int fill_from_array(double *operand, double *dest) {
  *   What the function returned.
  */
 static int factor_matrix(double *operand, double *dest) {
-  struct matrix a = matrix_of(operand);
-  struct matrix factor = matrix_of(dest);
+  struct matrix a = make_matrix(operand);
+  struct matrix factor = make_matrix(dest);
   return matrix_cholesky_dest(&a, &factor);
 }
 
@@ -334,8 +334,8 @@ static int solve_with_vector(double *operand, double *dest) {
     factor_values[i * VALUE_COUNT + i] = 1.0;
   }
   const struct matrix factor = {.items = factor_values, .rows = VALUE_COUNT, .columns = VALUE_COUNT};
-  struct vector b = vector_of(operand);
-  struct vector solution = vector_of(dest);
+  struct vector b = make_vector(operand);
+  struct vector solution = make_vector(dest);
   return matrix_cholesky_solve_dest(&factor, &b, &solution);
 }
 
