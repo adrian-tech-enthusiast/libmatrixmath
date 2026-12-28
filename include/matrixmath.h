@@ -351,6 +351,23 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
 struct vector* vector_hadamard_product(const struct vector *a, const struct vector *b);
 
 /**
+ * Multiply two vectors, value by value, into a vector of the caller: the Hadamard
+ * product.
+ *
+ * @param const struct vector *a
+ *   The first vector.
+ * @param const struct vector *b
+ *   The second vector, of the same size.
+ * @param struct vector *dest
+ *   The vector for the products, of the same size. It may be a or b.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
+ *   overlaps a or b. Nothing changes then.
+ */
+int vector_hadamard_product_dest(const struct vector *a, const struct vector *b, struct vector *dest);
+
+/**
  * Multiply every value of a vector by one number.
  *
  * @param double scalar
@@ -391,6 +408,23 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
  *   A new vector, or NULL when vector is NULL or when there is no memory.
  */
 struct vector* vector_scalar_sub(double scalar, const struct vector *vector);
+
+/**
+ * Subtract every value of a vector from one number, into a vector of the caller:
+ * scalar - vector[i].
+ *
+ * @param double scalar
+ *   The number to subtract from.
+ * @param const struct vector *vector
+ *   The vector whose values are subtracted.
+ * @param struct vector *dest
+ *   The vector for the differences, of the same size. It may be the first one.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes differ, or when they
+ *   overlap. Nothing changes then.
+ */
+int vector_scalar_sub_dest(double scalar, const struct vector *vector, struct vector *dest);
 
 /**
  * Change every value of a vector with a function, from the first value to the
@@ -689,6 +723,24 @@ int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matri
 struct matrix* matrix_mul(const struct matrix *a, const struct matrix *b);
 
 /**
+ * Multiply two matrices into a matrix of the caller: a * b. The sums are those of
+ * matrix_mul().
+ *
+ * @param const struct matrix *a
+ *   The matrix on the left.
+ * @param const struct matrix *b
+ *   The matrix on the right, with as many rows as a has columns.
+ * @param struct matrix *dest
+ *   The matrix for the product, with the rows of a and the columns of b. It may be
+ *   neither a nor b, because their values are needed until the end.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes don't fit, or when dest
+ *   shares memory with a or b. Nothing changes then.
+ */
+int matrix_mul_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
+
+/**
  * Multiply every value of a matrix by one number.
  *
  * @param double scalar
@@ -735,6 +787,24 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
 struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vector *vector);
 
 /**
+ * Multiply a matrix by a vector, into another vector of the caller: matrix * vector.
+ * The sums are those of matrix_mul_vector().
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param const struct vector *vector
+ *   The vector, with as many values as the matrix has columns.
+ * @param struct vector *dest
+ *   The vector for the product, with one value for each row. It may not be the
+ *   first one, because the values of that are needed until the end.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes don't fit, or when dest
+ *   shares memory with the matrix or the vector. Nothing changes then.
+ */
+int matrix_mul_vector_dest(const struct matrix *matrix, const struct vector *vector, struct vector *dest);
+
+/**
  * Transpose a matrix: its rows become the columns.
  *
  * @param const struct matrix *matrix
@@ -744,6 +814,23 @@ struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vecto
  *   A new matrix, or NULL when matrix is NULL or when there is no memory.
  */
 struct matrix* matrix_transpose(const struct matrix *matrix);
+
+/**
+ * Transpose a matrix into a matrix of the caller: the rows of the first one become
+ * the columns of the second one.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param struct matrix *dest
+ *   The matrix for the result, with as many rows as the first one has columns, and
+ *   as many columns as that one has rows. It may not be the first one, also when
+ *   that is square.
+ *
+ * @return int
+ *   0, or 1 when one of them is NULL, when their sizes don't fit, or when they
+ *   share memory. Nothing changes then.
+ */
+int matrix_transpose_dest(const struct matrix *matrix, struct matrix *dest);
 
 /**
  * Factor a symmetric positive-definite matrix: the Cholesky factorization.

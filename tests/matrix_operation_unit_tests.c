@@ -3,6 +3,7 @@
  * @brief The tests of what is calculated with matrices.
  */
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <test.h>
@@ -254,6 +255,68 @@ static int check_product_with_vector(void) {
 }
 
 /**
+ * Write two products and a transposed matrix into objects of the caller, in which other
+ * values stand before.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_own_destinations(void) {
+  double a_values[] = {1.0, 2.0, 3.0, 4.0, 5.0, 6.0};
+  double b_values[] = {1.0, 0.0, 2.0, 1.0, 0.0, 3.0};
+  double pair[] = {10.0, 100.0};
+  double values[][6] = {{EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE}, {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE}, {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE}};
+  double product_values[] = {5.0, 11.0, 14.0, 23.0};
+  const double vector_values[] = {210.0, 430.0, 650.0};
+  double transposed_values[] = {1.0, 4.0, 2.0, 5.0, 3.0, 6.0};
+  const struct matrix wide = make_matrix(a_values, 2, 3);
+  const struct matrix high_b = make_matrix(b_values, 3, 2);
+  const struct matrix high_a = make_matrix(a_values, 3, 2);
+  const struct vector vector = make_vector(pair, 2);
+  struct matrix product = make_matrix(values[0], 2, 2);
+  struct vector vector_product = make_vector(values[1], 3);
+  struct matrix transposed = make_matrix(values[2], 3, 2);
+  const struct matrix expected_product = make_matrix(product_values, 2, 2);
+  const struct matrix expected_transposed = make_matrix(transposed_values, 3, 2);
+  int product_result = matrix_mul_dest(&wide, &high_b, &product);
+  int vector_result = matrix_mul_vector_dest(&high_a, &vector, &vector_product);
+  int transposed_result = matrix_transpose_dest(&wide, &transposed);
+  int failure_count = unit_test_report("matrix_mul_dest()", product_result == 0, "returns 0");
+  failure_count += check_matrix_values("matrix_mul_dest() of 2x3 and 3x2", &product, &expected_product);
+  failure_count += unit_test_report("matrix_mul_vector_dest()", vector_result == 0, "returns 0");
+  failure_count += check_vector_values("matrix_mul_vector_dest() of 3x2 and 2 values", &vector_product, vector_values, 3);
+  failure_count += unit_test_report("matrix_transpose_dest()", transposed_result == 0, "returns 0");
+  failure_count += check_matrix_values("matrix_transpose_dest() of 2x3", &transposed, &expected_transposed);
+  return failure_count;
+}
+
+/**
+ * Multiply -0 and 1. The product is -0, and it is added to the 0 with which each sum begins.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_sign_of_zero(void) {
+  double minus_zero = -0.0;
+  double one = 1.0;
+  double results[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const struct matrix matrix = make_matrix(&minus_zero, 1, 1);
+  const struct matrix factor = make_matrix(&one, 1, 1);
+  const struct vector first = make_vector(&minus_zero, 1);
+  const struct vector second = make_vector(&one, 1);
+  struct matrix product = make_matrix(&results[0], 1, 1);
+  struct vector vector_product = make_vector(&results[1], 1);
+  int status = matrix_mul_dest(&matrix, &factor, &product);
+  status += matrix_mul_vector_dest(&matrix, &second, &vector_product);
+  status += vector_dot_product(&first, &second, &results[2]);
+  int plus_count = 0;
+  for (int i = 0; i < 3; i++) {
+    plus_count += (results[i] == 0.0 && !signbit(results[i]));
+  }
+  return unit_test_report("the three sums of the product of -0 and 1", status == 0 && plus_count == 3, "are 0, and not -0");
+}
+
+/**
  * Multiply with two rows whose sums depend on the order of the additions, because 1e16 + 1
  * is rounded to 1e16. From the first product to the last, the sums are 1 and 0. The other
  * way round, they are 0 and 1.
@@ -302,6 +365,8 @@ int run_matrix_operation_unit_tests(void) {
   failure_count += check_scalar_products();
   failure_count += check_scalar_product_of_zeros();
   failure_count += check_product_with_vector();
+  failure_count += check_own_destinations();
+  failure_count += check_sign_of_zero();
   failure_count += check_order_of_additions();
   failure_count += check_transposition();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;

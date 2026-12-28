@@ -44,6 +44,12 @@ int matrix_internal_can_take_result(const struct matrix *dest, const struct matr
   return matrixmath_internal_values_can_replace(operand->items, dest->items, value_count);
 }
 
+/** {@inheritdoc} */
+int matrix_internal_shares_memory(const struct matrix *matrix, const double *values, size_t count) {
+  size_t value_count = matrix_internal_value_count(matrix);
+  return matrixmath_internal_values_overlap(matrix->items, value_count, values, count);
+}
+
 /**
  * Tell whether a matrix is there and has a position.
  *

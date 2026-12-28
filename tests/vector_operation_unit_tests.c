@@ -121,6 +121,7 @@ struct destination_case {
 static const struct destination_case destination_cases[] = {
   {"vector_add_dest()", vector_add_dest, {5.0, 5.0}},
   {"vector_sub_dest()", vector_sub_dest, {3.0, 1.0}},
+  {"vector_hadamard_product_dest()", vector_hadamard_product_dest, {4.0, 6.0}},
 };
 
 /**
@@ -227,22 +228,63 @@ static int check_scalar_results(void) {
 }
 
 /**
- * Multiply a vector by a number, first into another vector and then into itself.
+ * An operation of the number 4.5 with the vector [4, 3], which writes into a vector of the
+ * caller.
+ */
+struct scalar_destination_case {
+
+  /**
+   * The name of the function.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The operation.
+   *
+   * @var int (*operation)(double, const struct vector *, struct vector *).
+   */
+  int (*operation)(double, const struct vector *, struct vector *);
+
+  /**
+   * The values of the result.
+   *
+   * @var double expected[VALUE_COUNT].
+   */
+  double expected[VALUE_COUNT];
+};
+
+/**
+ * The operations with a number that write into a vector of the caller.
+ */
+static const struct scalar_destination_case scalar_destination_cases[] = {
+  {"vector_scalar_mul_dest()", vector_scalar_mul_dest, {18.0, 13.5}},
+  {"vector_scalar_sub_dest()", vector_scalar_sub_dest, {0.5, 1.5}},
+};
+
+/**
+ * Check these operations, first into another vector and then into the operand.
  *
  * @return int
  *   The number of failures.
  */
 static int check_scalar_destinations(void) {
-  double values[] = {4.0, 3.0};
-  double products[] = {EARLIER_VALUE, EARLIER_VALUE};
-  const double expected[] = {18.0, 13.5};
-  struct vector vector = {.items = values, .count = VALUE_COUNT};
-  struct vector dest = {.items = products, .count = VALUE_COUNT};
-  int dest_result = vector_scalar_mul_dest(4.5, &vector, &dest);
-  int own_result = vector_scalar_mul_dest(4.5, &vector, &vector);
-  int failure_count = unit_test_report("vector_scalar_mul_dest(), also into its operand,", dest_result == 0 && own_result == 0, "returns 0");
-  failure_count += check_vector_values("vector_scalar_mul_dest() into a vector of its own", &dest, expected, VALUE_COUNT);
-  failure_count += check_vector_values("vector_scalar_mul_dest() into its operand", &vector, expected, VALUE_COUNT);
+  static const char *const places[] = {"a vector of its own", "its operand"};
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(scalar_destination_cases) / sizeof(scalar_destination_cases[0]); i++) {
+    const struct scalar_destination_case *test = &scalar_destination_cases[i];
+    double values[][VALUE_COUNT] = {{EARLIER_VALUE, EARLIER_VALUE}, {4.0, 3.0}};
+    const struct vector operand = make_vector(values[1], VALUE_COUNT);
+    for (int k = 0; k < 2; k++) {
+      struct vector dest = make_vector(values[k], VALUE_COUNT);
+      int result = test->operation(4.5, &operand, &dest);
+      char name[NAME_SIZE];
+      (void)snprintf(name, sizeof(name), "%s into %s", test->name, places[k]); // The room is enough for each name.
+      failure_count += unit_test_report(name, result == 0, "returns 0");
+      failure_count += check_vector_values(name, &dest, test->expected, VALUE_COUNT);
+    }
+  }
   return failure_count;
 }
 

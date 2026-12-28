@@ -164,6 +164,14 @@ static int check_vector_destinations(void) {
     {"vector_sub_dest() without a destination", vector_sub_dest(&three, &three, NULL)},
     {"vector_sub_dest() of 3 and 2 values", vector_sub_dest(&three, &two, &three)},
     {"vector_sub_dest() of 3 values into 2", vector_sub_dest(&three, &three, &two)},
+    {"vector_hadamard_product_dest() without the first vector", vector_hadamard_product_dest(NULL, &three, &three)},
+    {"vector_hadamard_product_dest() without the second vector", vector_hadamard_product_dest(&three, NULL, &three)},
+    {"vector_hadamard_product_dest() without a destination", vector_hadamard_product_dest(&three, &three, NULL)},
+    {"vector_hadamard_product_dest() of 3 and 2 values", vector_hadamard_product_dest(&three, &two, &three)},
+    {"vector_hadamard_product_dest() of 3 values into 2", vector_hadamard_product_dest(&three, &three, &two)},
+    {"vector_scalar_sub_dest() without a vector", vector_scalar_sub_dest(4.5, NULL, &three)},
+    {"vector_scalar_sub_dest() without a destination", vector_scalar_sub_dest(4.5, &three, NULL)},
+    {"vector_scalar_sub_dest() of 3 values into 2", vector_scalar_sub_dest(4.5, &three, &two)},
     {"vector_scalar_mul_dest() without a vector", vector_scalar_mul_dest(4.5, NULL, &three)},
     {"vector_scalar_mul_dest() without a destination", vector_scalar_mul_dest(4.5, &three, NULL)},
     {"vector_scalar_mul_dest() of 3 values into 2", vector_scalar_mul_dest(4.5, &three, &two)},
@@ -259,6 +267,51 @@ static int check_matrix_destinations(void) {
 }
 
 /**
+ * Check the products and the transposed matrix that go into an object of the caller. They
+ * get an array of their own, because one that shares memory with an operand is refused
+ * whatever its size is.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_product_destinations(void) {
+  double values[VALUE_COUNT];
+  double unchanged[VALUE_COUNT];
+  for (int i = 0; i < VALUE_COUNT; i++) {
+    values[i] = EARLIER_VALUE;
+    unchanged[i] = EARLIER_VALUE;
+  }
+  struct matrix wide_dest = make_matrix(values, 2, 3);
+  struct matrix square_dest = make_matrix(values, 3, 3);
+  struct matrix narrow_dest = make_matrix(values, 2, 2);
+  struct matrix high_dest = make_matrix(values, 3, 2);
+  struct vector two_dest = make_vector(values, 2);
+  struct vector three_dest = make_vector(values, 3);
+  const struct refused_call calls[] = {
+    {"matrix_mul_dest() without the first matrix", matrix_mul_dest(NULL, &square, &wide_dest)},
+    {"matrix_mul_dest() without the second matrix", matrix_mul_dest(&wide, NULL, &wide_dest)},
+    {"matrix_mul_dest() without a destination", matrix_mul_dest(&wide, &square, NULL)},
+    {"matrix_mul_dest() of 2x3 and 2x3", matrix_mul_dest(&wide, &wide, &wide_dest)},
+    {"matrix_mul_dest() of 2x3 and 3x3 into 3x3", matrix_mul_dest(&wide, &square, &square_dest)},
+    {"matrix_mul_dest() of 2x3 and 3x3 into 2x2", matrix_mul_dest(&wide, &square, &narrow_dest)},
+    {"matrix_mul_dest() of 2x3 and 3x3 into 3x2", matrix_mul_dest(&wide, &square, &high_dest)},
+    {"matrix_mul_vector_dest() without a matrix", matrix_mul_vector_dest(NULL, &three, &two_dest)},
+    {"matrix_mul_vector_dest() without a vector", matrix_mul_vector_dest(&wide, NULL, &two_dest)},
+    {"matrix_mul_vector_dest() without a destination", matrix_mul_vector_dest(&wide, &three, NULL)},
+    {"matrix_mul_vector_dest() of 2x3 and 2 values", matrix_mul_vector_dest(&wide, &two, &two_dest)},
+    {"matrix_mul_vector_dest() of 2x3 and 3 values into 3", matrix_mul_vector_dest(&wide, &three, &three_dest)},
+    {"matrix_transpose_dest() without a matrix", matrix_transpose_dest(NULL, &high_dest)},
+    {"matrix_transpose_dest() without a destination", matrix_transpose_dest(&wide, NULL)},
+    {"matrix_transpose_dest() of 2x3 into 2x3", matrix_transpose_dest(&wide, &wide_dest)},
+    {"matrix_transpose_dest() of 2x3 into 3x3", matrix_transpose_dest(&wide, &square_dest)},
+    {"matrix_transpose_dest() of 2x3 into 2x2", matrix_transpose_dest(&wide, &narrow_dest)},
+  };
+  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  failure_count += unit_test_array("the destination after the refused products", values, unchanged, VALUE_COUNT, 0.0);
+  return failure_count;
+}
+
+/**
  * Check the copy of a matrix. The copies go to an array of their own: a copy of the shared
  * values into themselves would change nothing.
  *
@@ -344,6 +397,7 @@ int run_operation_refusal_unit_tests(void) {
   failure_count += check_dot_product();
   failure_count += check_matrix_results();
   failure_count += check_matrix_destinations();
+  failure_count += check_product_destinations();
   failure_count += check_matrix_copies();
   failure_count += check_matrix_fills();
   failure_count += check_creation_from_array();

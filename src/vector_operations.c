@@ -2,9 +2,9 @@
  * @file vector_operations.c
  * @brief Calculate with vectors: sums, differences, products, and a function of the caller.
  *
- * Several operations come as a pair: vector_add() creates the vector for its result, and
- * vector_add_dest() writes into one of the caller. Neither calls the other. Both ask
- * vector_layout.h whether the sizes fit, and then the same loop of libnum does the work.
+ * Each operation that gives a vector comes as a pair. vector_add_dest() asks vector_layout.h
+ * whether the sizes fit, and lets a loop write into a vector of the caller. vector_add() creates
+ * the vector, calls vector_add_dest(), and frees the vector again when that refuses the call.
  */
 
 #include <stddef.h>
@@ -14,14 +14,14 @@
 
 /** {@inheritdoc} */
 struct vector* vector_add(const struct vector *a, const struct vector *b) {
-  if (!vector_internal_has_same_size(a, b)) {
+  if (!vector_internal_has_values(a)) {
     return NULL;
   }
   struct vector *sums = vector_create(a->count);
-  if (sums == NULL) {
+  if (vector_add_dest(a, b, sums) != 0) {
+    vector_destroy(sums);
     return NULL;
   }
-  num_add(a->items, b->items, sums->items, (size_t)a->count);
   return sums;
 }
 
@@ -36,14 +36,14 @@ int vector_add_dest(const struct vector *a, const struct vector *b, struct vecto
 
 /** {@inheritdoc} */
 struct vector* vector_sub(const struct vector *a, const struct vector *b) {
-  if (!vector_internal_has_same_size(a, b)) {
+  if (!vector_internal_has_values(a)) {
     return NULL;
   }
   struct vector *differences = vector_create(a->count);
-  if (differences == NULL) {
+  if (vector_sub_dest(a, b, differences) != 0) {
+    vector_destroy(differences);
     return NULL;
   }
-  num_subtract(a->items, b->items, differences->items, (size_t)a->count);
   return differences;
 }
 
@@ -67,15 +67,24 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
 
 /** {@inheritdoc} */
 struct vector* vector_hadamard_product(const struct vector *a, const struct vector *b) {
-  if (!vector_internal_has_same_size(a, b)) {
+  if (!vector_internal_has_values(a)) {
     return NULL;
   }
   struct vector *products = vector_create(a->count);
-  if (products == NULL) {
+  if (vector_hadamard_product_dest(a, b, products) != 0) {
+    vector_destroy(products);
     return NULL;
   }
-  num_multiply(a->items, b->items, products->items, (size_t)a->count);
   return products;
+}
+
+/** {@inheritdoc} */
+int vector_hadamard_product_dest(const struct vector *a, const struct vector *b, struct vector *dest) {
+  if (!vector_internal_can_take_result(dest, a) || !vector_internal_can_take_result(dest, b)) {
+    return 1;
+  }
+  num_multiply(a->items, b->items, dest->items, (size_t)a->count);
+  return 0;
 }
 
 /** {@inheritdoc} */
@@ -84,10 +93,10 @@ struct vector* vector_scalar_mul(double scalar, const struct vector *vector) {
     return NULL;
   }
   struct vector *products = vector_create(vector->count);
-  if (products == NULL) {
+  if (vector_scalar_mul_dest(scalar, vector, products) != 0) {
+    vector_destroy(products);
     return NULL;
   }
-  num_scale(scalar, vector->items, products->items, (size_t)vector->count);
   return products;
 }
 
@@ -106,13 +115,22 @@ struct vector* vector_scalar_sub(double scalar, const struct vector *vector) {
     return NULL;
   }
   struct vector *differences = vector_create(vector->count);
-  if (differences == NULL) {
+  if (vector_scalar_sub_dest(scalar, vector, differences) != 0) {
+    vector_destroy(differences);
     return NULL;
   }
-  for (int i = 0; i < vector->count; i++) {
-    differences->items[i] = scalar - vector->items[i];
-  }
   return differences;
+}
+
+/** {@inheritdoc} */
+int vector_scalar_sub_dest(double scalar, const struct vector *vector, struct vector *dest) {
+  if (!vector_internal_can_take_result(dest, vector)) {
+    return 1;
+  }
+  for (int i = 0; i < vector->count; i++) {
+    dest->items[i] = scalar - vector->items[i];
+  }
+  return 0;
 }
 
 /** {@inheritdoc} */
