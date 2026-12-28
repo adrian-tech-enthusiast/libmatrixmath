@@ -19,11 +19,6 @@
 #define REQUEST_COUNT 2
 
 /**
- * The most rounds of a job: one more than any job here needs.
- */
-#define MOST_ROUNDS 4
-
-/**
  * The room for the name of a check.
  */
 #define NAME_SIZE 100
@@ -533,16 +528,10 @@ static int check_missing_memory(void) {
   int failure_count = 0;
   for (size_t i = 0; i < sizeof(memory_cases) / sizeof(memory_cases[0]); i++) {
     const struct memory_case *test = &memory_cases[i];
+    const struct allocator_counter_job counted_job = {.run = test->job, .request_count = REQUEST_COUNT};
     char text[ALLOCATOR_COUNTER_TEXT_SIZE];
-    struct allocator_counter_report report = allocator_counter_fail_each(counter, test->job, NULL, MOST_ROUNDS);
-    int is_right = allocator_counter_describe(&report, REQUEST_COUNT, text, sizeof(text));
+    int is_right = allocator_counter_fail_both_ways(counter, &counted_job, text, sizeof(text));
     failure_count += unit_test_report(test->name, is_right, text);
-
-    char name[NAME_SIZE];
-    (void)snprintf(name, sizeof(name), "%s, with no memory after that", test->name);  // The room is enough for each name.
-    report = allocator_counter_fail_from_each(counter, test->job, NULL, MOST_ROUNDS);
-    is_right = allocator_counter_describe(&report, REQUEST_COUNT, text, sizeof(text));
-    failure_count += unit_test_report(name, is_right, text);
   }
   return failure_count;
 }

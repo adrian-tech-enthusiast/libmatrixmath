@@ -3,7 +3,6 @@
  * @brief The unit tests of libmatrixmath.
  */
 
-#include <stddef.h>
 #include <stdlib.h>
 #include <allocator_counter.h>
 #include <test.h>
