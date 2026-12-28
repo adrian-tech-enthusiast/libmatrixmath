@@ -17,33 +17,6 @@
 #include "vector_layout.h"
 
 /**
- * Subtract the products of two arrays from a number: start - the sum of
- * a[k] * b[k].
- *
- * The products are subtracted one after the other, from the first to the last.
- *
- * @param double start
- *   The number to subtract from.
- * @param const double *a
- *   The first values.
- * @param const double *b
- *   The second values.
- * @param int count
- *   The number of values in each array.
- *
- * @return double
- *   What is left.
- */
-static double subtract_products(double start, const double *a, const double *b, int count) {
-  double rest = start;
-  for (int k = 0; k < count; k++) {
-    double product = a[k] * b[k];
-    rest = rest - product;
-  }
-  return rest;
-}
-
-/**
  * Calculate one row of the factor L, up to its diagonal.
  *
  * Formula: below the diagonal, L(i, j) is A(i, j) minus the sum of
@@ -74,11 +47,11 @@ static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
   double *row = &factor->items[i * factor->columns];
   for (int j = 0; j < i; j++) {
     const double *finished_row = &factor->items[j * factor->columns];
-    double remainder = subtract_products(a_row[j], row, finished_row, j);
+    double remainder = num_subtract_products(a_row[j], row, finished_row, (size_t)j);
     row[j] = remainder / finished_row[j];
   }
   double rounding_limit = a->rows * DBL_EPSILON * a_row[i];
-  double pivot = subtract_products(a_row[i], row, row, i);
+  double pivot = num_subtract_products(a_row[i], row, row, (size_t)i);
   // For an infinity on the diagonal, the limit is infinite too, and nothing is above it.
   int is_above_rounding = pivot > rounding_limit;
   if (is_above_rounding == 0) {
@@ -187,7 +160,7 @@ static int has_memory_of_factor(const struct vector *dest, const struct matrix *
 static void substitute_forward(const struct matrix *factor, const double *b, double *y) {
   for (int i = 0; i < factor->rows; i++) {
     const double *row = &factor->items[i * factor->columns];
-    double remainder = subtract_products(b[i], row, y, i);
+    double remainder = num_subtract_products(b[i], row, y, (size_t)i);
     y[i] = remainder / row[i];
   }
 }
