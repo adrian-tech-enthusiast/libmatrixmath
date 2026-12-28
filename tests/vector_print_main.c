@@ -33,6 +33,13 @@ int main(void) {
   vector_print(&pair);
   vector_print(&one);
   vector_print(&four);
+  printf("Inside of a line: ");
+  vector_print_values(NULL);
+  vector_print_values(&empty);
+  vector_print_values(&pair);
+  printf(" and ");
+  vector_print_values(&one);
+  printf(".\n");
   vector_destroy(fresh);
   return EXIT_SUCCESS;
 }

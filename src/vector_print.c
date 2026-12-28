@@ -8,7 +8,7 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-void vector_print(const struct vector *vector) {
+void vector_print_values(const struct vector *vector) {
   if (!vector_internal_has_values(vector)) {
     return;
   }
@@ -18,5 +18,14 @@ void vector_print(const struct vector *vector) {
     printf("%s%.13f", separator, vector->items[i]);
     separator = ", ";
   }
-  printf("]\n");
+  printf("]");
+}
+
+/** {@inheritdoc} */
+void vector_print(const struct vector *vector) {
+  if (!vector_internal_has_values(vector)) {
+    return;
+  }
+  vector_print_values(vector);
+  printf("\n");
 }

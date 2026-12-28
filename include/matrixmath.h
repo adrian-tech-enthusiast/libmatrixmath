@@ -14,9 +14,9 @@
  * - **A missing object:** where a function takes a vector or a matrix, NULL is
  *   refused, and so is a struct that was only set to 0, one without its array, and
  *   a matrix with more values than an int can count. A refused call returns NULL
- *   or 1, and vector_print() and matrix_print() print nothing then.
- *   vector_destroy() and matrix_destroy() take NULL, and else only what a function
- *   of this library returned.
+ *   or 1, and the functions that print do nothing then. vector_destroy() and
+ *   matrix_destroy() take NULL, and else only what a function of this library
+ *   returned.
  * - **Large results:** the functions calculate as IEEE 754 says. A result that is
  *   too large for a double is an infinity, a NaN stays a NaN, and neither is a
  *   failure. Only the Cholesky functions refuse them, and say so.
@@ -406,12 +406,22 @@ struct vector* vector_scalar_sub(double scalar, const struct vector *vector);
 int vector_walk(struct vector *vector, vector_walk_function callback);
 
 /**
- * Print a vector on one line of the standard output, for a look at its values.
+ * Print the values of a vector to the standard output, inside of a line: the caller
+ * prints what stands before and behind them.
  *
- * The line is "[4.0000000000000, 3.0000000000000]". Each value is rounded to 13
+ * The text is "[4.0000000000000, 3.0000000000000]". Each value is rounded to 13
  * decimals, so a very small one is printed as 0. A write that fails isn't told.
  * After setlocale(), the decimal sign is that of the language, which may be a comma
  * too.
+ *
+ * @param const struct vector *vector
+ *   The vector, or NULL, which prints nothing.
+ */
+void vector_print_values(const struct vector *vector);
+
+/**
+ * Print a vector on a line of its own, for a look at its values. The line is the text
+ * of vector_print_values().
  *
  * @param const struct vector *vector
  *   The vector, or NULL, which prints nothing.
