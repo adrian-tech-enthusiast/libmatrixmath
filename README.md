@@ -46,14 +46,14 @@ You need a C compiler, such as `gcc` or `clang`. This library comes first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.2.1](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.2.1) or later | gives the memory, and lets your program replace where it comes from |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.2.3](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.2.3) or later | gives the memory, and lets your program replace where it comes from |
 
 The build also needs this one, which is only a header. `.github/build.sh` fetches it. A program that
 uses libmatrixmath doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.5.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.5.0) or later | has the loops over arrays of numbers |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.8.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.8.1) or later | has the loops over arrays of numbers |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -62,12 +62,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
-install version 4.2.0:
+install version 4.2.1:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v4.2.0
+   VERSION=v4.2.1
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so -o /usr/local/lib/libmatrixmath.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/matrixmath.h -o /usr/local/include/matrixmath.h
    ```
