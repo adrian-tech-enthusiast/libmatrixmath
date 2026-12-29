@@ -59,7 +59,8 @@ static const struct vector pair = {.items = pair_values, .count = 2};
  *   Their number.
  *
  * @return enum allocator_job_result
- *   ALLOCATOR_JOB_FAILED for NULL, ALLOCATOR_JOB_DONE for the right vector, otherwise ALLOCATOR_JOB_WRONG.
+ *   ALLOCATOR_JOB_FAILED for NULL, ALLOCATOR_JOB_DONE for the right vector, otherwise
+ *   ALLOCATOR_JOB_WRONG.
  */
 static enum allocator_job_result check_vector(struct vector *result, const double *expected, int count) {
   if (result == NULL) {
@@ -86,7 +87,8 @@ static enum allocator_job_result check_vector(struct vector *result, const doubl
  *   The number of columns it must have.
  *
  * @return enum allocator_job_result
- *   ALLOCATOR_JOB_FAILED for NULL, ALLOCATOR_JOB_DONE for the right matrix, otherwise ALLOCATOR_JOB_WRONG.
+ *   ALLOCATOR_JOB_FAILED for NULL, ALLOCATOR_JOB_DONE for the right matrix, otherwise
+ *   ALLOCATOR_JOB_WRONG.
  */
 static enum allocator_job_result check_matrix(struct matrix *result, const double *expected, int rows, int columns) {
   if (result == NULL) {

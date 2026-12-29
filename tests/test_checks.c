@@ -1,6 +1,7 @@
 /**
  * @file test_checks.c
- * @brief What the unit tests share: objects from arrays, checks of whole objects, and lists of calls.
+ * @brief What the unit tests share: objects from arrays, checks of whole objects, and lists of
+ *   calls.
  */
 
 #include <test.h>
