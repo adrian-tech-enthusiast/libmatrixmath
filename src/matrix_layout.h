@@ -38,18 +38,6 @@
 int matrix_internal_size_is_allowed(int rows, int columns);
 
 /**
- * Tell whether a matrix is there and has values.
- *
- * @param const struct matrix *matrix
- *   The matrix, or NULL.
- *
- * @return int
- *   1 when it has its array and an allowed size, otherwise 0. A struct that was
- *   only set to 0 has neither.
- */
-int matrix_internal_has_values(const struct matrix *matrix);
-
-/**
  * Count the values of a matrix.
  *
  * @param const struct matrix *matrix
@@ -57,7 +45,7 @@ int matrix_internal_has_values(const struct matrix *matrix);
  *
  * @return size_t
  *   Its rows times its columns. An int holds this too, for every matrix that
- *   matrix_internal_has_values().
+ *   matrix_has_values().
  */
 size_t matrix_internal_value_count(const struct matrix *matrix);
 

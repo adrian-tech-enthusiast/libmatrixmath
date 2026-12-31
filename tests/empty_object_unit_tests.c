@@ -28,6 +28,33 @@
 #include "test_checks.h"
 
 /**
+ * A question to vector_has_values() or matrix_has_values(), with its answer.
+ */
+struct question {
+
+  /**
+   * What was asked about.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * What the function answered.
+   *
+   * @var int answer.
+   */
+  int answer;
+
+  /**
+   * What it should answer: 1 for yes, 0 for no.
+   *
+   * @var int expected.
+   */
+  int expected;
+};
+
+/**
  * Give back a value as it is; the callback for vector_walk().
  *
  * @param double value
@@ -214,6 +241,81 @@ static int check_missing_arrays(void) {
 }
 
 /**
+ * Check what vector_has_values() and matrix_has_values() answered.
+ *
+ * @param const struct question *questions
+ *   The questions.
+ * @param size_t count
+ *   Their number.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_questions(const struct question *questions, size_t count) {
+  int failure_count = 0;
+  for (size_t i = 0; i < count; i++) {
+    const char *expectation = (questions[i].expected == 1) ? "has values" : "has no values";
+    failure_count += unit_test_report(questions[i].name, questions[i].answer == questions[i].expected, expectation);
+  }
+  return failure_count;
+}
+
+/**
+ * Check what vector_has_values() answers.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_vector_questions(void) {
+  double value = 1.0;
+  const struct vector one = {.items = &value, .count = 1};
+  const struct vector only_zeros = {.count = 0};
+  const struct vector without_array = {.count = 1};
+  const struct vector without_count = {.items = &value, .count = 0};
+  const struct vector negative = {.items = &value, .count = -1};
+  const struct question questions[] = {
+    {"a vector with one value", vector_has_values(&one), 1},
+    {"NULL in place of a vector", vector_has_values(NULL), 0},
+    {"a vector that was only set to 0", vector_has_values(&only_zeros), 0},
+    {"a vector without its array", vector_has_values(&without_array), 0},
+    {"a vector with an array and a count of 0", vector_has_values(&without_count), 0},
+    {"a vector with a count below 0", vector_has_values(&negative), 0},
+  };
+  return check_questions(questions, sizeof(questions) / sizeof(questions[0]));
+}
+
+/**
+ * Check what matrix_has_values() answers. The array has one value, because no
+ * value is read here.
+ *
+ * @return int
+ *   The number of failures.
+ */
+static int check_matrix_questions(void) {
+  double value = 1.0;
+  const struct matrix one = {.items = &value, .rows = 1, .columns = 1};
+  const struct matrix largest = {.items = &value, .rows = 1, .columns = INT_MAX};
+  const struct matrix only_zeros = {.rows = 0};
+  const struct matrix without_array = {.rows = 9, .columns = 2};
+  const struct matrix without_rows = {.items = &value, .rows = 0, .columns = 1};
+  const struct matrix without_columns = {.items = &value, .rows = 1, .columns = 0};
+  const struct matrix negative = {.items = &value, .rows = -1, .columns = -1};
+  const struct matrix too_large = {.items = &value, .rows = 2, .columns = INT_MAX};
+  const struct question questions[] = {
+    {"a matrix with one value", matrix_has_values(&one), 1},
+    {"a matrix with INT_MAX values", matrix_has_values(&largest), 1},
+    {"NULL in place of a matrix", matrix_has_values(NULL), 0},
+    {"a matrix that was only set to 0", matrix_has_values(&only_zeros), 0},
+    {"a matrix without its array", matrix_has_values(&without_array), 0},
+    {"a matrix without rows", matrix_has_values(&without_rows), 0},
+    {"a matrix without columns", matrix_has_values(&without_columns), 0},
+    {"a matrix with -1 row and -1 column", matrix_has_values(&negative), 0},
+    {"a matrix with more than INT_MAX values", matrix_has_values(&too_large), 0},
+  };
+  return check_questions(questions, sizeof(questions) / sizeof(questions[0]));
+}
+
+/**
  * Fill a matrix whose size an int can't count, and ask for its first value. The
  * array has one value: a size that is allowed isn't filled here.
  *
@@ -267,6 +369,8 @@ int run_empty_object_unit_tests(void) {
   failure_count += check_matrix_results();
   failure_count += check_single_values();
   failure_count += check_missing_arrays();
+  failure_count += check_vector_questions();
+  failure_count += check_matrix_questions();
   failure_count += check_large_sizes();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

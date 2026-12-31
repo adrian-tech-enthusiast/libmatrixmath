@@ -40,7 +40,7 @@ static void print_row(const double *values, int count) {
 
 /** {@inheritdoc} */
 void matrix_print(const struct matrix *matrix) {
-  if (!matrix_internal_has_values(matrix)) {
+  if (!matrix_has_values(matrix)) {
     return;
   }
   printf("[\n");

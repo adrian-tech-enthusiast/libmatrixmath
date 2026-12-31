@@ -29,7 +29,7 @@
 
 /** {@inheritdoc} */
 struct vector* vector_add(const struct vector *a, const struct vector *b) {
-  if (!vector_internal_has_values(a)) {
+  if (!vector_has_values(a)) {
     return NULL;
   }
   struct vector *sums = vector_create(a->count);
@@ -51,7 +51,7 @@ int vector_add_dest(const struct vector *a, const struct vector *b, struct vecto
 
 /** {@inheritdoc} */
 struct vector* vector_sub(const struct vector *a, const struct vector *b) {
-  if (!vector_internal_has_values(a)) {
+  if (!vector_has_values(a)) {
     return NULL;
   }
   struct vector *differences = vector_create(a->count);
@@ -82,7 +82,7 @@ int vector_dot_product(const struct vector *a, const struct vector *b, double *r
 
 /** {@inheritdoc} */
 struct vector* vector_hadamard_product(const struct vector *a, const struct vector *b) {
-  if (!vector_internal_has_values(a)) {
+  if (!vector_has_values(a)) {
     return NULL;
   }
   struct vector *products = vector_create(a->count);
@@ -104,7 +104,7 @@ int vector_hadamard_product_dest(const struct vector *a, const struct vector *b,
 
 /** {@inheritdoc} */
 struct vector* vector_scalar_mul(double scalar, const struct vector *vector) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   struct vector *products = vector_create(vector->count);
@@ -126,7 +126,7 @@ int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct ve
 
 /** {@inheritdoc} */
 struct vector* vector_scalar_sub(double scalar, const struct vector *vector) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   struct vector *differences = vector_create(vector->count);
@@ -150,7 +150,7 @@ int vector_scalar_sub_dest(double scalar, const struct vector *vector, struct ve
 
 /** {@inheritdoc} */
 int vector_walk(struct vector *vector, vector_walk_function callback) {
-  if (!vector_internal_has_values(vector) || callback == NULL) {
+  if (!vector_has_values(vector) || callback == NULL) {
     return 1;
   }
   for (int i = 0; i < vector->count; i++) {

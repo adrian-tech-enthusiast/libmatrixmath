@@ -216,6 +216,7 @@ on:
 |---|---|
 | `vector_create()`, `vector_create_with_value()`, `vector_create_random()` | make vectors |
 | `matrix_create()`, `matrix_create_random()`, `matrix_from_array()` | make matrices |
+| `vector_has_values()`, `matrix_has_values()` | tell whether an object is there, with its array and its size. Ask it before your program reads `items` itself |
 | `vector_get()`, `vector_set()`, `matrix_get()`, `matrix_set()` | read and write one value, inside the bounds only |
 | `vector_fill()`, `vector_fill_random()`, `matrix_fill()`, `matrix_fill_random()`, `matrix_fill_from_array()` | set every value |
 | `vector_copy()`, `vector_clone()`, `vector_concatenate()`, `matrix_copy()` | copy and join |

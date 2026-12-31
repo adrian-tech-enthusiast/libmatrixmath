@@ -61,7 +61,7 @@ struct matrix* matrix_from_array(const double *array, int rows, int columns) {
 
 /** {@inheritdoc} */
 int matrix_fill(struct matrix *matrix, double value) {
-  if (!matrix_internal_has_values(matrix)) {
+  if (!matrix_has_values(matrix)) {
     return 1;
   }
   size_t value_count = matrix_internal_value_count(matrix);
@@ -71,7 +71,7 @@ int matrix_fill(struct matrix *matrix, double value) {
 
 /** {@inheritdoc} */
 int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows, int columns) {
-  if (!matrix_internal_has_values(matrix) || array == NULL) {
+  if (!matrix_has_values(matrix) || array == NULL) {
     return 1;
   }
   if (rows != matrix->rows || columns != matrix->columns) {

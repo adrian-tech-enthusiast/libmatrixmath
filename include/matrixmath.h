@@ -35,7 +35,8 @@
  * - **A missing object:** where a function takes a vector or a matrix, NULL is
  *   refused, and so is a struct that was only set to 0, one without its array, and
  *   a matrix with more values than an int can count. A refused call returns NULL
- *   or 1, and the functions that print do nothing then. vector_destroy() and
+ *   or 1, and the functions that print do nothing then. vector_has_values() and
+ *   matrix_has_values() ask the same question for a program. vector_destroy() and
  *   matrix_destroy() take NULL, and else only what a function of this library
  *   returned.
  * - **Large results:** the functions calculate as IEEE 754 says. A result that is
@@ -177,6 +178,21 @@ struct vector* vector_create_with_value(int count, double value);
  *   range.
  */
 struct vector* vector_create_random(int count, const struct random_fill *fill);
+
+/**
+ * Tell whether a vector is there and has values.
+ *
+ * A count alone doesn't say that the array is there. So ask this before your
+ * program reads items itself.
+ *
+ * @param const struct vector *vector
+ *   The vector, or NULL.
+ *
+ * @return int
+ *   1 when it has its array and at least one value, otherwise 0. A struct that
+ *   was only set to 0 has neither.
+ */
+int vector_has_values(const struct vector *vector);
 
 /**
  * Find one value of a vector.
@@ -569,6 +585,20 @@ struct matrix* matrix_create_random(int rows, int columns, const struct random_f
  *   size, or when there is no memory.
  */
 struct matrix* matrix_from_array(const double *array, int rows, int columns);
+
+/**
+ * Tell whether a matrix is there and has values, as vector_has_values() does for a
+ * vector.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix, or NULL.
+ *
+ * @return int
+ *   1 when it has its array, at least one row and one column, and not more values
+ *   than an int can count; otherwise 0. A struct that was only set to 0 has
+ *   neither an array nor a size.
+ */
+int matrix_has_values(const struct matrix *matrix);
 
 /**
  * Find one value of a matrix.

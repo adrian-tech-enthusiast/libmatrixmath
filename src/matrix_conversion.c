@@ -26,7 +26,7 @@
 
 /** {@inheritdoc} */
 struct vector* matrix_to_vector(const struct matrix *matrix) {
-  if (!matrix_internal_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
+  if (!matrix_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
     return NULL;
   }
 
@@ -42,7 +42,7 @@ struct vector* matrix_to_vector(const struct matrix *matrix) {
 
 /** {@inheritdoc} */
 struct matrix* vector_to_matrix(const struct vector *vector) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   return matrix_from_array(vector->items, vector->count, 1);

@@ -58,7 +58,7 @@ struct vector* vector_create_with_value(int count, double value) {
 
 /** {@inheritdoc} */
 int vector_fill(struct vector *vector, double value) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return 1;
   }
   num_fill(value, vector->items, (size_t)vector->count);
@@ -76,7 +76,7 @@ int vector_copy(const struct vector *source, struct vector *dest) {
 
 /** {@inheritdoc} */
 struct vector* vector_clone(const struct vector *vector) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return NULL;
   }
   struct vector *copy = vector_create(vector->count);
@@ -89,7 +89,7 @@ struct vector* vector_clone(const struct vector *vector) {
 
 /** {@inheritdoc} */
 struct vector* vector_concatenate(const struct vector *a, const struct vector *b) {
-  if (!vector_internal_has_values(a) || !vector_internal_has_values(b)) {
+  if (!vector_has_values(a) || !vector_has_values(b)) {
     return NULL;
   }
 
