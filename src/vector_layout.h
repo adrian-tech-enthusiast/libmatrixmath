@@ -24,18 +24,6 @@
 #include "../include/matrixmath.h"
 
 /**
- * Tell whether a vector is there and has values.
- *
- * @param const struct vector *vector
- *   The vector, or NULL.
- *
- * @return int
- *   1 when it has at least one value, otherwise 0. A struct that was only set
- *   to 0 has none, and neither has one whose array was forgotten.
- */
-int vector_internal_has_values(const struct vector *vector);
-
-/**
  * Tell whether two vectors have values, and the same number of them.
  *
  * @param const struct vector *a

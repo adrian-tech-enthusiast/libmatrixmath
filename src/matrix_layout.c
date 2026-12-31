@@ -35,7 +35,7 @@ int matrix_internal_size_is_allowed(int rows, int columns) {
 }
 
 /** {@inheritdoc} */
-int matrix_internal_has_values(const struct matrix *matrix) {
+int matrix_has_values(const struct matrix *matrix) {
   return matrix != NULL && matrix->items != NULL && matrix_internal_size_is_allowed(matrix->rows, matrix->columns);
 }
 
@@ -46,7 +46,7 @@ size_t matrix_internal_value_count(const struct matrix *matrix) {
 
 /** {@inheritdoc} */
 int matrix_internal_has_same_size(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_internal_has_values(a) || !matrix_internal_has_values(b)) {
+  if (!matrix_has_values(a) || !matrix_has_values(b)) {
     return 0;
   }
   return a->rows == b->rows && a->columns == b->columns;
@@ -81,7 +81,7 @@ int matrix_internal_shares_memory(const struct matrix *matrix, const double *val
  *   1 when it has, otherwise 0.
  */
 static int has_position(const struct matrix *matrix, int row, int column) {
-  if (!matrix_internal_has_values(matrix) || row < 0 || column < 0) {
+  if (!matrix_has_values(matrix) || row < 0 || column < 0) {
     return 0;
   }
   return row < matrix->rows && column < matrix->columns;

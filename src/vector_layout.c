@@ -28,13 +28,13 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-int vector_internal_has_values(const struct vector *vector) {
+int vector_has_values(const struct vector *vector) {
   return vector != NULL && vector->items != NULL && vector->count > 0;
 }
 
 /** {@inheritdoc} */
 int vector_internal_has_same_size(const struct vector *a, const struct vector *b) {
-  return vector_internal_has_values(a) && vector_internal_has_values(b) && a->count == b->count;
+  return vector_has_values(a) && vector_has_values(b) && a->count == b->count;
 }
 
 /** {@inheritdoc} */
@@ -57,7 +57,7 @@ int vector_internal_can_take_result(const struct vector *dest, const struct vect
  *   1 when it has, otherwise 0.
  */
 static int has_position(const struct vector *vector, int index) {
-  return vector_internal_has_values(vector) && index >= 0 && index < vector->count;
+  return vector_has_values(vector) && index >= 0 && index < vector->count;
 }
 
 /** {@inheritdoc} */

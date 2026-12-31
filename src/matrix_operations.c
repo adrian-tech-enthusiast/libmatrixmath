@@ -31,7 +31,7 @@
 
 /** {@inheritdoc} */
 struct matrix* matrix_add(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_internal_has_values(a)) {
+  if (!matrix_has_values(a)) {
     return NULL;
   }
   struct matrix *sums = matrix_create(a->rows, a->columns);
@@ -54,7 +54,7 @@ int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matri
 
 /** {@inheritdoc} */
 struct matrix* matrix_sub(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_internal_has_values(a)) {
+  if (!matrix_has_values(a)) {
     return NULL;
   }
   struct matrix *differences = matrix_create(a->rows, a->columns);
@@ -77,7 +77,7 @@ int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matri
 
 /** {@inheritdoc} */
 struct matrix* matrix_mul(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_internal_has_values(a) || !matrix_internal_has_values(b)) {
+  if (!matrix_has_values(a) || !matrix_has_values(b)) {
     return NULL;
   }
   struct matrix *product = matrix_create(a->rows, b->columns);
@@ -103,7 +103,7 @@ struct matrix* matrix_mul(const struct matrix *a, const struct matrix *b) {
  *   1 when all have values, the sizes fit, and dest shares no memory with a or b; otherwise 0.
  */
 static int can_take_product(const struct matrix *dest, const struct matrix *a, const struct matrix *b) {
-  if (!matrix_internal_has_values(dest) || !matrix_internal_has_values(a) || !matrix_internal_has_values(b)) {
+  if (!matrix_has_values(dest) || !matrix_has_values(a) || !matrix_has_values(b)) {
     return 0;
   }
   if (a->columns != b->rows || dest->rows != a->rows || dest->columns != b->columns) {
@@ -153,7 +153,7 @@ int matrix_mul_dest(const struct matrix *a, const struct matrix *b, struct matri
 
 /** {@inheritdoc} */
 struct matrix* matrix_scalar_mul(double scalar, const struct matrix *matrix) {
-  if (!matrix_internal_has_values(matrix)) {
+  if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct matrix *products = matrix_create(matrix->rows, matrix->columns);
@@ -176,7 +176,7 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
 
 /** {@inheritdoc} */
 struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vector *vector) {
-  if (!matrix_internal_has_values(matrix)) {
+  if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct vector *product = vector_create(matrix->rows);
@@ -203,7 +203,7 @@ struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vecto
  *   otherwise 0.
  */
 static int can_take_vector_product(const struct vector *dest, const struct matrix *matrix, const struct vector *vector) {
-  if (!vector_internal_has_values(dest) || !matrix_internal_has_values(matrix) || !vector_internal_has_values(vector)) {
+  if (!vector_has_values(dest) || !matrix_has_values(matrix) || !vector_has_values(vector)) {
     return 0;
   }
   if (matrix->columns != vector->count || dest->count != matrix->rows) {
@@ -229,7 +229,7 @@ int matrix_mul_vector_dest(const struct matrix *matrix, const struct vector *vec
 
 /** {@inheritdoc} */
 struct matrix* matrix_transpose(const struct matrix *matrix) {
-  if (!matrix_internal_has_values(matrix)) {
+  if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct matrix *transposed = matrix_create(matrix->columns, matrix->rows);
@@ -254,7 +254,7 @@ struct matrix* matrix_transpose(const struct matrix *matrix) {
  *   other way round, and they share no memory; otherwise 0.
  */
 static int can_take_transposed(const struct matrix *dest, const struct matrix *matrix) {
-  if (!matrix_internal_has_values(dest) || !matrix_internal_has_values(matrix)) {
+  if (!matrix_has_values(dest) || !matrix_has_values(matrix)) {
     return 0;
   }
   if (dest->rows != matrix->columns || dest->columns != matrix->rows) {

@@ -24,7 +24,7 @@
 
 /** {@inheritdoc} */
 void vector_print_values(const struct vector *vector) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return;
   }
   printf("[");
@@ -38,7 +38,7 @@ void vector_print_values(const struct vector *vector) {
 
 /** {@inheritdoc} */
 void vector_print(const struct vector *vector) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return;
   }
   vector_print_values(vector);

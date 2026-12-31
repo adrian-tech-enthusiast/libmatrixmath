@@ -101,7 +101,7 @@ static int fill_values(double *values, size_t count, const struct random_fill *f
 
 /** {@inheritdoc} */
 int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
-  if (!vector_internal_has_values(vector)) {
+  if (!vector_has_values(vector)) {
     return 1;
   }
   return fill_values(vector->items, (size_t)vector->count, fill);
@@ -109,7 +109,7 @@ int vector_fill_random(struct vector *vector, const struct random_fill *fill) {
 
 /** {@inheritdoc} */
 int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill) {
-  if (!matrix_internal_has_values(matrix)) {
+  if (!matrix_has_values(matrix)) {
     return 1;
   }
   size_t value_count = matrix_internal_value_count(matrix);

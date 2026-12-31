@@ -200,7 +200,7 @@ int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
 
 /** {@inheritdoc} */
 int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest) {
-  if (!matrix_internal_has_values(factor) || !vector_internal_can_take_result(dest, b)) {
+  if (!matrix_has_values(factor) || !vector_internal_can_take_result(dest, b)) {
     return 1;
   }
 
