@@ -35,7 +35,7 @@ struct vector* vector_create(size_t count) {
     return NULL;
   }
   vector->count = count;
-  vector->items = allocator_allocate_zeroed(count, sizeof(double));
+  vector->items = allocator_allocate_zeroed_double(count);
   if (vector->items == NULL) {
     vector_destroy(&vector);
   }

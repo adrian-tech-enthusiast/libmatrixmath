@@ -173,6 +173,36 @@ struct vector* vector_create_from_array(const double *values, size_t count);
 bool vector_has_values(const struct vector *vector);
 
 /**
+ * Read one value of a vector.
+ *
+ * @param const struct vector *vector
+ *   The vector.
+ * @param size_t index
+ *   The place of the value: 0 for the first one.
+ * @param double *value_out
+ *   Receives the value, and NaN when there is no such place.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when there is no vector, no such place or no value_out.
+ */
+enum matrix_status vector_read(const struct vector *vector, size_t index, double *value_out);
+
+/**
+ * Set one value of a vector.
+ *
+ * @param struct vector *vector
+ *   The vector.
+ * @param size_t index
+ *   The place of the value: 0 for the first one.
+ * @param double value
+ *   The value.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when there is no vector or no such place.
+ */
+enum matrix_status vector_set(struct vector *vector, size_t index, double value);
+
+/**
  * Set every value of a vector to one number.
  *
  * @param struct vector *vector
@@ -408,35 +438,6 @@ enum matrix_status vector_dot_product(const struct vector *first, const struct v
 enum matrix_status vector_change_each(struct vector *vector, vector_change_function change, void *context);
 
 /**
- * Find one value of a vector.
- *
- * @param const struct vector *vector
- *   The vector.
- * @param size_t index
- *   The place of the value: 0 for the first one.
- *
- * @return double*
- *   The address of the value in the vector, or NULL when there is no vector or no such place.
- */
-double* vector_get(const struct vector *vector, size_t index);
-
-/**
- * Set one value of a vector.
- *
- * @param struct vector *vector
- *   The vector.
- * @param size_t index
- *   The place of the value: 0 for the first one.
- * @param double value
- *   The value.
- *
- * @return double*
- *   The address of the value in the vector, or NULL when there is no vector or no such place.
- *   Nothing changes then.
- */
-double* vector_set(struct vector *vector, size_t index, double value);
-
-/**
  * Print the values of a vector to the standard output, inside of a line: the program prints what
  * stands in front of them and behind them.
  *
@@ -507,6 +508,79 @@ struct matrix* matrix_create_from_array(const double *values, size_t row_count, 
  *   memory can hold. A struct that was only set to 0 has neither an array nor a size.
  */
 bool matrix_has_values(const struct matrix *matrix);
+
+/**
+ * Count the values of a matrix.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix, or NULL.
+ *
+ * @return size_t
+ *   Its rows times its columns, or 0 when matrix_has_values() says no.
+ */
+size_t matrix_count_values(const struct matrix *matrix);
+
+/**
+ * Read one value of a matrix.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param size_t row
+ *   The row of the value: 0 for the first one.
+ * @param size_t column
+ *   The column of the value: 0 for the first one.
+ * @param double *value_out
+ *   Receives the value, and NaN when there is no such place.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when there is no matrix, no such place or no value_out.
+ */
+enum matrix_status matrix_read(const struct matrix *matrix, size_t row, size_t column, double *value_out);
+
+/**
+ * Set one value of a matrix.
+ *
+ * @param struct matrix *matrix
+ *   The matrix.
+ * @param size_t row
+ *   The row of the value: 0 for the first one.
+ * @param size_t column
+ *   The column of the value: 0 for the first one.
+ * @param double value
+ *   The value.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when there is no matrix or no such place.
+ */
+enum matrix_status matrix_set(struct matrix *matrix, size_t row, size_t column, double value);
+
+/**
+ * Find a row of a matrix that is only read, as an array.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param size_t row
+ *   The row: 0 for the first one.
+ *
+ * @return const double*
+ *   The first of its column_count values, or NULL when there is no such row. The address is good
+ *   until the matrix is destroyed.
+ */
+const double* matrix_view_row(const struct matrix *matrix, size_t row);
+
+/**
+ * Find a row of a matrix, as an array that the program may change.
+ *
+ * @param struct matrix *matrix
+ *   The matrix.
+ * @param size_t row
+ *   The row: 0 for the first one.
+ *
+ * @return double*
+ *   The first of its column_count values, or NULL when there is no such row. The address is good
+ *   until the matrix is destroyed.
+ */
+double* matrix_get_row(struct matrix *matrix, size_t row);
 
 /**
  * Set every value of a matrix to one number.
@@ -802,39 +876,6 @@ enum matrix_status matrix_cholesky_into(const struct matrix *matrix, struct matr
  *   because the factor or b has an infinity or a NaN. Then solution_out holds no solution.
  */
 enum matrix_status matrix_cholesky_solve_into(const struct matrix *factor, const struct vector *right_side, struct vector *solution_out);
-
-/**
- * Find one value of a matrix.
- *
- * @param const struct matrix *matrix
- *   The matrix.
- * @param size_t row
- *   The row of the value: 0 for the first one.
- * @param size_t column
- *   The column of the value: 0 for the first one.
- *
- * @return double*
- *   The address of the value in the matrix, or NULL when there is no matrix or no such place.
- */
-double* matrix_get(const struct matrix *matrix, size_t row, size_t column);
-
-/**
- * Set one value of a matrix.
- *
- * @param struct matrix *matrix
- *   The matrix.
- * @param size_t row
- *   The row of the value: 0 for the first one.
- * @param size_t column
- *   The column of the value: 0 for the first one.
- * @param double value
- *   The value.
- *
- * @return double*
- *   The address of the value in the matrix, or NULL when there is no matrix or no such place.
- *   Nothing changes then.
- */
-double* matrix_set(struct matrix *matrix, size_t row, size_t column, double value);
 
 /**
  * Print a matrix to the standard output, for a look at its values.

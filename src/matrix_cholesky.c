@@ -234,7 +234,7 @@ static bool can_take_solution(const struct matrix *factor, const struct vector *
   if (!matrix_has_values(factor) || !vector_internal_can_take_results(solution, right_side)) {
     return false;
   }
-  size_t factor_size = matrix_internal_count_values(factor) * sizeof(double);
+  size_t factor_size = matrix_count_values(factor) * sizeof(double);
   size_t solution_size = solution->count * sizeof(double);
   return right_side->count == factor->row_count && !allocator_are_overlapping(factor->items, factor_size, solution->items, solution_size);
 }

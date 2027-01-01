@@ -18,6 +18,7 @@
  * @brief The tests of matrices: how they are made, read, filled and copied.
  */
 
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -138,18 +139,23 @@ static size_t check_position(const struct position_case *test) {
   double expected_values[6] = {0.0};
   struct matrix matrix = {.items = values, .row_count = 2, .column_count = 3};
   const struct matrix expected = {.items = expected_values, .row_count = 2, .column_count = 3};
-  const double *expected_place = NULL;
+  double expected_value = NAN;
   if (test->is_inside) {
     size_t index = test->row * 3 + test->column;
     expected_values[index] = 7.5;
-    expected_place = &values[index];
+    expected_value = 7.5;
   }
-  const double *written_place = matrix_set(&matrix, test->row, test->column, 7.5);
-  const double *read_place = matrix_get(&matrix, test->row, test->column);
+  enum matrix_status expected_status = test->is_inside ? MATRIX_OK : MATRIX_BAD_ARGUMENT;
+  enum matrix_status set_status = matrix_set(&matrix, test->row, test->column, 7.5);
+  double value = EARLIER_VALUE;
+  enum matrix_status read_status = matrix_read(&matrix, test->row, test->column, &value);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "row %zu and column %zu of a 2x3 matrix", test->row, test->column); // The room is enough for two numbers.
-  bool is_right = written_place == expected_place && read_place == expected_place;
-  size_t failure_count = unit_test_report(name, test->is_inside ? "are found" : "give NULL", is_right);
+  bool is_right = set_status == expected_status && read_status == expected_status;
+  size_t failure_count = unit_test_report(name, test->is_inside ? "are found" : "are refused", is_right);
+  char value_name[NAME_SIZE];
+  (void)snprintf(value_name, sizeof(value_name), "the number that is read from row %zu and column %zu", test->row, test->column); // The room is enough for two numbers.
+  failure_count += unit_test_value(value_name, value, expected_value);
   failure_count += check_matrix_values(name, &matrix, &expected);
   return failure_count;
 }
@@ -165,6 +171,62 @@ static size_t check_positions(void) {
   for (size_t i = 0; i < sizeof(position_cases) / sizeof(position_cases[0]); i++) {
     failure_count += check_position(&position_cases[i]);
   }
+  return failure_count;
+}
+
+/**
+ * Find the rows of a matrix that isn't square: each begins behind the values of those before. A
+ * row behind the last one isn't there, and neither is one whose address would go round.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_rows(void) {
+  double values[6] = {1.0, 2.0, 3.0, 5.0, 6.0, 7.0};
+  struct matrix matrix = make_matrix(values, 2, 3);
+  bool are_right = true;
+  for (size_t row = 0; row < 2; row++) {
+    const double *viewed = matrix_view_row(&matrix, row);
+    double *found = matrix_get_row(&matrix, row);
+    bool is_right = viewed == &values[row * 3] && found == &values[row * 3];
+    if (is_right) {
+      found[2] = 9.0;
+    }
+    are_right = are_right && is_right;
+  }
+  const double expected[] = {1.0, 2.0, 9.0, 5.0, 6.0, 9.0};
+  size_t failure_count = unit_test_report("matrix_view_row() and matrix_get_row()", "give the first value of each row", are_right);
+  failure_count += unit_test_array("a matrix that is changed with matrix_get_row()", values, expected, 6);
+  const struct refused_result results[] = {
+    {"matrix_view_row() behind the last row", matrix_view_row(&matrix, 2)},
+    {"matrix_view_row() of a row whose place goes round to 2", matrix_view_row(&matrix, SIZE_MAX / 3 + 1)},
+    {"matrix_get_row() behind the last row", matrix_get_row(&matrix, 2)},
+    {"matrix_get_row() of a row whose place goes round to 2", matrix_get_row(&matrix, SIZE_MAX / 3 + 1)},
+    {"matrix_view_row() without a matrix", matrix_view_row(NULL, 0)},
+    {"matrix_get_row() without a matrix", matrix_get_row(NULL, 0)},
+  };
+  failure_count += check_refused_results(results, sizeof(results) / sizeof(results[0]));
+  return failure_count;
+}
+
+/**
+ * Count the values of matrices, of one that isn't there, and of one that is only set to 0.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_counts(void) {
+  double values[6] = {0.0};
+  const struct matrix wide = make_matrix(values, 2, 3);
+  const struct matrix empty = {.row_count = 0};
+  const struct matrix without_array = {.row_count = 2, .column_count = 3};
+  const struct matrix too_large = {.items = values, .row_count = SIZE_MAX / 2 + 2, .column_count = 2};
+  const size_t counts[] = {matrix_count_values(&wide), matrix_count_values(NULL), matrix_count_values(&empty), matrix_count_values(&without_array), matrix_count_values(&too_large)};
+  size_t failure_count = unit_test_size("matrix_count_values() of 2x3", counts[0], 6);
+  failure_count += unit_test_size("matrix_count_values() without a matrix", counts[1], 0);
+  failure_count += unit_test_size("matrix_count_values() without values", counts[2], 0);
+  failure_count += unit_test_size("matrix_count_values() without an array", counts[3], 0);
+  failure_count += unit_test_size("matrix_count_values() of a size that goes round to 2", counts[4], 0);
   return failure_count;
 }
 
@@ -257,6 +319,8 @@ size_t run_matrix_unit_tests(void) {
   failure_count += check_refused_sizes();
   failure_count += check_creation_from_array();
   failure_count += check_positions();
+  failure_count += check_rows();
+  failure_count += check_counts();
   failure_count += check_fills();
   failure_count += check_copy();
   failure_count += check_created_copy();

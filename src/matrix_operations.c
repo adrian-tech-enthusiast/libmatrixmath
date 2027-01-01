@@ -43,7 +43,7 @@ enum matrix_status matrix_add_into(const struct matrix *first, const struct matr
   if (!matrix_internal_can_take_results(sums_out, first) || !matrix_internal_can_take_results(sums_out, second)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  size_t count = matrix_internal_count_values(first);
+  size_t count = matrix_count_values(first);
   num_add(first->items, second->items, sums_out->items, count);
   return MATRIX_OK;
 }
@@ -65,7 +65,7 @@ enum matrix_status matrix_subtract_into(const struct matrix *first, const struct
   if (!matrix_internal_can_take_results(differences_out, first) || !matrix_internal_can_take_results(differences_out, second)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  size_t count = matrix_internal_count_values(first);
+  size_t count = matrix_count_values(first);
   num_subtract(first->items, second->items, differences_out->items, count);
   return MATRIX_OK;
 }
@@ -120,9 +120,9 @@ static bool can_take_product(const struct matrix *left, const struct matrix *rig
   if (!has_sizes_of_product(left, right, product)) {
     return false;
   }
-  size_t left_count = matrix_internal_count_values(left);
-  size_t right_count = matrix_internal_count_values(right);
-  size_t product_count = matrix_internal_count_values(product);
+  size_t left_count = matrix_count_values(left);
+  size_t right_count = matrix_count_values(right);
+  size_t product_count = matrix_count_values(product);
   const struct allocator_block blocks[] = {
     allocator_read_doubles(left->items, left_count),
     allocator_read_doubles(right->items, right_count),
@@ -159,7 +159,7 @@ enum matrix_status matrix_multiply_into(const struct matrix *left, const struct 
   if (!can_take_product(left, right, product_out)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  size_t count = matrix_internal_count_values(product_out);
+  size_t count = matrix_count_values(product_out);
   num_clear(product_out->items, count);
   for (size_t row = 0; row < left->row_count; row++) {
     const double *left_row = &left->items[row * left->column_count];
@@ -186,7 +186,7 @@ enum matrix_status matrix_scale_into(const struct matrix *matrix, double factor,
   if (!matrix_internal_can_take_results(products_out, matrix)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  size_t count = matrix_internal_count_values(matrix);
+  size_t count = matrix_count_values(matrix);
   num_scale(factor, matrix->items, products_out->items, count);
   return MATRIX_OK;
 }
@@ -224,7 +224,7 @@ static bool can_take_vector_product(const struct matrix *matrix, const struct ve
   if (matrix->column_count != vector->count || product->count != matrix->row_count) {
     return false;
   }
-  size_t count = matrix_internal_count_values(matrix);
+  size_t count = matrix_count_values(matrix);
   const struct allocator_block blocks[] = {
     allocator_read_doubles(matrix->items, count),
     allocator_read_doubles(vector->items, vector->count),
@@ -277,7 +277,7 @@ static bool can_take_transposed(const struct matrix *matrix, const struct matrix
   if (transposed->row_count != matrix->column_count || transposed->column_count != matrix->row_count) {
     return false;
   }
-  size_t size = matrix_internal_count_values(matrix) * sizeof(double);
+  size_t size = matrix_count_values(matrix) * sizeof(double);
   return !allocator_are_overlapping(matrix->items, size, transposed->items, size);
 }
 

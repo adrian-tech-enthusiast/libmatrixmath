@@ -18,6 +18,7 @@
  * @brief The size of a matrix and the place of each value.
  */
 
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <allocator_size.h>
@@ -34,8 +35,8 @@ bool matrix_has_values(const struct matrix *matrix) {
 }
 
 /** {@inheritdoc} */
-size_t matrix_internal_count_values(const struct matrix *matrix) {
-  return matrix->row_count * matrix->column_count;
+size_t matrix_count_values(const struct matrix *matrix) {
+  return matrix_has_values(matrix) ? matrix->row_count * matrix->column_count : 0;
 }
 
 /** {@inheritdoc} */
@@ -51,25 +52,63 @@ bool matrix_internal_can_take_results(const struct matrix *results, const struct
   if (!matrix_internal_has_same_size(results, operand)) {
     return false;
   }
-  size_t count = matrix_internal_count_values(results);
+  size_t count = matrix_count_values(results);
   return matrixmath_internal_can_replace(operand->items, results->items, count);
 }
 
-/** {@inheritdoc} */
-double* matrix_get(const struct matrix *matrix, size_t row, size_t column) {
-  if (!matrix_has_values(matrix) || row >= matrix->row_count || column >= matrix->column_count) {
-    return NULL;
-  }
-  size_t index = (row * matrix->column_count) + column;
-  return &matrix->items[index];
+/**
+ * Tell whether a matrix has a place.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix, or NULL.
+ * @param size_t row
+ *   The row: 0 for the first one.
+ * @param size_t column
+ *   The column: 0 for the first one.
+ *
+ * @return bool
+ *   True when it has values, and that row and that column.
+ */
+static bool has_place(const struct matrix *matrix, size_t row, size_t column) {
+  return matrix_has_values(matrix) && row < matrix->row_count && column < matrix->column_count;
 }
 
 /** {@inheritdoc} */
-double* matrix_set(struct matrix *matrix, size_t row, size_t column, double value) {
-  if (matrix_get(matrix, row, column) == NULL) {
-    return NULL;
+enum matrix_status matrix_read(const struct matrix *matrix, size_t row, size_t column, double *value_out) {
+  if (value_out == NULL) {
+    return MATRIX_BAD_ARGUMENT;
+  }
+  if (!has_place(matrix, row, column)) {
+    *value_out = NAN;
+    return MATRIX_BAD_ARGUMENT;
+  }
+  size_t index = (row * matrix->column_count) + column;
+  *value_out = matrix->items[index];
+  return MATRIX_OK;
+}
+
+/** {@inheritdoc} */
+enum matrix_status matrix_set(struct matrix *matrix, size_t row, size_t column, double value) {
+  if (!has_place(matrix, row, column)) {
+    return MATRIX_BAD_ARGUMENT;
   }
   size_t index = (row * matrix->column_count) + column;
   matrix->items[index] = value;
-  return &matrix->items[index];
+  return MATRIX_OK;
+}
+
+/** {@inheritdoc} */
+const double* matrix_view_row(const struct matrix *matrix, size_t row) {
+  if (!has_place(matrix, row, 0)) {
+    return NULL;
+  }
+  return &matrix->items[row * matrix->column_count];
+}
+
+/** {@inheritdoc} */
+double* matrix_get_row(struct matrix *matrix, size_t row) {
+  if (!has_place(matrix, row, 0)) {
+    return NULL;
+  }
+  return &matrix->items[row * matrix->column_count];
 }

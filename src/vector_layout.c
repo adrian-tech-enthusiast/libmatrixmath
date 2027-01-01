@@ -18,6 +18,7 @@
  * @brief The size of a vector and the place of each value.
  */
 
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <allocator_overlap.h>
@@ -58,18 +59,23 @@ bool vector_internal_can_take_both(const struct vector *first, const struct vect
 }
 
 /** {@inheritdoc} */
-double* vector_get(const struct vector *vector, size_t index) {
-  if (!vector_has_values(vector) || index >= vector->count) {
-    return NULL;
+enum matrix_status vector_read(const struct vector *vector, size_t index, double *value_out) {
+  if (value_out == NULL) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  return &vector->items[index];
+  if (!vector_has_values(vector) || index >= vector->count) {
+    *value_out = NAN;
+    return MATRIX_BAD_ARGUMENT;
+  }
+  *value_out = vector->items[index];
+  return MATRIX_OK;
 }
 
 /** {@inheritdoc} */
-double* vector_set(struct vector *vector, size_t index, double value) {
-  if (vector_get(vector, index) == NULL) {
-    return NULL;
+enum matrix_status vector_set(struct vector *vector, size_t index, double value) {
+  if (!vector_has_values(vector) || index >= vector->count) {
+    return MATRIX_BAD_ARGUMENT;
   }
   vector->items[index] = value;
-  return &vector->items[index];
+  return MATRIX_OK;
 }

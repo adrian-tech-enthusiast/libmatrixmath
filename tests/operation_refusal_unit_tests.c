@@ -105,24 +105,30 @@ static size_t check_vector_results(void) {
 }
 
 /**
- * Check a position in no vector, and the ones right before and right behind the
- * values.
+ * Set and read a position in no vector and in no matrix, and the ones right before and right
+ * behind the values. Each number that is read becomes NaN.
  *
  * @return size_t
  *   The number of failures.
  */
 static size_t check_positions(void) {
-  const struct refused_result results[] = {
-    {"vector_get() without a vector", vector_get(NULL, 0)},
-    {"vector_get() at position SIZE_MAX", vector_get(&three, SIZE_MAX)},
-    {"vector_get() at position 3 of 3 values", vector_get(&three, 3)},
+  double numbers[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const struct refused_call calls[] = {
+    {"vector_read() without a vector", vector_read(NULL, 0, &numbers[0])},
+    {"vector_read() at position SIZE_MAX", vector_read(&three, SIZE_MAX, &numbers[1])},
+    {"vector_read() at position 3 of 3 values", vector_read(&three, 3, &numbers[2])},
+    {"vector_read() without a place for the value", vector_read(&three, 0, NULL)},
     {"vector_set() without a vector", vector_set(NULL, 0, 1.0)},
     {"vector_set() at position SIZE_MAX", vector_set(&three, SIZE_MAX, 1.0)},
     {"vector_set() at position 3 of 3 values", vector_set(&three, 3, 1.0)},
-    {"matrix_get() without a matrix", matrix_get(NULL, 0, 0)},
+    {"matrix_read() without a matrix", matrix_read(NULL, 0, 0, &numbers[3])},
+    {"matrix_read() without a place for the value", matrix_read(&wide, 0, 0, NULL)},
     {"matrix_set() without a matrix", matrix_set(NULL, 0, 0, 1.0)},
   };
-  return check_refused_results(results, sizeof(results) / sizeof(results[0]));
+  size_t failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  const double expected[] = {NAN, NAN, NAN, NAN};
+  failure_count += unit_test_array("the numbers after the refused reads", numbers, expected, 4);
+  return failure_count;
 }
 
 /**

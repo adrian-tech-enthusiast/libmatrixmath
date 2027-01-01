@@ -22,19 +22,7 @@
 #define MATRIX_LAYOUT_H
 
 #include <stdbool.h>
-#include <stddef.h>
 #include "../include/matrixmath.h"
-
-/**
- * Count the values of a matrix.
- *
- * @param const struct matrix *matrix
- *   The matrix, which has values.
- *
- * @return size_t
- *   Its rows times its columns.
- */
-size_t matrix_internal_count_values(const struct matrix *matrix);
 
 /**
  * Tell whether two matrices have values, in the same rows and columns.

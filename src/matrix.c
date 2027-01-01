@@ -38,7 +38,7 @@ struct matrix* matrix_create(size_t row_count, size_t column_count) {
   }
   matrix->row_count = row_count;
   matrix->column_count = column_count;
-  matrix->items = allocator_allocate_zeroed(count, sizeof(double));
+  matrix->items = allocator_allocate_zeroed_double(count);
   if (matrix->items == NULL) {
     matrix_destroy(&matrix);
   }
@@ -52,7 +52,7 @@ struct matrix* matrix_create_from_array(const double *values, size_t row_count, 
   }
   struct matrix *matrix = matrix_create(row_count, column_count);
   if (matrix != NULL) {
-    size_t count = matrix_internal_count_values(matrix);
+    size_t count = matrix_count_values(matrix);
     num_copy(values, matrix->items, count);
   }
   return matrix;
@@ -63,7 +63,7 @@ enum matrix_status matrix_fill(struct matrix *matrix, double value) {
   if (!matrix_has_values(matrix)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  size_t count = matrix_internal_count_values(matrix);
+  size_t count = matrix_count_values(matrix);
   num_fill(value, matrix->items, count);
   return MATRIX_OK;
 }
@@ -76,7 +76,7 @@ enum matrix_status matrix_copy_array_into(const double *values, struct matrix *c
   if (row_count != copy_out->row_count || column_count != copy_out->column_count) {
     return MATRIX_BAD_ARGUMENT;
   }
-  size_t count = matrix_internal_count_values(copy_out);
+  size_t count = matrix_count_values(copy_out);
   if (!matrixmath_internal_can_replace(values, copy_out->items, count)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -89,7 +89,7 @@ enum matrix_status matrix_copy_into(const struct matrix *source, struct matrix *
   if (!matrix_internal_can_take_results(copy_out, source)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  size_t count = matrix_internal_count_values(source);
+  size_t count = matrix_count_values(source);
   num_copy(source->items, copy_out->items, count);
   return MATRIX_OK;
 }

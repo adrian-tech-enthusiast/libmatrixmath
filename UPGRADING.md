@@ -41,15 +41,30 @@ Three functions have no successor of their own:
 
 | Version 4 | Version 5 |
 |---|---|
-| `matrix_to_vector(matrix)` | `vector_create_from_array(matrix->items, count)`. It takes any part of the array, so one row works too |
+| `matrix_to_vector(matrix)` | `vector_create_from_array(matrix->items, matrix_count_values(matrix))`. It takes any part of the array, so one row works too |
 | `vector_to_matrix(vector)` | `matrix_create_from_array(vector->items, vector->count, 1)` |
-| `vector_scalar_sub(1.0, vector)`, and the one with `_dest` | `vector_change_each()` with a function of yours, or the loop below |
+| `vector_scalar_sub(1.0, vector)`, `vector_scalar_sub_dest(1.0, vector, differences)` | `vector_change_each()` with a function of yours, or the loop below |
 
 ```c
 for (size_t i = 0; i < vector->count; i++) {
   differences->items[i] = 1.0 - vector->items[i];
 }
 ```
+
+### One value, one row, and the number of values
+
+| Version 4 | Version 5 |
+|---|---|
+| `double *place = matrix_get(matrix, row, column);` and `*place` | `matrix_read(matrix, row, column, &value)`, which gives a status. A value that isn't there is NaN |
+| `double *place = vector_get(vector, i);` and `*place` | `vector_read(vector, i, &value)`, in the same way |
+| `if (matrix_set(matrix, row, column, 1.0) == NULL)`, and the same with `vector_set()` | `if (matrix_set(matrix, row, column, 1.0) != MATRIX_OK)` |
+| `*matrix_get(matrix, row, column) += 1.0;` | `double *values = matrix_get_row(matrix, row);` and `values[column] += 1.0;` |
+| `&matrix->items[row * matrix->columns]` | `matrix_view_row(matrix, row)` to read it, `matrix_get_row(matrix, row)` to change it; both give NULL for a row that isn't there |
+| `matrix->rows * matrix->columns` | `matrix_count_values(matrix)`, which is 0 for a matrix without values |
+
+**Search for `!vector_set(` and `!matrix_set(`.** Version 4 gave NULL when there was no such place, so
+`if (!matrix_set(…))` found a mistake. `MATRIX_OK` is 0, so the same line finds each call that
+worked, and the compiler doesn't report it.
 
 ### Types and statuses
 
@@ -87,11 +102,12 @@ struct random_fill fill = {.minimum = -0.1, .maximum = 0.1, .uniform = uniform, 
 if (matrix_fill_random(matrix, &fill) != 0) {
 
 // Version 5
-size_t count = matrix->row_count * matrix->column_count;
+size_t count = matrix_count_values(matrix);
 if (prng_fill_between(uniform, &state, -0.1, 0.1, matrix->items, count) != PRNG_OK) {
 ```
 
 `uniform` is your own generator as before, or `prng_uniform` with the address of a `struct prng`.
+The same call stands for `vector_fill_random()`, with `vector->items` and `vector->count`.
 `vector_create_random()` and `matrix_create_random()` are two calls now: create the object, and then
 fill it. `struct random_fill` and `vector_uniform_function` are gone with the four functions.
 
