@@ -98,7 +98,9 @@ Four answers are different:
 | The solve with a factor gave 1 for a wrong call and for a solution that isn't finite | It gives `MATRIX_BAD_ARGUMENT` for the one, and `MATRIX_NOT_FINITE` for the other |
 | A matrix or a vector with more than 2,147,483,647 values was refused | It is allowed, as long as a `size_t` can hold the number of its bytes |
 
-The library has two headers now: `matrixmath.h` includes `matrixmath_status_codes.h`. Install both.
+The library has three headers now. `matrixmath.h` includes `matrixmath_status_codes.h`, and
+`matrixmath_rows.h` has the new sums over the rows of a table, which take a plain array. Install all
+three.
 
 The file of the library has its main version in its name now: `libmatrixmath.so.5`, with
 `libmatrixmath.so` as a link to it. The README has both commands. A program that is linked again

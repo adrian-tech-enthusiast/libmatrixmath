@@ -71,7 +71,7 @@ uses libmatrixmath doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.0.0) or later | has the loops over arrays of numbers |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.1.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.1.0) or later | has the loops over arrays of numbers |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -80,14 +80,14 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
-install version 4.4.0:
+install version 5.0.0:
 
 1. Download the library and its three headers:
 
    ```bash
-   VERSION=v4.4.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so.4 -o /usr/local/lib/libmatrixmath.so.4
-   sudo ln -sf libmatrixmath.so.4 /usr/local/lib/libmatrixmath.so
+   VERSION=v5.0.0
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so.5 -o /usr/local/lib/libmatrixmath.so.5
+   sudo ln -sf libmatrixmath.so.5 /usr/local/lib/libmatrixmath.so
    for header in matrixmath matrixmath_rows matrixmath_status_codes; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done
