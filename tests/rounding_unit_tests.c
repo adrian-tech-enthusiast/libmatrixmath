@@ -22,7 +22,9 @@
  */
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "rounding_unit_tests.h"
@@ -52,6 +54,26 @@
  * The rows of the system that is factored and solved.
  */
 #define UNKNOWN_COUNT 9
+
+/**
+ * The rows of the first matrix where each size is tried.
+ */
+#define FEW_ROWS 3
+
+/**
+ * The most products in one sum there.
+ */
+#define MOST_INNER 9
+
+/**
+ * The most columns of the product there.
+ */
+#define MOST_COLUMNS 41
+
+/**
+ * The room for the largest product, and for one row behind it that has to stay as it is.
+ */
+#define PRODUCT_ROOM ((FEW_ROWS + 1) * MOST_COLUMNS)
 
 /**
  * Fill an array with numbers between -0.5 and 0.5 that a double can't hold exactly.
@@ -127,6 +149,60 @@ static size_t check_products(void) {
   failure_count += unit_test_value("vector_dot_product() of fractions", dot_product, vector_values[0]);
   matrix_destroy(&product);
   vector_destroy(&vector_product);
+  return failure_count;
+}
+
+/**
+ * Compare the product of two matrices with plain loops, for one size.
+ *
+ * @param size_t inner_count
+ *   The columns of the first matrix, and the rows of the second one.
+ * @param size_t column_count
+ *   The columns of the second matrix.
+ *
+ * @return bool
+ *   True when each value has the same bits, and the numbers behind the product are as before.
+ */
+static bool has_plain_bits(size_t inner_count, size_t column_count) {
+  double a_values[FEW_ROWS * MOST_INNER];
+  double b_values[MOST_INNER * MOST_COLUMNS];
+  double product_values[PRODUCT_ROOM];
+  double expected_values[PRODUCT_ROOM];
+  fill_with_fractions(a_values, FEW_ROWS * MOST_INNER, 37);
+  fill_with_fractions(b_values, MOST_INNER * MOST_COLUMNS, 58);
+  fill_with_fractions(product_values, PRODUCT_ROOM, 19);
+  fill_with_fractions(expected_values, PRODUCT_ROOM, 19);
+  for (size_t row = 0; row < FEW_ROWS; row++) {
+    for (size_t column = 0; column < column_count; column++) {
+      expected_values[(row * column_count) + column] = add_products(&a_values[row * inner_count], &b_values[column], column_count, inner_count);
+    }
+  }
+  const struct matrix a = make_matrix(a_values, FEW_ROWS, inner_count);
+  const struct matrix b = make_matrix(b_values, inner_count, column_count);
+  struct matrix product = make_matrix(product_values, FEW_ROWS, column_count);
+  enum matrix_status status = matrix_multiply_into(&a, &b, &product);
+  return status == MATRIX_OK && unit_test_are_same_numbers(product_values, expected_values, PRODUCT_ROOM);
+}
+
+/**
+ * Multiply matrices of every size up to MOST_INNER and MOST_COLUMNS. The library adds several rows
+ * and columns at once, so the sizes reach over the end of each group. There is one line for each
+ * number of columns.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_sizes_of_products(void) {
+  size_t failure_count = 0;
+  for (size_t column_count = 1; column_count <= MOST_COLUMNS; column_count++) {
+    size_t right_count = 0;
+    for (size_t inner_count = 1; inner_count <= MOST_INNER; inner_count++) {
+      right_count += has_plain_bits(inner_count, column_count);
+    }
+    char name[NAME_SIZE];
+    (void)snprintf(name, sizeof(name), "gives the bits of plain loops for 1 to %d products in a sum, and columns: %zu", MOST_INNER, column_count); // It always fits.
+    failure_count += unit_test_report("matrix_multiply_into()", name, right_count == MOST_INNER);
+  }
   return failure_count;
 }
 
@@ -320,6 +396,7 @@ static size_t check_cholesky(void) {
 /** {@inheritdoc} */
 size_t run_rounding_unit_tests(void) {
   size_t failure_count = check_products();
+  failure_count += check_sizes_of_products();
   failure_count += check_single_values();
   failure_count += check_cholesky();
   return failure_count;

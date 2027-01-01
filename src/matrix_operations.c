@@ -22,6 +22,7 @@
 #include <stddef.h>
 #include <allocator_overlap.h>
 #include <num.h>
+#include <num_rows.h>
 #include "../include/matrixmath.h"
 #include "../include/matrixmath_rows.h"
 #include "matrix_layout.h"
@@ -132,29 +133,6 @@ static bool can_take_product(const struct matrix *left, const struct matrix *rig
   return allocator_are_apart(blocks, sizeof(blocks) / sizeof(blocks[0]));
 }
 
-/**
- * Multiply one row by a matrix.
- *
- * Each value of the product is the sum of the products of the row and a column. They are added row
- * after row of the matrix, for all columns at once. So the memory is read from the beginning to the
- * end, and the additions for one value keep their order. On one machine, a product of two matrices
- * with 100 rows took a fifth of the time that it takes column by column. With 3 rows, it took a
- * sixth more.
- *
- * @param const double *row
- *   The row, with one value for each row of the matrix.
- * @param const struct matrix *matrix
- *   The matrix.
- * @param double *product
- *   The row for the product, with a 0 for each column.
- */
-static void multiply_row(const double *row, const struct matrix *matrix, double *product) {
-  for (size_t i = 0; i < matrix->row_count; i++) {
-    const double *matrix_row = &matrix->items[i * matrix->column_count];
-    num_add_multiple(row[i], matrix_row, product, matrix->column_count);
-  }
-}
-
 /** {@inheritdoc} */
 enum matrix_status matrix_multiply_into(const struct matrix *left, const struct matrix *right, struct matrix *product_out) {
   if (!can_take_product(left, right, product_out)) {
@@ -162,10 +140,14 @@ enum matrix_status matrix_multiply_into(const struct matrix *left, const struct 
   }
   size_t count = matrix_count_values(product_out);
   num_clear(product_out->items, count);
+
+  // A row of the product is the sum of the rows on the right, each times one value of the row on
+  // the left. They are added in their order, for 16 columns at once, so the additions for one value
+  // keep their order too.
+  struct num_multiples multiples = {.factor_step = 1, .rows = right->items, .row_step = right->column_count, .row_count = right->row_count};
   for (size_t row = 0; row < left->row_count; row++) {
-    const double *left_row = &left->items[row * left->column_count];
-    double *product_row = &product_out->items[row * product_out->column_count];
-    multiply_row(left_row, right, product_row);
+    multiples.factors = &left->items[row * left->column_count];
+    num_add_multiples(&multiples, &product_out->items[row * product_out->column_count], product_out->column_count);
   }
   return MATRIX_OK;
 }
