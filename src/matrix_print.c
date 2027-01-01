@@ -18,6 +18,7 @@
  * @brief Print a matrix to the standard output, for a look at its values.
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include "../include/matrixmath.h"
 #include "matrix_layout.h"
@@ -27,12 +28,12 @@
  *
  * @param const double *values
  *   The values of the row.
- * @param int count
+ * @param size_t count
  *   The number of values.
  */
-static void print_row(const double *values, int count) {
+static void print_row(const double *values, size_t count) {
   printf(" [");
-  for (int i = 0; i < count; i++) {
+  for (size_t i = 0; i < count; i++) {
     printf(" %.13f ", values[i]);
   }
   printf("]\n");
@@ -44,9 +45,9 @@ void matrix_print(const struct matrix *matrix) {
     return;
   }
   printf("[\n");
-  for (int row = 0; row < matrix->rows; row++) {
-    const double *values = &matrix->items[row * matrix->columns];
-    print_row(values, matrix->columns);
+  for (size_t row = 0; row < matrix->row_count; row++) {
+    const double *values = &matrix->items[row * matrix->column_count];
+    print_row(values, matrix->column_count);
   }
   printf("]\n");
 }

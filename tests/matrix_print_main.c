@@ -18,10 +18,26 @@
  * @brief Print matrices, for the comparison with tests/expected/matrix_print.txt.
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <test.h>
+#include <test_surroundings.h>
 #include "../include/matrixmath.h"
+
+/**
+ * Print a matrix. The test compares what was printed.
+ *
+ * @param void *context
+ *   The matrix, a struct matrix.
+ *
+ * @return size_t
+ *   0: nothing is checked here.
+ */
+static size_t print_matrix(void *context) {
+  const struct matrix *matrix = context;
+  matrix_print(matrix);
+  return 0;
+}
 
 /**
  * Print a missing matrix, one that was only set to 0, one that was never filled,
@@ -33,8 +49,8 @@
  */
 int main(void) {
   double values[] = {1.0, -2.5, 0.0, 4.0, 0.125, 1000.0};
-  const struct matrix empty = {.rows = 0};
-  const struct matrix matrix = {.items = values, .rows = 2, .columns = 3};
+  const struct matrix empty = {.row_count = 0};
+  struct matrix matrix = {.items = values, .row_count = 2, .column_count = 3};
   struct matrix *fresh = matrix_create(1, 2);
   if (fresh == NULL) {
     return EXIT_FAILURE;
@@ -47,10 +63,8 @@ int main(void) {
   printf("Matrices with values:\n");
   matrix_print(fresh);
   matrix_print(&matrix);
-  matrix_destroy(fresh);
+  matrix_destroy(&fresh);
   printf("In a language with a decimal comma:\n");
-  int language_status = unit_test_enter_language("es_ES.utf8", "0,5");
-  matrix_print(&matrix);
-  unit_test_leave_language();
-  return (language_status == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  size_t failure_count = unit_test_in_language("es_ES.utf8", "0,5", print_matrix, &matrix);
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

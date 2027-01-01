@@ -4,7 +4,39 @@ What a program has to change for each new major version of libmatrixmath, with t
 
 ## From version 4 to version 5
 
-The compiler reports each use of a name that is gone.
+The results are the same as before, bit for bit. The compiler reports each use of a name that is
+gone, and each call with other arguments.
+
+**Look at each comparison with 1 first.** A function that refused a call gave 1 for every reason.
+Now it says which one it was, so `status == 1` finds only some of the refusals. A comparison with 0
+is still right, because `MATRIX_OK` is 0.
+
+### Types and statuses
+
+| Version 4 | Version 5 |
+|---|---|
+| `int` for a count, a row, a column and a position | `size_t`. Show one with `%zu` and not with `%d`, and look at each loop that counts down: a `size_t` is never below 0 |
+| `matrix->rows`, `matrix->columns` | `matrix->row_count`, `matrix->column_count`. Only the members of the struct have other names: a file of yours that has the words "rows" and "columns" stays as it is |
+| `vector_destroy(vector)`, `matrix_destroy(matrix)` | `vector_destroy(&vector)`, `matrix_destroy(&matrix)`: your pointer is NULL afterwards |
+| `if (matrix_add_dest(a, b, sums) != 0)` | `if (matrix_add_dest(a, b, sums) != MATRIX_OK)`, and `matrix_status_text()` has a sentence for the message |
+| `vector_scalar_mul(2.0, vector)`, `matrix_scalar_mul(2.0, matrix)` | `vector_scalar_mul(vector, 2.0)`, `matrix_scalar_mul(matrix, 2.0)`: the object comes first, also for the functions with `_dest` |
+| `vector_scalar_sub(2.0, vector)` | `vector_scalar_sub(vector, 2.0)`, which still is the number minus the vector |
+| `vector_has_values()` and `matrix_has_values()` gave an `int` | They give a `bool` |
+
+Four answers are different:
+
+| Version 4 | Version 5 |
+|---|---|
+| A refused dot product left the number as it was | The number is NaN, so that nobody goes on with an earlier one |
+| `matrix_cholesky_dest()` gave 1 for each matrix without a factor | It gives `MATRIX_NOT_FINITE` when a pivot is infinite or NaN, and `MATRIX_NOT_POSITIVE_DEFINITE` for the others |
+| `matrix_cholesky_solve_dest()` gave 1 for a wrong call and for a solution that isn't finite | It gives `MATRIX_BAD_ARGUMENT` for the one, and `MATRIX_NOT_FINITE` for the other |
+| A matrix or a vector with more than 2,147,483,647 values was refused | It is allowed, as long as a `size_t` can hold the number of its bytes |
+
+The library has two headers now: `matrixmath.h` includes `matrixmath_status_codes.h`. Install both.
+
+The file of the library has its main version in its name now: `libmatrixmath.so.5`, with
+`libmatrixmath.so` as a link to it. The README has both commands. A program that is linked again
+looks for `libmatrixmath.so.5` then, and never starts with another main version.
 
 ### Random values
 
@@ -17,7 +49,7 @@ struct random_fill fill = {.minimum = -0.1, .maximum = 0.1, .uniform = uniform, 
 if (matrix_fill_random(matrix, &fill) != 0) {
 
 // Version 5
-size_t count = (size_t)matrix->rows * (size_t)matrix->columns;
+size_t count = matrix->row_count * matrix->column_count;
 if (prng_fill_between(uniform, &state, -0.1, 0.1, matrix->items, count) != PRNG_OK) {
 ```
 

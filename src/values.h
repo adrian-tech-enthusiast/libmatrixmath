@@ -15,56 +15,41 @@
 
 /**
  * @file values.h
- * @brief The values of a vector or a matrix are one array: do two of them share memory, and may
- *   a result take the place of an operand?
- *
- * A matrix holds its rows one after the other in one block, so its values are
- * one array, like those of a vector. The loops of libnum work for both. They check
- * nothing: an operation asks vector_layout.h or matrix_layout.h first.
- *
- * When each result needs only the values at its own place, the array of the results may be
- * that of an operand: matrixmath_internal_values_can_replace() refuses an array that begins
- * inside another one. A product of matrices and a transposed matrix need values of other
- * places too, so they ask matrixmath_internal_values_overlap().
+ * @brief What an operation asks about the arrays of its objects.
  */
 
 #ifndef VALUES_H
 #define VALUES_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 /**
- * Tell whether two arrays share memory.
+ * Tell whether an array can have so many values.
  *
- * @param const double *first
- *   The first array.
- * @param size_t first_count
- *   The number of its values.
- * @param const double *second
- *   The second array.
- * @param size_t second_count
- *   The number of its values.
+ * @param size_t count
+ *   The number of values. SIZE_MAX is a product or a sum that didn't fit.
  *
- * @return int
- *   1 when a value of one stands in the other one too, otherwise 0.
+ * @return bool
+ *   True when there is at least one, and when a size_t can hold their bytes.
  */
-int matrixmath_internal_values_overlap(const double *first, size_t first_count, const double *second, size_t second_count);
+bool matrixmath_internal_can_hold(size_t count);
 
 /**
  * Tell whether results may be written into an array while another one is read.
  *
  * @param const double *operand
  *   The array that is read.
- * @param const double *dest
+ * @param const double *results
  *   The array for the results.
  * @param size_t count
  *   The number of values in each array.
  *
- * @return int
- *   1 when they are one array, or don't overlap; 0 when one begins inside the
- *   other. A result would then take the place of a value that isn't read yet, or
- *   change an operand that the caller wants to keep.
+ * @return bool
+ *   True when they are one array, or don't overlap. False when one begins inside the other: a
+ *   result would then take the place of a value that isn't read yet, or change an operand that the
+ *   caller wants to keep.
  */
-int matrixmath_internal_values_can_replace(const double *operand, const double *dest, size_t count);
+bool matrixmath_internal_can_replace(const double *operand, const double *results, size_t count);
 
 #endif // VALUES_H

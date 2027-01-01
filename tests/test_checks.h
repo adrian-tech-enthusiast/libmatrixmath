@@ -36,7 +36,7 @@
 #define NAME_SIZE 160
 
 /**
- * A call that has to return 1, and what it returned.
+ * A call that has to be refused, and what it returned.
  */
 struct refused_call {
 
@@ -50,9 +50,9 @@ struct refused_call {
   /**
    * What it returned.
    *
-   * @var int status.
+   * @var enum matrix_status status.
    */
-  int status;
+  enum matrix_status status;
 };
 
 /**
@@ -80,28 +80,28 @@ struct refused_result {
  *
  * @param double *values
  *   The values.
- * @param int count
+ * @param size_t count
  *   How many there are.
  *
  * @return struct vector
  *   The vector. Nobody destroys it.
  */
-struct vector make_vector(double *values, int count);
+struct vector make_vector(double *values, size_t count);
 
 /**
  * Give a matrix whose values stay in the caller's array.
  *
  * @param double *values
  *   The values, row after row.
- * @param int rows
+ * @param size_t row_count
  *   The number of rows.
- * @param int columns
+ * @param size_t column_count
  *   The number of columns.
  *
  * @return struct matrix
  *   The matrix. Nobody destroys it.
  */
-struct matrix make_matrix(double *values, int rows, int columns);
+struct matrix make_matrix(double *values, size_t row_count, size_t column_count);
 
 /**
  * Check that a vector has exactly the expected values, and as many of them.
@@ -112,13 +112,13 @@ struct matrix make_matrix(double *values, int rows, int columns);
  *   The vector, or NULL, which fails.
  * @param const double *expected
  *   The values it has to have.
- * @param int count
+ * @param size_t count
  *   How many there are.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_vector_values(const char *name, const struct vector *vector, const double *expected, int count);
+size_t check_vector_values(const char *name, const struct vector *vector, const double *expected, size_t count);
 
 /**
  * Check that a matrix has the expected size and values.
@@ -130,23 +130,23 @@ int check_vector_values(const char *name, const struct vector *vector, const dou
  * @param const struct matrix *expected
  *   The rows, the columns and the values it has to have.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_matrix_values(const char *name, const struct matrix *matrix, const struct matrix *expected);
+size_t check_matrix_values(const char *name, const struct matrix *matrix, const struct matrix *expected);
 
 /**
- * Check that each call returned 1.
+ * Check that each call returned MATRIX_BAD_ARGUMENT.
  *
  * @param const struct refused_call *calls
  *   The calls.
  * @param size_t count
  *   How many there are.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_refused_calls(const struct refused_call *calls, size_t count);
+size_t check_refused_calls(const struct refused_call *calls, size_t count);
 
 /**
  * Check that each call returned NULL.
@@ -156,9 +156,9 @@ int check_refused_calls(const struct refused_call *calls, size_t count);
  * @param size_t count
  *   How many there are.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-int check_refused_results(const struct refused_result *results, size_t count);
+size_t check_refused_results(const struct refused_result *results, size_t count);
 
 #endif // TEST_CHECKS_H

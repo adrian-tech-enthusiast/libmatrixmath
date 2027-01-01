@@ -21,12 +21,14 @@
 #ifndef CHOLESKY_FACTOR_UNIT_TESTS_H
 #define CHOLESKY_FACTOR_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test which factors are found, and which matrices are refused.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_cholesky_factor_unit_tests(void);
+size_t run_cholesky_factor_unit_tests(void);
 
 #endif // CHOLESKY_FACTOR_UNIT_TESTS_H

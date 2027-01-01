@@ -18,10 +18,26 @@
  * @brief Print vectors, for the comparison with tests/expected/vector_print.txt.
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <test.h>
+#include <test_surroundings.h>
 #include "../include/matrixmath.h"
+
+/**
+ * Print a vector. The test compares what was printed.
+ *
+ * @param void *context
+ *   The vector, a struct vector.
+ *
+ * @return size_t
+ *   0: nothing is checked here.
+ */
+static size_t print_vector(void *context) {
+  const struct vector *vector = context;
+  vector_print(vector);
+  return 0;
+}
 
 /**
  * Print a missing vector, one that was only set to 0, one that was never filled,
@@ -36,7 +52,7 @@ int main(void) {
   const struct vector empty = {.count = 0};
   const struct vector pair = {.items = values, .count = 2};
   const struct vector one = {.items = values, .count = 1};
-  const struct vector four = {.items = values, .count = 4};
+  struct vector four = {.items = values, .count = 4};
   struct vector *fresh = vector_create(3);
   if (fresh == NULL) {
     return EXIT_FAILURE;
@@ -58,10 +74,8 @@ int main(void) {
   printf(" and ");
   vector_print_values(&one);
   printf(".\n");
-  vector_destroy(fresh);
+  vector_destroy(&fresh);
   printf("In a language with a decimal comma:\n");
-  int language_status = unit_test_enter_language("es_ES.utf8", "0,5");
-  vector_print(&four);
-  unit_test_leave_language();
-  return (language_status == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  size_t failure_count = unit_test_in_language("es_ES.utf8", "0,5", print_vector, &four);
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
