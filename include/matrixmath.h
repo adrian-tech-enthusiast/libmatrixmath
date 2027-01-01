@@ -17,6 +17,9 @@
  * @file matrixmath.h
  * @brief Linear algebra with vectors and matrices of doubles.
  *
+ * It is for programs that calculate with objects of their own. A library that takes numbers from a
+ * program is better off with a plain array and a count, as in matrixmath_rows.h.
+ *
  * - One array: a vector and a matrix hold their values in one array, a matrix row after row, which
  *   is called row-major order.
  * - Two forms: a function with _create_ in its name makes a new object, and the program destroys

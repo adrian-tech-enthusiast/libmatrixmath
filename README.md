@@ -15,6 +15,7 @@ Cholesky factorization is the algorithm in
 - **Matrices:** sums, differences, products, scaling and transposition.
 - **Cholesky factorization:** factor a symmetric positive-definite matrix, and solve A x = b with
   the factor.
+- **Rows of a table:** three sums that a fit of weights needs, over a part of any array.
 - **Your storage or a new object:** a function with `_create_` in its name makes a new object, which
   you destroy. One that ends in `_into` writes into an object that you pass, and allocates nothing.
   Each calculation that gives a vector or a matrix has both forms. Only the two Cholesky functions
@@ -22,6 +23,22 @@ Cholesky factorization is the algorithm in
 - **Plain arrays inside:** the values stand in `items`, one after the other, so every function for
   an array of `double` works with them. Random values, for example, come from
   `prng_fill_between()` of [libprng](https://github.com/adrian-tech-enthusiast/libprng).
+
+## Who it is for
+
+**For a program** that calculates with vectors and matrices of its own. An object knows its size, so
+each call can see whether the sizes fit together, and refuses them when they don't.
+
+**A library is better off with plain arrays and a count,** when it takes numbers from a program. So
+the program can give it a part of a longer array, and needs no types of a third library. The array
+of an object fits there too:
+
+```c
+double sum = sum_values(vector->items, vector->count); // a function that takes an array
+```
+
+The sums in [`include/matrixmath_rows.h`](include/matrixmath_rows.h) take plain arrays for the same
+reason, so they are for both.
 
 ## Standards and papers
 
