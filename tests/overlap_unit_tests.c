@@ -485,7 +485,7 @@ struct overlap_case {
   enum matrix_status (*call)(double *operand, double *dest);
 
   /**
-   * 1 when the destination may be the operand itself, otherwise 0.
+   * True when the destination may be the operand itself; otherwise false.
    *
    * @var bool may_replace_operand.
    */
