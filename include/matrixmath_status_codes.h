@@ -48,6 +48,11 @@ enum matrix_status {
    * tell.
    */
   MATRIX_NOT_POSITIVE_DEFINITE = 3,
+
+  /**
+   * The stream didn't take the text.
+   */
+  MATRIX_WRITE_FAILED = 4,
 };
 
 /**

@@ -58,7 +58,8 @@ static const struct status_case status_cases[] = {
   {"the sentence for MATRIX_BAD_ARGUMENT", MATRIX_BAD_ARGUMENT, "The call is wrong: an object is missing or has no values, the sizes don't fit, there is no such place, or two objects share a part."},
   {"the sentence for MATRIX_NOT_FINITE", MATRIX_NOT_FINITE, "A number is infinite or NaN, or too large for a double."},
   {"the sentence for MATRIX_NOT_POSITIVE_DEFINITE", MATRIX_NOT_POSITIVE_DEFINITE, "The matrix is not positive-definite, or too close to one that isn't."},
-  {"the sentence for the number behind them", (enum matrix_status)(MATRIX_NOT_POSITIVE_DEFINITE + 1), "This number is no status of libmatrixmath."},
+  {"the sentence for MATRIX_WRITE_FAILED", MATRIX_WRITE_FAILED, "The text can't be written: the stream didn't take it."},
+  {"the sentence for the number behind them", (enum matrix_status)(MATRIX_WRITE_FAILED + 1), "This number is no status of libmatrixmath."},
   {"the sentence for the number before them", (enum matrix_status)-1, "This number is no status of libmatrixmath."},
 };
 

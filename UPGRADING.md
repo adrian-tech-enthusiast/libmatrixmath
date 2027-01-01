@@ -66,6 +66,19 @@ for (size_t i = 0; i < vector->count; i++) {
 `if (!matrix_set(…))` found a mistake. `MATRIX_OK` is 0, so the same line finds each call that
 worked, and the compiler doesn't report it.
 
+### Text
+
+The text goes to any stream, and a status says whether the stream took it. It is the same as before,
+but for its end: no line break follows it, so the program writes one where it needs it.
+
+| Version 4 | Version 5 |
+|---|---|
+| `vector_print_values(vector);` | `vector_write_text(vector, stdout)` |
+| `vector_print(vector);` | `vector_write_text(vector, stdout)`, and then `printf("\n");` |
+| `matrix_print(matrix);` | `matrix_write_text(matrix, stdout)`, and then `printf("\n");` |
+| A missing object or one without values printed nothing | It gives `MATRIX_BAD_ARGUMENT`, and writes nothing |
+| A full disk wasn't told | `MATRIX_WRITE_FAILED`. The last part of a text can wait in the stream, so look at `fflush()` or `fclose()` too |
+
 ### Types and statuses
 
 | Version 4 | Version 5 |

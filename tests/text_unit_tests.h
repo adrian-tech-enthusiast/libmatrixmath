@@ -14,34 +14,21 @@
 */
 
 /**
- * @file vector_print.c
- * @brief Print a vector to the standard output, for a look at its values.
+ * @file text_unit_tests.h
+ * @brief The tests of the text of a vector and a matrix.
  */
 
+#ifndef TEXT_UNIT_TESTS_H
+#define TEXT_UNIT_TESTS_H
+
 #include <stddef.h>
-#include <stdio.h>
-#include "../include/matrixmath.h"
-#include "vector_layout.h"
 
-/** {@inheritdoc} */
-void vector_print_values(const struct vector *vector) {
-  if (!vector_has_values(vector)) {
-    return;
-  }
-  printf("[");
-  const char *separator = "";
-  for (size_t i = 0; i < vector->count; i++) {
-    printf("%s%.13f", separator, vector->items[i]);
-    separator = ", ";
-  }
-  printf("]");
-}
+/**
+ * Write vectors and matrices to streams, and compare what they hold.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+size_t run_text_unit_tests(void);
 
-/** {@inheritdoc} */
-void vector_print(const struct vector *vector) {
-  if (!vector_has_values(vector)) {
-    return;
-  }
-  vector_print_values(vector);
-  printf("\n");
-}
+#endif // TEXT_UNIT_TESTS_H

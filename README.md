@@ -98,14 +98,15 @@ To build the library yourself, clone the repository, run `.github/build.sh`, and
 ### Multiply two matrices
 
 ```c
+#include <stdio.h>
 #include <stdlib.h>
 #include <matrixmath.h>
 
 /**
- * Multiply two matrices, and print their product.
+ * Multiply two matrices, and write their product.
  *
  * @return int
- *   EXIT_SUCCESS, or EXIT_FAILURE when memory is missing.
+ *   EXIT_SUCCESS, or EXIT_FAILURE when memory is missing or the product can't be written.
  */
 int main(void) {
   // The values of the two matrices, one row after the other.
@@ -116,11 +117,12 @@ int main(void) {
 
   // The product has the rows of the first matrix, and the columns of the second one.
   struct matrix *product = matrix_create_product(a, b);
-  matrix_print(product);
 
-  // A matrix whose memory is missing is NULL. A product with it is NULL too, so one look at the
-  // end is enough: the functions take NULL, and refuse it.
-  int exit_status = (product == NULL) ? EXIT_FAILURE : EXIT_SUCCESS;
+  // A matrix whose memory is missing is NULL. A product with it is NULL too, and has no text. So
+  // one look at the end is enough: the functions take NULL, and refuse it.
+  enum matrix_status status = matrix_write_text(product, stdout);
+  int exit_status = (status == MATRIX_OK) ? EXIT_SUCCESS : EXIT_FAILURE;
+  printf("\n");
   matrix_destroy(&a);
   matrix_destroy(&b);
   matrix_destroy(&product);
@@ -193,14 +195,14 @@ int main(void) {
   if (status != MATRIX_OK) {
     return report_missing("solution", status);
   }
-  vector_print(&x);
+  printf("x = %g, y = %g\n", x_values[0], x_values[1]);
 
   // A times the solution is b again, but for the rounding.
   status = matrix_multiply_vector_into(&a, &x, &product);
   if (status != MATRIX_OK) {
     return report_missing("product", status);
   }
-  vector_print(&product);
+  printf("The two sums are %g and %g.\n", product_values[0], product_values[1]);
   return EXIT_SUCCESS;
 }
 ```
@@ -208,8 +210,8 @@ int main(void) {
 It prints x and y, and then the two sums:
 
 ```text
-[1.0000000000000, 2.0000000000000]
-[8.0000000000000, 12.0000000000000]
+x = 1, y = 2
+The two sums are 8 and 12.
 ```
 
 Two mistakes look like right calls, and no function can notice them:
@@ -257,7 +259,7 @@ on:
 | `matrix_scale_into()` and `matrix_create_scaled()` | multiply a matrix by a number |
 | `matrix_transpose_into()` and `matrix_create_transposed()` | swap the rows and the columns |
 | `matrix_cholesky_into()`, `matrix_cholesky_solve_into()` | factor a matrix, and solve with the factor |
-| `vector_print()`, `vector_print_values()`, `matrix_print()` | print, for a look at the values |
+| `vector_write_text()`, `matrix_write_text()` | write the values to a stream, such as `stdout` or a file, for a person who looks at them |
 | `vector_destroy()`, `matrix_destroy()` | free an object, and set your pointer to it to NULL |
 | `matrix_status_text()` | give the sentence for a status |
 
@@ -276,6 +278,7 @@ new object or a place, or NULL. An `enum matrix_status` says how a call ended, a
 | `MATRIX_BAD_ARGUMENT` | an object is missing or has no values, the sizes don't fit, there is no such place, or the result would overwrite a value that is still needed |
 | `MATRIX_NOT_FINITE` | a number of a factor or of a solution is infinite or NaN |
 | `MATRIX_NOT_POSITIVE_DEFINITE` | the matrix has no Cholesky factor, or is too close to one that has none |
+| `MATRIX_WRITE_FAILED` | the stream didn't take the text |
 
 ## How it is built
 
@@ -294,7 +297,7 @@ only those above it in this table:
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
 | `vector_operations.c`, `matrix_operations.c` | calculate with them, and join two vectors |
 | `matrix_cholesky.c` | factor a matrix, and solve A x = b with the factor |
-| `vector_print.c`, `matrix_print.c` | print them |
+| `vector_text.c`, `matrix_text.c` | write them to a stream |
 
 This is the way of `matrix_create_sum(a, b)`, and of most other operations:
 

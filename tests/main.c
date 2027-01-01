@@ -31,6 +31,7 @@
 #include "overlap_unit_tests.h"
 #include "rounding_unit_tests.h"
 #include "status_unit_tests.h"
+#include "text_unit_tests.h"
 #include "vector_operation_unit_tests.h"
 #include "vector_unit_tests.h"
 
@@ -52,6 +53,7 @@ int main(void) {
     {"what the functions refuse", run_operation_refusal_unit_tests, NULL},
     {"objects without values", run_empty_object_unit_tests, NULL},
     {"objects that share memory", run_overlap_unit_tests, NULL},
+    {"texts of vectors and matrices", run_text_unit_tests, NULL},
     {"the sentences for the statuses", run_status_unit_tests, NULL},
     {"missing memory", run_allocation_unit_tests, NULL},
   };
