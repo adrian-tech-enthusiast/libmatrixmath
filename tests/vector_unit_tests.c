@@ -89,11 +89,12 @@ static size_t check_positions(void) {
   size_t right_count = 0;
   for (size_t i = 0; i < POSITION_COUNT; i++) {
     expected[i] = (double)i / 10.0 - 1.0;
-    const double *written_place = vector_set(&vector, i, expected[i]);
-    const double *read_place = vector_get(&vector, i);
-    right_count += written_place == &values[i] && read_place == &values[i];
+    enum matrix_status set_status = vector_set(&vector, i, expected[i]);
+    double value = EARLIER_VALUE;
+    enum matrix_status read_status = vector_read(&vector, i, &value);
+    right_count += set_status == MATRIX_OK && read_status == MATRIX_OK && value == expected[i];
   }
-  size_t failure_count = unit_test_report("vector_set() and vector_get()", "give the place of each value", right_count == POSITION_COUNT);
+  size_t failure_count = unit_test_report("vector_set() and vector_read()", "work at each position", right_count == POSITION_COUNT);
   failure_count += check_vector_values("vector_set() at each position", &vector, expected, POSITION_COUNT);
   return failure_count;
 }

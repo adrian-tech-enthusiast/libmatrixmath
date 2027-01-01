@@ -238,7 +238,9 @@ on:
 | `vector_create()`, `vector_create_with_value()`, `vector_create_from_array()`, `vector_create_copy()` | make vectors |
 | `matrix_create()`, `matrix_create_from_array()`, `matrix_create_copy()` | make matrices |
 | `vector_has_values()`, `matrix_has_values()` | tell whether an object is there, with its array and its size. Ask it before your program reads `items` itself |
-| `vector_get()`, `vector_set()`, `matrix_get()`, `matrix_set()` | read and write one value, inside the bounds only |
+| `matrix_count_values()` | give the number of values, for a loop or a call that takes all of them as one array |
+| `vector_read()`, `vector_set()`, `matrix_read()`, `matrix_set()` | read and set one value, and refuse a place that isn't there |
+| `matrix_view_row()`, `matrix_get_row()` | give a row as an array: the first one to read it, the second one to change it too |
 | `vector_fill()`, `matrix_fill()` | set every value to one number |
 | `vector_copy_into()`, `vector_copy_array_into()`, `matrix_copy_into()`, `matrix_copy_array_into()` | copy an object or an array |
 | `vector_join_into()` and `vector_create_joined()` | put the values of two vectors behind each other |

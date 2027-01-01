@@ -81,7 +81,10 @@ static size_t check_vector_statuses(void) {
   struct vector empty = {.count = 0};
   struct vector dest = {.count = 0};
   double product = EARLIER_VALUE;
+  double value = EARLIER_VALUE;
   const struct refused_call calls[] = {
+    {"vector_read() without values", vector_read(&empty, 0, &value)},
+    {"vector_set() without values", vector_set(&empty, 0, 1.0)},
     {"vector_fill() without values", vector_fill(&empty, 1.0)},
     {"vector_copy_into() without values", vector_copy_into(&empty, &dest)},
     {"vector_copy_array_into() without values", vector_copy_array_into(&product, &empty, 0)},
@@ -118,8 +121,6 @@ static size_t check_vector_results(void) {
     {"vector_create_copy() without values", vector_create_copy(&empty)},
     {"vector_create_joined() with an empty first vector", vector_create_joined(&empty, &one)},
     {"vector_create_joined() with an empty second vector", vector_create_joined(&one, &empty)},
-    {"vector_get() without values", vector_get(&empty, 0)},
-    {"vector_set() without values", vector_set(&empty, 0, 1.0)},
   };
   return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
@@ -140,6 +141,8 @@ static size_t check_matrix_statuses(void) {
   struct vector solution = {.count = 0};
   double value = 1.0;
   const struct refused_call calls[] = {
+    {"matrix_read() without values", matrix_read(&empty, 0, 0, &value)},
+    {"matrix_set() without values", matrix_set(&empty, 0, 0, 1.0)},
     {"matrix_fill() without values", matrix_fill(&empty, 1.0)},
     {"matrix_fill() with rows and no columns", matrix_fill(&without_columns, 1.0)},
     {"matrix_fill() with columns and no rows", matrix_fill(&without_rows, 1.0)},
@@ -173,8 +176,8 @@ static size_t check_matrix_results(void) {
     {"matrix_create_scaled() without values", matrix_create_scaled(&empty, 2.0)},
     {"vector_create_matrix_product() without values", vector_create_matrix_product(&empty, &no_values)},
     {"matrix_create_transposed() without values", matrix_create_transposed(&empty)},
-    {"matrix_get() without values", matrix_get(&empty, 0, 0)},
-    {"matrix_set() without values", matrix_set(&empty, 0, 0, 1.0)},
+    {"matrix_view_row() without values", matrix_view_row(&empty, 0)},
+    {"matrix_get_row() without values", matrix_get_row(&empty, 0)},
   };
   return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
@@ -213,8 +216,13 @@ static size_t check_missing_arrays(void) {
   const struct matrix wide = {.items = values, .row_count = 2, .column_count = 3};
   struct vector empty = {.items = values, .count = 0};
   struct vector pair = {.items = values, .count = 2};
+  double value = EARLIER_VALUE;
   const struct matrix factor = {.row_count = 2, .column_count = 2};
   const struct refused_call calls[] = {
+    {"vector_read() without an array", vector_read(&vector, 0, &value)},
+    {"vector_set() without an array", vector_set(&vector, 0, 1.0)},
+    {"matrix_read() without an array", matrix_read(&matrix, 0, 0, &value)},
+    {"matrix_set() without an array", matrix_set(&matrix, 0, 0, 1.0)},
     {"vector_fill() with an array and a count of 0", vector_fill(&empty, 1.0)},
     {"vector_fill() without an array", vector_fill(&vector, 1.0)},
     {"vector_copy_into() without an array to write", vector_copy_into(&three, &vector)},
@@ -225,12 +233,10 @@ static size_t check_missing_arrays(void) {
     {"matrix_cholesky_solve_into() without the array of the factor", matrix_cholesky_solve_into(&factor, &pair, &pair)},
   };
   const struct refused_result results[] = {
-    {"vector_get() without an array", vector_get(&vector, 0)},
-    {"vector_set() without an array", vector_set(&vector, 0, 1.0)},
     {"vector_create_copy() without an array", vector_create_copy(&vector)},
     {"matrix_create_copy() without an array", matrix_create_copy(&matrix)},
-    {"matrix_get() without an array", matrix_get(&matrix, 0, 0)},
-    {"matrix_set() without an array", matrix_set(&matrix, 0, 0, 1.0)},
+    {"matrix_view_row() without an array", matrix_view_row(&matrix, 0)},
+    {"matrix_get_row() without an array", matrix_get_row(&matrix, 0)},
     {"matrix_create_transposed() without an array", matrix_create_transposed(&matrix)},
   };
   size_t failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
@@ -326,7 +332,7 @@ static size_t check_matrix_questions(void) {
 static size_t check_too_large_size(size_t row_count, size_t column_count) {
   double value = 0.0;
   struct matrix matrix = {.items = &value, .row_count = row_count, .column_count = column_count};
-  const double *place = matrix_get(&matrix, 0, 0);
+  const double *place = matrix_view_row(&matrix, 0);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "a matrix of %zu x %zu", row_count, column_count); // The room is enough for two numbers.
   size_t failure_count = unit_test_report(name, "has no first value", place == NULL);
@@ -352,8 +358,8 @@ static size_t check_large_sizes(void) {
   double value = 5.0;
   struct matrix high = {.items = &value, .row_count = most_values, .column_count = 1};
   struct matrix wide = {.items = &value, .row_count = 1, .column_count = most_values};
-  const double *high_place = matrix_get(&high, 0, 0);
-  const double *wide_place = matrix_get(&wide, 0, 0);
+  const double *high_place = matrix_view_row(&high, 0);
+  const double *wide_place = matrix_view_row(&wide, 0);
   failure_count += unit_test_report("a matrix with one column and as many rows as memory can have", "has a first value", high_place == &value);
   failure_count += unit_test_report("a matrix with one row and as many columns as memory can have", "has a first value", wide_place == &value);
   return failure_count;
