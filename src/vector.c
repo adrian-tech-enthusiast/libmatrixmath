@@ -20,7 +20,6 @@
 
 #include <stddef.h>
 #include <allocator.h>
-#include <allocator_size.h>
 #include <num.h>
 #include "../include/matrixmath.h"
 #include "values.h"
@@ -53,6 +52,18 @@ struct vector* vector_create_with_value(size_t count, double value) {
 }
 
 /** {@inheritdoc} */
+struct vector* vector_create_from_array(const double *values, size_t count) {
+  if (values == NULL) {
+    return NULL;
+  }
+  struct vector *vector = vector_create(count);
+  if (vector != NULL) {
+    num_copy(values, vector->items, count);
+  }
+  return vector;
+}
+
+/** {@inheritdoc} */
 enum matrix_status vector_fill(struct vector *vector, double value) {
   if (!vector_has_values(vector)) {
     return MATRIX_BAD_ARGUMENT;
@@ -62,7 +73,7 @@ enum matrix_status vector_fill(struct vector *vector, double value) {
 }
 
 /** {@inheritdoc} */
-enum matrix_status vector_copy(const struct vector *source, struct vector *copy_out) {
+enum matrix_status vector_copy_into(const struct vector *source, struct vector *copy_out) {
   if (!vector_internal_can_take_results(copy_out, source)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -71,33 +82,23 @@ enum matrix_status vector_copy(const struct vector *source, struct vector *copy_
 }
 
 /** {@inheritdoc} */
-struct vector* vector_clone(const struct vector *source) {
+struct vector* vector_create_copy(const struct vector *source) {
   if (!vector_has_values(source)) {
     return NULL;
   }
-  struct vector *copy = vector_create(source->count);
-  if (copy != NULL) {
-    num_copy(source->items, copy->items, source->count);
-  }
-  return copy;
+  return vector_create_from_array(source->items, source->count);
 }
 
 /** {@inheritdoc} */
-struct vector* vector_concatenate(const struct vector *first, const struct vector *second) {
-  if (!vector_has_values(first) || !vector_has_values(second)) {
-    return NULL;
+enum matrix_status vector_copy_array_into(const double *values, struct vector *copy_out, size_t count) {
+  if (!vector_has_values(copy_out) || values == NULL || count != copy_out->count) {
+    return MATRIX_BAD_ARGUMENT;
   }
-
-  // vector_create() refuses a sum that doesn't fit.
-  size_t count = allocator_size_add(first->count, second->count);
-  struct vector *joined = vector_create(count);
-  if (joined == NULL) {
-    return NULL;
+  if (!matrixmath_internal_can_replace(values, copy_out->items, count)) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  double *behind_first = &joined->items[first->count];
-  num_copy(first->items, joined->items, first->count);
-  num_copy(second->items, behind_first, second->count);
-  return joined;
+  num_copy(values, copy_out->items, count);
+  return MATRIX_OK;
 }
 
 /** {@inheritdoc} */

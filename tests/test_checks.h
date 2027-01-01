@@ -61,7 +61,7 @@ struct refused_call {
 struct refused_result {
 
   /**
-   * The call, such as "vector_add() without the first vector".
+   * The call, such as "vector_create_sum() without the first vector".
    *
    * @var const char *name.
    */

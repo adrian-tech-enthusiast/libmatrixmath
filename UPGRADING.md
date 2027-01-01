@@ -11,6 +11,46 @@ gone, and each call with other arguments.
 Now it says which one it was, so `status == 1` finds only some of the refusals. A comparison with 0
 is still right, because `MATRIX_OK` is 0.
 
+### Names
+
+A function with `_create_` in its name makes a new object, and one that ends in `_into` writes into
+yours. The first word is the kind of object that it makes or changes.
+
+| Version 4 | Version 5 |
+|---|---|
+| `matrix_from_array(values, rows, columns)` | `matrix_create_from_array(values, rows, columns)` |
+| `vector_clone(vector)` | `vector_create_copy(vector)`; `matrix_create_copy(matrix)` is new |
+| `vector_copy(source, copy)`, `matrix_copy(source, copy)` | `vector_copy_into(source, copy)`, `matrix_copy_into(source, copy)` |
+| `matrix_cholesky_dest(a, factor)` | `matrix_cholesky_into(a, factor)` |
+| `matrix_cholesky_solve_dest(factor, b, x)` | `matrix_cholesky_solve_into(factor, b, x)` |
+| `matrix_fill_from_array(matrix, values, rows, columns)` | `matrix_copy_array_into(values, matrix, rows, columns)`: the array comes first |
+| `vector_concatenate(a, b)` | `vector_create_joined(a, b)`; `vector_join_into(a, b, joined)` is new |
+| `vector_add(a, b)`, `vector_add_dest(a, b, sums)` | `vector_create_sum(a, b)`, `vector_add_into(a, b, sums)` |
+| `vector_sub(a, b)`, `vector_sub_dest(a, b, differences)` | `vector_create_difference(a, b)`, `vector_subtract_into(a, b, differences)` |
+| `vector_hadamard_product(a, b)`, `vector_hadamard_product_dest(a, b, products)` | `vector_create_value_products(a, b)`, `vector_multiply_values_into(a, b, products)` |
+| `vector_scalar_mul(2.0, vector)`, `vector_scalar_mul_dest(2.0, vector, products)` | `vector_create_scaled(vector, 2.0)`, `vector_scale_into(vector, 2.0, products)`: the object comes first |
+| `matrix_add(a, b)`, `matrix_add_dest(a, b, sums)` | `matrix_create_sum(a, b)`, `matrix_add_into(a, b, sums)` |
+| `matrix_sub(a, b)`, `matrix_sub_dest(a, b, differences)` | `matrix_create_difference(a, b)`, `matrix_subtract_into(a, b, differences)` |
+| `matrix_mul(a, b)`, `matrix_mul_dest(a, b, product)` | `matrix_create_product(a, b)`, `matrix_multiply_into(a, b, product)` |
+| `matrix_mul_vector(matrix, vector)`, `matrix_mul_vector_dest(matrix, vector, product)` | `vector_create_matrix_product(matrix, vector)`, `matrix_multiply_vector_into(matrix, vector, product)` |
+| `matrix_scalar_mul(2.0, matrix)`, `matrix_scalar_mul_dest(2.0, matrix, products)` | `matrix_create_scaled(matrix, 2.0)`, `matrix_scale_into(matrix, 2.0, products)`: the object comes first |
+| `matrix_transpose(matrix)`, `matrix_transpose_dest(matrix, transposed)` | `matrix_create_transposed(matrix)`, `matrix_transpose_into(matrix, transposed)` |
+| `vector_walk(vector, function)`, with `double function(double value)` | `vector_change_each(vector, function, context)`, with `double function(double value, void *context)`; give NULL when it needs no context |
+
+Three functions have no successor of their own:
+
+| Version 4 | Version 5 |
+|---|---|
+| `matrix_to_vector(matrix)` | `vector_create_from_array(matrix->items, count)`. It takes any part of the array, so one row works too |
+| `vector_to_matrix(vector)` | `matrix_create_from_array(vector->items, vector->count, 1)` |
+| `vector_scalar_sub(1.0, vector)`, and the one with `_dest` | `vector_change_each()` with a function of yours, or the loop below |
+
+```c
+for (size_t i = 0; i < vector->count; i++) {
+  differences->items[i] = 1.0 - vector->items[i];
+}
+```
+
 ### Types and statuses
 
 | Version 4 | Version 5 |
@@ -18,9 +58,7 @@ is still right, because `MATRIX_OK` is 0.
 | `int` for a count, a row, a column and a position | `size_t`. Show one with `%zu` and not with `%d`, and look at each loop that counts down: a `size_t` is never below 0 |
 | `matrix->rows`, `matrix->columns` | `matrix->row_count`, `matrix->column_count`. Only the members of the struct have other names: a file of yours that has the words "rows" and "columns" stays as it is |
 | `vector_destroy(vector)`, `matrix_destroy(matrix)` | `vector_destroy(&vector)`, `matrix_destroy(&matrix)`: your pointer is NULL afterwards |
-| `if (matrix_add_dest(a, b, sums) != 0)` | `if (matrix_add_dest(a, b, sums) != MATRIX_OK)`, and `matrix_status_text()` has a sentence for the message |
-| `vector_scalar_mul(2.0, vector)`, `matrix_scalar_mul(2.0, matrix)` | `vector_scalar_mul(vector, 2.0)`, `matrix_scalar_mul(matrix, 2.0)`: the object comes first, also for the functions with `_dest` |
-| `vector_scalar_sub(2.0, vector)` | `vector_scalar_sub(vector, 2.0)`, which still is the number minus the vector |
+| `if (matrix_cholesky_dest(a, factor) != 0)` | `if (matrix_cholesky_into(a, factor) != MATRIX_OK)`, and `matrix_status_text()` has a sentence for the message |
 | `vector_has_values()` and `matrix_has_values()` gave an `int` | They give a `bool` |
 
 Four answers are different:
@@ -28,8 +66,8 @@ Four answers are different:
 | Version 4 | Version 5 |
 |---|---|
 | A refused dot product left the number as it was | The number is NaN, so that nobody goes on with an earlier one |
-| `matrix_cholesky_dest()` gave 1 for each matrix without a factor | It gives `MATRIX_NOT_FINITE` when a pivot is infinite or NaN, and `MATRIX_NOT_POSITIVE_DEFINITE` for the others |
-| `matrix_cholesky_solve_dest()` gave 1 for a wrong call and for a solution that isn't finite | It gives `MATRIX_BAD_ARGUMENT` for the one, and `MATRIX_NOT_FINITE` for the other |
+| The Cholesky factorization gave 1 for each matrix without a factor | It gives `MATRIX_NOT_FINITE` when a pivot is infinite or NaN, and `MATRIX_NOT_POSITIVE_DEFINITE` for the others |
+| The solve with a factor gave 1 for a wrong call and for a solution that isn't finite | It gives `MATRIX_BAD_ARGUMENT` for the one, and `MATRIX_NOT_FINITE` for the other |
 | A matrix or a vector with more than 2,147,483,647 values was refused | It is allowed, as long as a `size_t` can hold the number of its bytes |
 
 The library has two headers now: `matrixmath.h` includes `matrixmath_status_codes.h`. Install both.

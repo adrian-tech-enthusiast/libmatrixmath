@@ -45,16 +45,6 @@ static double square_values[] = {1.0, 2.0, 3.0, 4.0};
 static const struct matrix square = {.items = square_values, .row_count = 2, .column_count = 2};
 
 /**
- * The values of the matrix with the row [5, 6].
- */
-static double row_values[] = {5.0, 6.0};
-
-/**
- * The matrix with the row [5, 6].
- */
-static const struct matrix row = {.items = row_values, .row_count = 1, .column_count = 2};
-
-/**
  * The values of the vector [7, 8].
  */
 static double pair_values[] = {7.0, 8.0};
@@ -152,6 +142,36 @@ static enum allocator_job_result create_with_value(void *context) {
 }
 
 /**
+ * Create a vector from an array.
+ *
+ * @param void *context
+ *   Not used.
+ *
+ * @return enum allocator_job_result
+ *   How the job ended.
+ */
+static enum allocator_job_result create_vector_from_array(void *context) {
+  (void)context;
+  struct vector *result = vector_create_from_array(pair_values, 2);
+  return check_vector(result, pair_values, 2);
+}
+
+/**
+ * Copy a matrix.
+ *
+ * @param void *context
+ *   Not used.
+ *
+ * @return enum allocator_job_result
+ *   How the job ended.
+ */
+static enum allocator_job_result copy_matrix(void *context) {
+  (void)context;
+  struct matrix *result = matrix_create_copy(&square);
+  return check_matrix(result, square_values, 2, 2);
+}
+
+/**
  * Copy a vector.
  *
  * @param void *context
@@ -160,10 +180,10 @@ static enum allocator_job_result create_with_value(void *context) {
  * @return enum allocator_job_result
  *   How the job ended.
  */
-static enum allocator_job_result clone_vector(void *context) {
+static enum allocator_job_result copy_vector(void *context) {
   (void)context;
   const double expected[] = {7.0, 8.0};
-  struct vector *result = vector_clone(&pair);
+  struct vector *result = vector_create_copy(&pair);
   return check_vector(result, expected, 2);
 }
 
@@ -176,10 +196,10 @@ static enum allocator_job_result clone_vector(void *context) {
  * @return enum allocator_job_result
  *   How the job ended.
  */
-static enum allocator_job_result concatenate(void *context) {
+static enum allocator_job_result join_vectors(void *context) {
   (void)context;
   const double expected[] = {7.0, 8.0, 7.0, 8.0};
-  struct vector *result = vector_concatenate(&pair, &pair);
+  struct vector *result = vector_create_joined(&pair, &pair);
   return check_vector(result, expected, 4);
 }
 
@@ -195,7 +215,7 @@ static enum allocator_job_result concatenate(void *context) {
 static enum allocator_job_result add_vectors(void *context) {
   (void)context;
   const double expected[] = {14.0, 16.0};
-  struct vector *result = vector_add(&pair, &pair);
+  struct vector *result = vector_create_sum(&pair, &pair);
   return check_vector(result, expected, 2);
 }
 
@@ -211,7 +231,7 @@ static enum allocator_job_result add_vectors(void *context) {
 static enum allocator_job_result subtract_vectors(void *context) {
   (void)context;
   const double expected[] = {0.0, 0.0};
-  struct vector *result = vector_sub(&pair, &pair);
+  struct vector *result = vector_create_difference(&pair, &pair);
   return check_vector(result, expected, 2);
 }
 
@@ -227,7 +247,7 @@ static enum allocator_job_result subtract_vectors(void *context) {
 static enum allocator_job_result multiply_items(void *context) {
   (void)context;
   const double expected[] = {49.0, 64.0};
-  struct vector *result = vector_hadamard_product(&pair, &pair);
+  struct vector *result = vector_create_value_products(&pair, &pair);
   return check_vector(result, expected, 2);
 }
 
@@ -243,23 +263,7 @@ static enum allocator_job_result multiply_items(void *context) {
 static enum allocator_job_result scale_vector(void *context) {
   (void)context;
   const double expected[] = {14.0, 16.0};
-  struct vector *result = vector_scalar_mul(&pair, 2.0);
-  return check_vector(result, expected, 2);
-}
-
-/**
- * Subtract a vector's items from a number.
- *
- * @param void *context
- *   Not used.
- *
- * @return enum allocator_job_result
- *   How the job ended.
- */
-static enum allocator_job_result subtract_from_number(void *context) {
-  (void)context;
-  const double expected[] = {3.0, 2.0};
-  struct vector *result = vector_scalar_sub(&pair, 10.0);
+  struct vector *result = vector_create_scaled(&pair, 2.0);
   return check_vector(result, expected, 2);
 }
 
@@ -275,23 +279,7 @@ static enum allocator_job_result subtract_from_number(void *context) {
 static enum allocator_job_result multiply_by_vector(void *context) {
   (void)context;
   const double expected[] = {23.0, 53.0};
-  struct vector *result = matrix_mul_vector(&square, &pair);
-  return check_vector(result, expected, 2);
-}
-
-/**
- * Make a vector of a matrix with one row.
- *
- * @param void *context
- *   Not used.
- *
- * @return enum allocator_job_result
- *   How the job ended.
- */
-static enum allocator_job_result convert_to_vector(void *context) {
-  (void)context;
-  const double expected[] = {5.0, 6.0};
-  struct vector *result = matrix_to_vector(&row);
+  struct vector *result = vector_create_matrix_product(&square, &pair);
   return check_vector(result, expected, 2);
 }
 
@@ -323,7 +311,7 @@ static enum allocator_job_result create_matrix(void *context) {
 static enum allocator_job_result create_from_array(void *context) {
   (void)context;
   const double values[] = {1.0, 2.0};
-  struct matrix *result = matrix_from_array(values, 1, 2);
+  struct matrix *result = matrix_create_from_array(values, 1, 2);
   return check_matrix(result, values, 1, 2);
 }
 
@@ -339,7 +327,7 @@ static enum allocator_job_result create_from_array(void *context) {
 static enum allocator_job_result add_matrices(void *context) {
   (void)context;
   const double expected[] = {2.0, 4.0, 6.0, 8.0};
-  struct matrix *result = matrix_add(&square, &square);
+  struct matrix *result = matrix_create_sum(&square, &square);
   return check_matrix(result, expected, 2, 2);
 }
 
@@ -355,7 +343,7 @@ static enum allocator_job_result add_matrices(void *context) {
 static enum allocator_job_result subtract_matrices(void *context) {
   (void)context;
   const double expected[] = {0.0, 0.0, 0.0, 0.0};
-  struct matrix *result = matrix_sub(&square, &square);
+  struct matrix *result = matrix_create_difference(&square, &square);
   return check_matrix(result, expected, 2, 2);
 }
 
@@ -371,7 +359,7 @@ static enum allocator_job_result subtract_matrices(void *context) {
 static enum allocator_job_result multiply_matrices(void *context) {
   (void)context;
   const double expected[] = {7.0, 10.0, 15.0, 22.0};
-  struct matrix *result = matrix_mul(&square, &square);
+  struct matrix *result = matrix_create_product(&square, &square);
   return check_matrix(result, expected, 2, 2);
 }
 
@@ -387,7 +375,7 @@ static enum allocator_job_result multiply_matrices(void *context) {
 static enum allocator_job_result scale_matrix(void *context) {
   (void)context;
   const double expected[] = {2.0, 4.0, 6.0, 8.0};
-  struct matrix *result = matrix_scalar_mul(&square, 2.0);
+  struct matrix *result = matrix_create_scaled(&square, 2.0);
   return check_matrix(result, expected, 2, 2);
 }
 
@@ -403,24 +391,8 @@ static enum allocator_job_result scale_matrix(void *context) {
 static enum allocator_job_result transpose_matrix(void *context) {
   (void)context;
   const double expected[] = {1.0, 3.0, 2.0, 4.0};
-  struct matrix *result = matrix_transpose(&square);
+  struct matrix *result = matrix_create_transposed(&square);
   return check_matrix(result, expected, 2, 2);
-}
-
-/**
- * Make a matrix with one column of a vector.
- *
- * @param void *context
- *   Not used.
- *
- * @return enum allocator_job_result
- *   How the job ended.
- */
-static enum allocator_job_result convert_to_matrix(void *context) {
-  (void)context;
-  const double expected[] = {7.0, 8.0};
-  struct matrix *result = vector_to_matrix(&pair);
-  return check_matrix(result, expected, 2, 1);
 }
 
 /**
@@ -449,23 +421,22 @@ struct memory_case {
 static const struct memory_case memory_cases[] = {
   {"vector_create()", create_vector},
   {"vector_create_with_value()", create_with_value},
-  {"vector_clone()", clone_vector},
-  {"vector_concatenate()", concatenate},
-  {"vector_add()", add_vectors},
-  {"vector_sub()", subtract_vectors},
-  {"vector_hadamard_product()", multiply_items},
-  {"vector_scalar_mul()", scale_vector},
-  {"vector_scalar_sub()", subtract_from_number},
-  {"matrix_mul_vector()", multiply_by_vector},
-  {"matrix_to_vector()", convert_to_vector},
+  {"vector_create_from_array()", create_vector_from_array},
+  {"vector_create_copy()", copy_vector},
+  {"vector_create_joined()", join_vectors},
+  {"vector_create_sum()", add_vectors},
+  {"vector_create_difference()", subtract_vectors},
+  {"vector_create_value_products()", multiply_items},
+  {"vector_create_scaled()", scale_vector},
+  {"vector_create_matrix_product()", multiply_by_vector},
   {"matrix_create()", create_matrix},
-  {"matrix_from_array()", create_from_array},
-  {"matrix_add()", add_matrices},
-  {"matrix_sub()", subtract_matrices},
-  {"matrix_mul()", multiply_matrices},
-  {"matrix_scalar_mul()", scale_matrix},
-  {"matrix_transpose()", transpose_matrix},
-  {"vector_to_matrix()", convert_to_matrix},
+  {"matrix_create_from_array()", create_from_array},
+  {"matrix_create_copy()", copy_matrix},
+  {"matrix_create_sum()", add_matrices},
+  {"matrix_create_difference()", subtract_matrices},
+  {"matrix_create_product()", multiply_matrices},
+  {"matrix_create_scaled()", scale_matrix},
+  {"matrix_create_transposed()", transpose_matrix},
 };
 
 /**
@@ -598,16 +569,16 @@ static size_t check_refused_vector_sizes(void) {
  * @return size_t
  *   The number of failures.
  */
-static size_t check_largest_concatenation(void) {
+static size_t check_largest_joined(void) {
   struct allocator_counter *counter = allocator_counter_of_program();
   const struct vector longer = {.items = pair_values, .count = SIZE_MAX / sizeof(double) - 2};
   size_t earlier_count = allocator_counter_calls(counter);
   allocator_counter_fail_from(counter, 1);
-  struct vector *result = vector_concatenate(&longer, &pair);
+  struct vector *result = vector_create_joined(&longer, &pair);
   allocator_counter_fail_none(counter);
   size_t request_count = allocator_counter_calls(counter) - earlier_count;
   vector_destroy(&result);
-  return unit_test_report("vector_concatenate() to as many values as memory can have", "asks for the memory", request_count == 1);
+  return unit_test_report("vector_create_joined() to as many values as memory can have", "asks for the memory", request_count == 1);
 }
 
 /** {@inheritdoc} */
@@ -615,6 +586,6 @@ size_t run_allocation_unit_tests(void) {
   size_t failure_count = check_missing_memory();
   failure_count += check_matrix_sizes();
   failure_count += check_refused_vector_sizes();
-  failure_count += check_largest_concatenation();
+  failure_count += check_largest_joined();
   return failure_count;
 }

@@ -50,4 +50,21 @@ bool vector_internal_has_same_size(const struct vector *first, const struct vect
  */
 bool vector_internal_can_take_results(const struct vector *results, const struct vector *operand);
 
+/**
+ * Tell whether a vector can take the values of two others. It can't be one of them, because it is
+ * longer than both.
+ *
+ * @param const struct vector *first
+ *   The first vector, or NULL.
+ * @param const struct vector *second
+ *   The second vector, or NULL.
+ * @param const struct vector *joined
+ *   The vector for the values of both, or NULL.
+ *
+ * @return bool
+ *   True when all have values, the third one as many as the others together, and it shares no
+ *   memory with them.
+ */
+bool vector_internal_can_take_both(const struct vector *first, const struct vector *second, const struct vector *joined);
+
 #endif // VECTOR_LAYOUT_H

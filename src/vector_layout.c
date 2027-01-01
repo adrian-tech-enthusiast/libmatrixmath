@@ -20,6 +20,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <allocator_overlap.h>
 #include "values.h"
 #include "vector_layout.h"
 
@@ -36,6 +37,24 @@ bool vector_internal_has_same_size(const struct vector *first, const struct vect
 /** {@inheritdoc} */
 bool vector_internal_can_take_results(const struct vector *results, const struct vector *operand) {
   return vector_internal_has_same_size(results, operand) && matrixmath_internal_can_replace(operand->items, results->items, results->count);
+}
+
+/** {@inheritdoc} */
+bool vector_internal_can_take_both(const struct vector *first, const struct vector *second, const struct vector *joined) {
+  if (!vector_has_values(first) || !vector_has_values(second) || !vector_has_values(joined)) {
+    return false;
+  }
+
+  // The sum always fits: a count of values has at most an eighth of the largest size_t.
+  if (joined->count != first->count + second->count) {
+    return false;
+  }
+  const struct allocator_block blocks[] = {
+    allocator_read_doubles(first->items, first->count),
+    allocator_read_doubles(second->items, second->count),
+    allocator_written_doubles(joined->items, joined->count),
+  };
+  return allocator_are_apart(blocks, sizeof(blocks) / sizeof(blocks[0]));
 }
 
 /** {@inheritdoc} */

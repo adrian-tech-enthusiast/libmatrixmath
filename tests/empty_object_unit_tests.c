@@ -56,15 +56,18 @@ struct question {
 };
 
 /**
- * Give back a value as it is; the callback for vector_walk().
+ * Give back a value as it is; the callback for vector_change_each().
  *
  * @param double value
  *   The value.
+ * @param void *context
+ *   Not used.
  *
  * @return double
  *   The same value.
  */
-static double keep_value(double value) {
+static double keep_value(double value, void *context) {
+  (void)context;
   return value;
 }
 
@@ -80,14 +83,15 @@ static size_t check_vector_statuses(void) {
   double product = EARLIER_VALUE;
   const struct refused_call calls[] = {
     {"vector_fill() without values", vector_fill(&empty, 1.0)},
-    {"vector_copy() without values", vector_copy(&empty, &dest)},
-    {"vector_walk() without values", vector_walk(&empty, keep_value)},
+    {"vector_copy_into() without values", vector_copy_into(&empty, &dest)},
+    {"vector_copy_array_into() without values", vector_copy_array_into(&product, &empty, 0)},
+    {"vector_join_into() without values", vector_join_into(&empty, &empty, &dest)},
+    {"vector_change_each() without values", vector_change_each(&empty, keep_value, NULL)},
     {"vector_dot_product() without values", vector_dot_product(&empty, &dest, &product)},
-    {"vector_add_dest() without values", vector_add_dest(&empty, &empty, &dest)},
-    {"vector_sub_dest() without values", vector_sub_dest(&empty, &empty, &dest)},
-    {"vector_hadamard_product_dest() without values", vector_hadamard_product_dest(&empty, &empty, &dest)},
-    {"vector_scalar_mul_dest() without values", vector_scalar_mul_dest(&empty, 2.0, &dest)},
-    {"vector_scalar_sub_dest() without values", vector_scalar_sub_dest(&empty, 2.0, &dest)},
+    {"vector_add_into() without values", vector_add_into(&empty, &empty, &dest)},
+    {"vector_subtract_into() without values", vector_subtract_into(&empty, &empty, &dest)},
+    {"vector_multiply_values_into() without values", vector_multiply_values_into(&empty, &empty, &dest)},
+    {"vector_scale_into() without values", vector_scale_into(&empty, 2.0, &dest)},
   };
   size_t failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
   bool is_nan = isnan(product);
@@ -107,17 +111,15 @@ static size_t check_vector_results(void) {
   double value = 1.0;
   const struct vector one = {.items = &value, .count = 1};
   const struct refused_result results[] = {
-    {"vector_add() without values", vector_add(&empty, &empty)},
-    {"vector_sub() without values", vector_sub(&empty, &empty)},
-    {"vector_hadamard_product() without values", vector_hadamard_product(&empty, &empty)},
-    {"vector_scalar_mul() without values", vector_scalar_mul(&empty, 2.0)},
-    {"vector_scalar_sub() without values", vector_scalar_sub(&empty, 2.0)},
-    {"vector_clone() without values", vector_clone(&empty)},
-    {"vector_concatenate() with an empty first vector", vector_concatenate(&empty, &one)},
-    {"vector_concatenate() with an empty second vector", vector_concatenate(&one, &empty)},
+    {"vector_create_sum() without values", vector_create_sum(&empty, &empty)},
+    {"vector_create_difference() without values", vector_create_difference(&empty, &empty)},
+    {"vector_create_value_products() without values", vector_create_value_products(&empty, &empty)},
+    {"vector_create_scaled() without values", vector_create_scaled(&empty, 2.0)},
+    {"vector_create_copy() without values", vector_create_copy(&empty)},
+    {"vector_create_joined() with an empty first vector", vector_create_joined(&empty, &one)},
+    {"vector_create_joined() with an empty second vector", vector_create_joined(&one, &empty)},
     {"vector_get() without values", vector_get(&empty, 0)},
     {"vector_set() without values", vector_set(&empty, 0, 1.0)},
-    {"vector_to_matrix() without values", vector_to_matrix(&empty)},
   };
   return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
@@ -141,16 +143,16 @@ static size_t check_matrix_statuses(void) {
     {"matrix_fill() without values", matrix_fill(&empty, 1.0)},
     {"matrix_fill() with rows and no columns", matrix_fill(&without_columns, 1.0)},
     {"matrix_fill() with columns and no rows", matrix_fill(&without_rows, 1.0)},
-    {"matrix_fill_from_array() without values", matrix_fill_from_array(&empty, &value, 0, 0)},
-    {"matrix_copy() without values", matrix_copy(&empty, &dest)},
-    {"matrix_add_dest() without values", matrix_add_dest(&empty, &empty, &dest)},
-    {"matrix_sub_dest() without values", matrix_sub_dest(&empty, &empty, &dest)},
-    {"matrix_mul_dest() without values", matrix_mul_dest(&empty, &empty, &dest)},
-    {"matrix_scalar_mul_dest() without values", matrix_scalar_mul_dest(&empty, 2.0, &dest)},
-    {"matrix_mul_vector_dest() without values", matrix_mul_vector_dest(&empty, &b, &solution)},
-    {"matrix_transpose_dest() without values", matrix_transpose_dest(&empty, &dest)},
-    {"matrix_cholesky_dest() without values", matrix_cholesky_dest(&empty, &dest)},
-    {"matrix_cholesky_solve_dest() without values", matrix_cholesky_solve_dest(&empty, &b, &solution)},
+    {"matrix_copy_array_into() without values", matrix_copy_array_into(&value, &empty, 0, 0)},
+    {"matrix_copy_into() without values", matrix_copy_into(&empty, &dest)},
+    {"matrix_add_into() without values", matrix_add_into(&empty, &empty, &dest)},
+    {"matrix_subtract_into() without values", matrix_subtract_into(&empty, &empty, &dest)},
+    {"matrix_multiply_into() without values", matrix_multiply_into(&empty, &empty, &dest)},
+    {"matrix_scale_into() without values", matrix_scale_into(&empty, 2.0, &dest)},
+    {"matrix_multiply_vector_into() without values", matrix_multiply_vector_into(&empty, &b, &solution)},
+    {"matrix_transpose_into() without values", matrix_transpose_into(&empty, &dest)},
+    {"matrix_cholesky_into() without values", matrix_cholesky_into(&empty, &dest)},
+    {"matrix_cholesky_solve_into() without values", matrix_cholesky_solve_into(&empty, &b, &solution)},
   };
   return check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
 }
@@ -165,13 +167,12 @@ static size_t check_matrix_results(void) {
   struct matrix empty = {.row_count = 0};
   const struct vector no_values = {.count = 0};
   const struct refused_result results[] = {
-    {"matrix_add() without values", matrix_add(&empty, &empty)},
-    {"matrix_sub() without values", matrix_sub(&empty, &empty)},
-    {"matrix_mul() without values", matrix_mul(&empty, &empty)},
-    {"matrix_scalar_mul() without values", matrix_scalar_mul(&empty, 2.0)},
-    {"matrix_mul_vector() without values", matrix_mul_vector(&empty, &no_values)},
-    {"matrix_transpose() without values", matrix_transpose(&empty)},
-    {"matrix_to_vector() without values", matrix_to_vector(&empty)},
+    {"matrix_create_sum() without values", matrix_create_sum(&empty, &empty)},
+    {"matrix_create_difference() without values", matrix_create_difference(&empty, &empty)},
+    {"matrix_create_product() without values", matrix_create_product(&empty, &empty)},
+    {"matrix_create_scaled() without values", matrix_create_scaled(&empty, 2.0)},
+    {"vector_create_matrix_product() without values", vector_create_matrix_product(&empty, &no_values)},
+    {"matrix_create_transposed() without values", matrix_create_transposed(&empty)},
     {"matrix_get() without values", matrix_get(&empty, 0, 0)},
     {"matrix_set() without values", matrix_set(&empty, 0, 0, 1.0)},
   };
@@ -216,20 +217,21 @@ static size_t check_missing_arrays(void) {
   const struct refused_call calls[] = {
     {"vector_fill() with an array and a count of 0", vector_fill(&empty, 1.0)},
     {"vector_fill() without an array", vector_fill(&vector, 1.0)},
-    {"vector_copy() without an array to write", vector_copy(&three, &vector)},
-    {"vector_copy() without an array to read", vector_copy(&vector, &vector)},
+    {"vector_copy_into() without an array to write", vector_copy_into(&three, &vector)},
+    {"vector_copy_into() without an array to read", vector_copy_into(&vector, &vector)},
     {"matrix_fill() without an array", matrix_fill(&matrix, 1.0)},
-    {"matrix_copy() without an array to write", matrix_copy(&wide, &matrix)},
-    {"matrix_copy() without an array to read", matrix_copy(&matrix, &matrix)},
-    {"matrix_cholesky_solve_dest() without the array of the factor", matrix_cholesky_solve_dest(&factor, &pair, &pair)},
+    {"matrix_copy_into() without an array to write", matrix_copy_into(&wide, &matrix)},
+    {"matrix_copy_into() without an array to read", matrix_copy_into(&matrix, &matrix)},
+    {"matrix_cholesky_solve_into() without the array of the factor", matrix_cholesky_solve_into(&factor, &pair, &pair)},
   };
   const struct refused_result results[] = {
     {"vector_get() without an array", vector_get(&vector, 0)},
     {"vector_set() without an array", vector_set(&vector, 0, 1.0)},
-    {"vector_clone() without an array", vector_clone(&vector)},
+    {"vector_create_copy() without an array", vector_create_copy(&vector)},
+    {"matrix_create_copy() without an array", matrix_create_copy(&matrix)},
     {"matrix_get() without an array", matrix_get(&matrix, 0, 0)},
     {"matrix_set() without an array", matrix_set(&matrix, 0, 0, 1.0)},
-    {"matrix_transpose() without an array", matrix_transpose(&matrix)},
+    {"matrix_create_transposed() without an array", matrix_create_transposed(&matrix)},
   };
   size_t failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
   failure_count += check_refused_results(results, sizeof(results) / sizeof(results[0]));

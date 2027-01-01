@@ -15,7 +15,7 @@
 
 /**
  * @file vector_operations.c
- * @brief Calculate with vectors.
+ * @brief Calculate with vectors, and join them.
  */
 
 #include <math.h>
@@ -25,19 +25,19 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-struct vector* vector_add(const struct vector *first, const struct vector *second) {
+struct vector* vector_create_sum(const struct vector *first, const struct vector *second) {
   if (!vector_has_values(first)) {
     return NULL;
   }
   struct vector *sums = vector_create(first->count);
-  if (vector_add_dest(first, second, sums) != MATRIX_OK) {
+  if (vector_add_into(first, second, sums) != MATRIX_OK) {
     vector_destroy(&sums);
   }
   return sums;
 }
 
 /** {@inheritdoc} */
-enum matrix_status vector_add_dest(const struct vector *first, const struct vector *second, struct vector *sums_out) {
+enum matrix_status vector_add_into(const struct vector *first, const struct vector *second, struct vector *sums_out) {
   if (!vector_internal_can_take_results(sums_out, first) || !vector_internal_can_take_results(sums_out, second)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -46,19 +46,19 @@ enum matrix_status vector_add_dest(const struct vector *first, const struct vect
 }
 
 /** {@inheritdoc} */
-struct vector* vector_sub(const struct vector *first, const struct vector *second) {
+struct vector* vector_create_difference(const struct vector *first, const struct vector *second) {
   if (!vector_has_values(first)) {
     return NULL;
   }
   struct vector *differences = vector_create(first->count);
-  if (vector_sub_dest(first, second, differences) != MATRIX_OK) {
+  if (vector_subtract_into(first, second, differences) != MATRIX_OK) {
     vector_destroy(&differences);
   }
   return differences;
 }
 
 /** {@inheritdoc} */
-enum matrix_status vector_sub_dest(const struct vector *first, const struct vector *second, struct vector *differences_out) {
+enum matrix_status vector_subtract_into(const struct vector *first, const struct vector *second, struct vector *differences_out) {
   if (!vector_internal_can_take_results(differences_out, first) || !vector_internal_can_take_results(differences_out, second)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -80,19 +80,19 @@ enum matrix_status vector_dot_product(const struct vector *first, const struct v
 }
 
 /** {@inheritdoc} */
-struct vector* vector_hadamard_product(const struct vector *first, const struct vector *second) {
+struct vector* vector_create_value_products(const struct vector *first, const struct vector *second) {
   if (!vector_has_values(first)) {
     return NULL;
   }
   struct vector *products = vector_create(first->count);
-  if (vector_hadamard_product_dest(first, second, products) != MATRIX_OK) {
+  if (vector_multiply_values_into(first, second, products) != MATRIX_OK) {
     vector_destroy(&products);
   }
   return products;
 }
 
 /** {@inheritdoc} */
-enum matrix_status vector_hadamard_product_dest(const struct vector *first, const struct vector *second, struct vector *products_out) {
+enum matrix_status vector_multiply_values_into(const struct vector *first, const struct vector *second, struct vector *products_out) {
   if (!vector_internal_can_take_results(products_out, first) || !vector_internal_can_take_results(products_out, second)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -101,19 +101,19 @@ enum matrix_status vector_hadamard_product_dest(const struct vector *first, cons
 }
 
 /** {@inheritdoc} */
-struct vector* vector_scalar_mul(const struct vector *vector, double factor) {
+struct vector* vector_create_scaled(const struct vector *vector, double factor) {
   if (!vector_has_values(vector)) {
     return NULL;
   }
   struct vector *products = vector_create(vector->count);
-  if (vector_scalar_mul_dest(vector, factor, products) != MATRIX_OK) {
+  if (vector_scale_into(vector, factor, products) != MATRIX_OK) {
     vector_destroy(&products);
   }
   return products;
 }
 
 /** {@inheritdoc} */
-enum matrix_status vector_scalar_mul_dest(const struct vector *vector, double factor, struct vector *products_out) {
+enum matrix_status vector_scale_into(const struct vector *vector, double factor, struct vector *products_out) {
   if (!vector_internal_can_take_results(products_out, vector)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -122,35 +122,37 @@ enum matrix_status vector_scalar_mul_dest(const struct vector *vector, double fa
 }
 
 /** {@inheritdoc} */
-struct vector* vector_scalar_sub(const struct vector *vector, double number) {
-  if (!vector_has_values(vector)) {
-    return NULL;
-  }
-  struct vector *differences = vector_create(vector->count);
-  if (vector_scalar_sub_dest(vector, number, differences) != MATRIX_OK) {
-    vector_destroy(&differences);
-  }
-  return differences;
-}
-
-/** {@inheritdoc} */
-enum matrix_status vector_scalar_sub_dest(const struct vector *vector, double number, struct vector *differences_out) {
-  if (!vector_internal_can_take_results(differences_out, vector)) {
+enum matrix_status vector_join_into(const struct vector *first, const struct vector *second, struct vector *joined_out) {
+  if (!vector_internal_can_take_both(first, second, joined_out)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  for (size_t i = 0; i < vector->count; i++) {
-    differences_out->items[i] = number - vector->items[i];
-  }
+  double *behind_first = &joined_out->items[first->count];
+  num_copy(first->items, joined_out->items, first->count);
+  num_copy(second->items, behind_first, second->count);
   return MATRIX_OK;
 }
 
 /** {@inheritdoc} */
-enum matrix_status vector_walk(struct vector *vector, vector_walk_function change) {
+struct vector* vector_create_joined(const struct vector *first, const struct vector *second) {
+  if (!vector_has_values(first) || !vector_has_values(second)) {
+    return NULL;
+  }
+
+  // The sum always fits, but its bytes may not: vector_create() refuses it then.
+  struct vector *joined = vector_create(first->count + second->count);
+  if (vector_join_into(first, second, joined) != MATRIX_OK) {
+    vector_destroy(&joined);
+  }
+  return joined;
+}
+
+/** {@inheritdoc} */
+enum matrix_status vector_change_each(struct vector *vector, vector_change_function change, void *context) {
   if (!vector_has_values(vector) || change == NULL) {
     return MATRIX_BAD_ARGUMENT;
   }
   for (size_t i = 0; i < vector->count; i++) {
-    vector->items[i] = change(vector->items[i]);
+    vector->items[i] = change(vector->items[i], context);
   }
   return MATRIX_OK;
 }

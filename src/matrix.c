@@ -46,7 +46,7 @@ struct matrix* matrix_create(size_t row_count, size_t column_count) {
 }
 
 /** {@inheritdoc} */
-struct matrix* matrix_from_array(const double *values, size_t row_count, size_t column_count) {
+struct matrix* matrix_create_from_array(const double *values, size_t row_count, size_t column_count) {
   if (values == NULL) {
     return NULL;
   }
@@ -69,7 +69,7 @@ enum matrix_status matrix_fill(struct matrix *matrix, double value) {
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_fill_from_array(struct matrix *copy_out, const double *values, size_t row_count, size_t column_count) {
+enum matrix_status matrix_copy_array_into(const double *values, struct matrix *copy_out, size_t row_count, size_t column_count) {
   if (!matrix_has_values(copy_out) || values == NULL) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -85,13 +85,21 @@ enum matrix_status matrix_fill_from_array(struct matrix *copy_out, const double 
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_copy(const struct matrix *source, struct matrix *copy_out) {
+enum matrix_status matrix_copy_into(const struct matrix *source, struct matrix *copy_out) {
   if (!matrix_internal_can_take_results(copy_out, source)) {
     return MATRIX_BAD_ARGUMENT;
   }
   size_t count = matrix_internal_count_values(source);
   num_copy(source->items, copy_out->items, count);
   return MATRIX_OK;
+}
+
+/** {@inheritdoc} */
+struct matrix* matrix_create_copy(const struct matrix *source) {
+  if (!matrix_has_values(source)) {
+    return NULL;
+  }
+  return matrix_create_from_array(source->items, source->row_count, source->column_count);
 }
 
 /** {@inheritdoc} */
