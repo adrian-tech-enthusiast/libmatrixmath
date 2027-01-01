@@ -52,6 +52,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 #include "matrixmath_status_codes.h"
 
 /**
@@ -438,26 +439,24 @@ enum matrix_status vector_dot_product(const struct vector *first, const struct v
 enum matrix_status vector_change_each(struct vector *vector, vector_change_function change, void *context);
 
 /**
- * Print the values of a vector to the standard output, inside of a line: the program prints what
- * stands in front of them and behind them.
+ * Write the values of a vector to a stream, for a person who looks at them.
  *
- * The text is "[4.0000000000000, 3.0000000000000]". Each value is rounded to 13 decimals, so a very
- * small one is printed as 0. A write that fails isn't told. After setlocale(), the decimal sign is
- * that of the language, which may be a comma too.
- *
- * @param const struct vector *vector
- *   The vector, or NULL, which prints nothing.
- */
-void vector_print_values(const struct vector *vector);
-
-/**
- * Print a vector on a line of its own, for a look at its values. The line is the text of
- * vector_print_values().
+ * The text is "[4.0000000000000, 3.0000000000000]", without a line break, so the program can write
+ * something in front of it and behind it. Each value is rounded to 13 decimals, so a very small one
+ * is written as 0. After setlocale(), the decimal sign is that of the language, which may be a
+ * comma too.
  *
  * @param const struct vector *vector
- *   The vector, or NULL, which prints nothing.
+ *   The vector.
+ * @param FILE *stream
+ *   The stream, such as stdout.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK. MATRIX_BAD_ARGUMENT when there is no vector or no stream. MATRIX_WRITE_FAILED when
+ *   the stream didn't take all of the text. A stream keeps the last part of its text for a while,
+ *   so a full disk can show only when the program calls fflush() or fclose().
  */
-void vector_print(const struct vector *vector);
+enum matrix_status vector_write_text(const struct vector *vector, FILE *stream);
 
 /**
  * Free a vector and its values, and set the pointer of the program to NULL.
@@ -878,16 +877,21 @@ enum matrix_status matrix_cholesky_into(const struct matrix *matrix, struct matr
 enum matrix_status matrix_cholesky_solve_into(const struct matrix *factor, const struct vector *right_side, struct vector *solution_out);
 
 /**
- * Print a matrix to the standard output, for a look at its values.
+ * Write the values of a matrix to a stream, for a person who looks at them.
  *
- * Each row has a line of its own, between a line "[" and a line "]". Each value is rounded to 13
- * decimals, so a very small one is printed as 0. A write that fails isn't told. After setlocale(),
- * the decimal sign is that of the language.
+ * Each row has a line of its own, between a line "[" and the "]" at the end. Behind that stands no
+ * line break, as in vector_write_text(), whose values look the same.
  *
  * @param const struct matrix *matrix
- *   The matrix, or NULL, which prints nothing.
+ *   The matrix.
+ * @param FILE *stream
+ *   The stream, such as stdout.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK. MATRIX_BAD_ARGUMENT when there is no matrix or no stream. MATRIX_WRITE_FAILED when
+ *   the stream didn't take all of the text, as for vector_write_text().
  */
-void matrix_print(const struct matrix *matrix);
+enum matrix_status matrix_write_text(const struct matrix *matrix, FILE *stream);
 
 /**
  * Free a matrix and its values, and set the pointer of the program to NULL.

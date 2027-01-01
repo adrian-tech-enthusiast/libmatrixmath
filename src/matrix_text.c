@@ -14,40 +14,46 @@
 */
 
 /**
- * @file matrix_print.c
- * @brief Print a matrix to the standard output, for a look at its values.
+ * @file matrix_text.c
+ * @brief Write a matrix to a stream, for a person who looks at its values.
  */
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include "../include/matrixmath.h"
-#include "matrix_layout.h"
 
 /**
- * Print one row on a line of its own.
+ * Write one row on a line of its own.
  *
  * @param const double *values
  *   The values of the row.
  * @param size_t count
  *   The number of values.
+ * @param FILE *stream
+ *   The stream.
+ *
+ * @return bool
+ *   True when the stream took all of the line. Nothing follows a part that it didn't take.
  */
-static void print_row(const double *values, size_t count) {
-  printf(" [");
-  for (size_t i = 0; i < count; i++) {
-    printf(" %.13f ", values[i]);
+static bool write_row(const double *values, size_t count, FILE *stream) {
+  bool is_written = (fprintf(stream, " [") >= 0);
+  for (size_t i = 0; i < count && is_written; i++) {
+    is_written = (fprintf(stream, " %.13f ", values[i]) >= 0);
   }
-  printf("]\n");
+  return is_written && fprintf(stream, "]\n") >= 0;
 }
 
 /** {@inheritdoc} */
-void matrix_print(const struct matrix *matrix) {
-  if (!matrix_has_values(matrix)) {
-    return;
+enum matrix_status matrix_write_text(const struct matrix *matrix, FILE *stream) {
+  if (!matrix_has_values(matrix) || stream == NULL) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  printf("[\n");
-  for (size_t row = 0; row < matrix->row_count; row++) {
-    const double *values = &matrix->items[row * matrix->column_count];
-    print_row(values, matrix->column_count);
+  bool is_written = (fprintf(stream, "[\n") >= 0);
+  for (size_t row = 0; row < matrix->row_count && is_written; row++) {
+    const double *values = matrix_view_row(matrix, row);
+    is_written = write_row(values, matrix->column_count, stream);
   }
-  printf("]\n");
+  is_written = is_written && fprintf(stream, "]") >= 0;
+  return is_written ? MATRIX_OK : MATRIX_WRITE_FAILED;
 }
