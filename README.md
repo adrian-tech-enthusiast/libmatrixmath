@@ -65,13 +65,13 @@ The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
 install version 4.4.0:
 
-1. Download the library and its two headers:
+1. Download the library and its three headers:
 
    ```bash
    VERSION=v4.4.0
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so.4 -o /usr/local/lib/libmatrixmath.so.4
    sudo ln -sf libmatrixmath.so.4 /usr/local/lib/libmatrixmath.so
-   for header in matrixmath matrixmath_status_codes; do
+   for header in matrixmath matrixmath_rows matrixmath_status_codes; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done
    ```
@@ -221,6 +221,60 @@ Two mistakes look like right calls, and no function can notice them:
 - **A matrix that is factored twice,** as with a second `matrix_cholesky_into(&a, &a)`: it gives a
   factor of the factor.
 
+### Fit a line
+
+A fit of weights needs sums over the rows of a table. Their functions are in a header of their own,
+and take plain arrays, so a part of a longer table needs no copy. This program looks for the line
+y = a + b x that comes closest to four points:
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <matrixmath.h>
+#include <matrixmath_rows.h>
+
+/**
+ * Find a and b with the method of least squares: X^T X times the two is X^T y.
+ *
+ * @return int
+ *   EXIT_SUCCESS, or EXIT_FAILURE when there is no such line.
+ */
+int main(void) {
+  // One row for each point: a 1 for a, and its x for b.
+  const double points[] = {1, 1, 1, 2, 1, 3, 1, 4};
+  const double y_values[] = {3.1, 4.9, 7.2, 8.8};
+  const double weights[] = {1, 1, 1, 1};
+  const struct matrix_rows rows = {.values = points, .row_count = 4, .column_count = 2};
+
+  // Both functions add to what stands in the sums. So these begin with 0, and a second table could
+  // follow the first one.
+  double square_values[4] = {0};
+  double line_values[2] = {0};
+  enum matrix_status squares_status = matrix_rows_add_squares(&rows, weights, square_values);
+  enum matrix_status products_status = matrix_rows_add_multiples(&rows, y_values, line_values);
+  if (squares_status != MATRIX_OK || products_status != MATRIX_OK) {
+    return EXIT_FAILURE;
+  }
+
+  // The factor takes the place of X^T X, and the solution that of X^T y.
+  struct matrix squares = {.items = square_values, .row_count = 2, .column_count = 2};
+  struct vector line = {.items = line_values, .count = 2};
+  enum matrix_status factor_status = matrix_cholesky_into(&squares, &squares);
+  enum matrix_status line_status = matrix_cholesky_solve_into(&squares, &line, &line);
+  if (factor_status != MATRIX_OK || line_status != MATRIX_OK) {
+    return EXIT_FAILURE;
+  }
+  printf("y = %g + %g x\n", line_values[0], line_values[1]);
+  return EXIT_SUCCESS;
+}
+```
+
+It prints the line:
+
+```text
+y = 1.15 + 1.94 x
+```
+
 ### Compiling
 
 Save an example as `my_program.c`, and link it with both libraries:
@@ -263,6 +317,15 @@ on:
 | `vector_destroy()`, `matrix_destroy()` | free an object, and set your pointer to it to NULL |
 | `matrix_status_text()` | give the sentence for a status |
 
+Three more functions are in [`include/matrixmath_rows.h`](include/matrixmath_rows.h). They take the
+rows of a table as a plain array, and give the same bits as a plain loop:
+
+| Function | What it does |
+|---|---|
+| `matrix_rows_multiply_vector_into()` | multiply each row by a vector, such as the weights of a model |
+| `matrix_rows_add_multiples()` | add up the rows, each times a factor of its own, such as for a gradient |
+| `matrix_rows_add_squares()` | add up the products of each row with itself, each times a factor of its own: the lower triangle that `matrix_cholesky_into()` reads |
+
 The first word of a name is the kind of object that it makes or changes. So
 `vector_create_matrix_product()` gives a vector. Where a row has two functions, both calculate the
 same: the first one writes into your object, which is its last argument, and returns a status. The
@@ -285,9 +348,9 @@ new object or a place, or NULL. An `enum matrix_status` says how a call ended, a
 A vector and a matrix hold their values in one array each, a matrix row after row, which is called
 row-major order. So the same loops work for both. They come from
 [libnum](https://github.com/adrian-tech-enthusiast/libnum), one header with small functions for
-numbers, which is compiled into this library. Three loops are its own: the one that calls your
-function, the transposed matrix, and the second half of the solution with a factor. Each file calls
-only those above it in this table:
+numbers, which is compiled into this library. Four loops are its own: the one that calls your
+function, the one that multiplies four rows by a vector side by side, the transposed matrix, and the
+second half of the solution with a factor. Each file calls only those above it in this table:
 
 | File in `src/` | Its part |
 |---|---|
@@ -295,6 +358,7 @@ only those above it in this table:
 | `values.c` | whether memory can hold so many values, whether a result may take the place of an operand, and what the library assumes about a `double` |
 | `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
+| `matrix_rows.c` | the three sums over the rows of a table; the product of a matrix and a vector is one of them |
 | `vector_operations.c`, `matrix_operations.c` | calculate with them, and join two vectors |
 | `matrix_cholesky.c` | factor a matrix, and solve A x = b with the factor |
 | `vector_text.c`, `matrix_text.c` | write them to a stream |

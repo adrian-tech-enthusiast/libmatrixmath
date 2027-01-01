@@ -30,6 +30,7 @@
 #include "operation_refusal_unit_tests.h"
 #include "overlap_unit_tests.h"
 #include "rounding_unit_tests.h"
+#include "rows_unit_tests.h"
 #include "status_unit_tests.h"
 #include "text_unit_tests.h"
 #include "vector_operation_unit_tests.h"
@@ -47,6 +48,7 @@ int main(void) {
     {"operations with vectors", run_vector_operation_unit_tests, NULL},
     {"matrices", run_matrix_unit_tests, NULL},
     {"operations with matrices", run_matrix_operation_unit_tests, NULL},
+    {"sums over the rows of a table", run_rows_unit_tests, NULL},
     {"the Cholesky factorization", run_cholesky_factor_unit_tests, NULL},
     {"the solve with a Cholesky factor", run_cholesky_solution_unit_tests, NULL},
     {"numbers that round", run_rounding_unit_tests, NULL},

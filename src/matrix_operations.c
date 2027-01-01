@@ -23,6 +23,7 @@
 #include <allocator_overlap.h>
 #include <num.h>
 #include "../include/matrixmath.h"
+#include "../include/matrixmath_rows.h"
 #include "matrix_layout.h"
 #include "vector_layout.h"
 
@@ -204,8 +205,7 @@ struct vector* vector_create_matrix_product(const struct matrix *matrix, const s
 }
 
 /**
- * Tell whether a vector can take the product of a matrix and another vector. It can't be the
- * other one, because each value of that is read for all values of the product.
+ * Tell whether the sizes of a matrix, a vector and their product fit together.
  *
  * @param const struct matrix *matrix
  *   The matrix, or NULL.
@@ -215,34 +215,22 @@ struct vector* vector_create_matrix_product(const struct matrix *matrix, const s
  *   The vector for the product, or NULL.
  *
  * @return bool
- *   True when all have values, the sizes fit, and the product shares no memory with the others.
+ *   True when all three have values and their sizes fit.
  */
-static bool can_take_vector_product(const struct matrix *matrix, const struct vector *vector, const struct vector *product) {
+static bool has_sizes_of_vector_product(const struct matrix *matrix, const struct vector *vector, const struct vector *product) {
   if (!matrix_has_values(matrix) || !vector_has_values(vector) || !vector_has_values(product)) {
     return false;
   }
-  if (matrix->column_count != vector->count || product->count != matrix->row_count) {
-    return false;
-  }
-  size_t count = matrix_count_values(matrix);
-  const struct allocator_block blocks[] = {
-    allocator_read_doubles(matrix->items, count),
-    allocator_read_doubles(vector->items, vector->count),
-    allocator_written_doubles(product->items, product->count),
-  };
-  return allocator_are_apart(blocks, sizeof(blocks) / sizeof(blocks[0]));
+  return matrix->column_count == vector->count && product->count == matrix->row_count;
 }
 
 /** {@inheritdoc} */
 enum matrix_status matrix_multiply_vector_into(const struct matrix *matrix, const struct vector *vector, struct vector *product_out) {
-  if (!can_take_vector_product(matrix, vector, product_out)) {
+  if (!has_sizes_of_vector_product(matrix, vector, product_out)) {
     return MATRIX_BAD_ARGUMENT;
   }
-  for (size_t row = 0; row < matrix->row_count; row++) {
-    const double *values = &matrix->items[row * matrix->column_count];
-    product_out->items[row] = num_dot_product(values, vector->items, vector->count);
-  }
-  return MATRIX_OK;
+  const struct matrix_rows rows = {.values = matrix->items, .row_count = matrix->row_count, .column_count = matrix->column_count};
+  return matrix_rows_multiply_vector_into(&rows, vector->items, product_out->items);
 }
 
 /** {@inheritdoc} */

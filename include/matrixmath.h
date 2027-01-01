@@ -835,7 +835,10 @@ struct matrix* matrix_create_transposed(const struct matrix *matrix);
  * Here it is the one of the same row, so rows of very different sizes pass.
  *
  * That finds most singular matrices, but not each one: the rounding of the earlier rows can leave a
- * larger pivot. How often that happens depends on the values.
+ * larger pivot. How often that happens depends on the values. And a matrix that was made by a
+ * subtraction can pass, although it has no answer, such as a covariance as the mean of the squares
+ * less the square of the mean: its diagonal is only rounding itself then. The program knows how
+ * large the numbers were before the subtraction, and has to compare the pivots with them.
  *
  * @param const struct matrix *matrix
  *   The matrix A, with as many rows as columns.
