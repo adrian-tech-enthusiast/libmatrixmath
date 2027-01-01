@@ -27,19 +27,19 @@
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-struct matrix* matrix_add(const struct matrix *first, const struct matrix *second) {
+struct matrix* matrix_create_sum(const struct matrix *first, const struct matrix *second) {
   if (!matrix_has_values(first)) {
     return NULL;
   }
   struct matrix *sums = matrix_create(first->row_count, first->column_count);
-  if (matrix_add_dest(first, second, sums) != MATRIX_OK) {
+  if (matrix_add_into(first, second, sums) != MATRIX_OK) {
     matrix_destroy(&sums);
   }
   return sums;
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_add_dest(const struct matrix *first, const struct matrix *second, struct matrix *sums_out) {
+enum matrix_status matrix_add_into(const struct matrix *first, const struct matrix *second, struct matrix *sums_out) {
   if (!matrix_internal_can_take_results(sums_out, first) || !matrix_internal_can_take_results(sums_out, second)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -49,19 +49,19 @@ enum matrix_status matrix_add_dest(const struct matrix *first, const struct matr
 }
 
 /** {@inheritdoc} */
-struct matrix* matrix_sub(const struct matrix *first, const struct matrix *second) {
+struct matrix* matrix_create_difference(const struct matrix *first, const struct matrix *second) {
   if (!matrix_has_values(first)) {
     return NULL;
   }
   struct matrix *differences = matrix_create(first->row_count, first->column_count);
-  if (matrix_sub_dest(first, second, differences) != MATRIX_OK) {
+  if (matrix_subtract_into(first, second, differences) != MATRIX_OK) {
     matrix_destroy(&differences);
   }
   return differences;
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_sub_dest(const struct matrix *first, const struct matrix *second, struct matrix *differences_out) {
+enum matrix_status matrix_subtract_into(const struct matrix *first, const struct matrix *second, struct matrix *differences_out) {
   if (!matrix_internal_can_take_results(differences_out, first) || !matrix_internal_can_take_results(differences_out, second)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -71,12 +71,12 @@ enum matrix_status matrix_sub_dest(const struct matrix *first, const struct matr
 }
 
 /** {@inheritdoc} */
-struct matrix* matrix_mul(const struct matrix *left, const struct matrix *right) {
+struct matrix* matrix_create_product(const struct matrix *left, const struct matrix *right) {
   if (!matrix_has_values(left) || !matrix_has_values(right)) {
     return NULL;
   }
   struct matrix *product = matrix_create(left->row_count, right->column_count);
-  if (matrix_mul_dest(left, right, product) != MATRIX_OK) {
+  if (matrix_multiply_into(left, right, product) != MATRIX_OK) {
     matrix_destroy(&product);
   }
   return product;
@@ -155,7 +155,7 @@ static void multiply_row(const double *row, const struct matrix *matrix, double 
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_mul_dest(const struct matrix *left, const struct matrix *right, struct matrix *product_out) {
+enum matrix_status matrix_multiply_into(const struct matrix *left, const struct matrix *right, struct matrix *product_out) {
   if (!can_take_product(left, right, product_out)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -170,19 +170,19 @@ enum matrix_status matrix_mul_dest(const struct matrix *left, const struct matri
 }
 
 /** {@inheritdoc} */
-struct matrix* matrix_scalar_mul(const struct matrix *matrix, double factor) {
+struct matrix* matrix_create_scaled(const struct matrix *matrix, double factor) {
   if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct matrix *products = matrix_create(matrix->row_count, matrix->column_count);
-  if (matrix_scalar_mul_dest(matrix, factor, products) != MATRIX_OK) {
+  if (matrix_scale_into(matrix, factor, products) != MATRIX_OK) {
     matrix_destroy(&products);
   }
   return products;
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_scalar_mul_dest(const struct matrix *matrix, double factor, struct matrix *products_out) {
+enum matrix_status matrix_scale_into(const struct matrix *matrix, double factor, struct matrix *products_out) {
   if (!matrix_internal_can_take_results(products_out, matrix)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -192,12 +192,12 @@ enum matrix_status matrix_scalar_mul_dest(const struct matrix *matrix, double fa
 }
 
 /** {@inheritdoc} */
-struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vector *vector) {
+struct vector* vector_create_matrix_product(const struct matrix *matrix, const struct vector *vector) {
   if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct vector *product = vector_create(matrix->row_count);
-  if (matrix_mul_vector_dest(matrix, vector, product) != MATRIX_OK) {
+  if (matrix_multiply_vector_into(matrix, vector, product) != MATRIX_OK) {
     vector_destroy(&product);
   }
   return product;
@@ -234,7 +234,7 @@ static bool can_take_vector_product(const struct matrix *matrix, const struct ve
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_mul_vector_dest(const struct matrix *matrix, const struct vector *vector, struct vector *product_out) {
+enum matrix_status matrix_multiply_vector_into(const struct matrix *matrix, const struct vector *vector, struct vector *product_out) {
   if (!can_take_vector_product(matrix, vector, product_out)) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -246,12 +246,12 @@ enum matrix_status matrix_mul_vector_dest(const struct matrix *matrix, const str
 }
 
 /** {@inheritdoc} */
-struct matrix* matrix_transpose(const struct matrix *matrix) {
+struct matrix* matrix_create_transposed(const struct matrix *matrix) {
   if (!matrix_has_values(matrix)) {
     return NULL;
   }
   struct matrix *transposed = matrix_create(matrix->column_count, matrix->row_count);
-  if (matrix_transpose_dest(matrix, transposed) != MATRIX_OK) {
+  if (matrix_transpose_into(matrix, transposed) != MATRIX_OK) {
     matrix_destroy(&transposed);
   }
   return transposed;
@@ -282,7 +282,7 @@ static bool can_take_transposed(const struct matrix *matrix, const struct matrix
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_transpose_dest(const struct matrix *matrix, struct matrix *transposed_out) {
+enum matrix_status matrix_transpose_into(const struct matrix *matrix, struct matrix *transposed_out) {
   if (!can_take_transposed(matrix, transposed_out)) {
     return MATRIX_BAD_ARGUMENT;
   }

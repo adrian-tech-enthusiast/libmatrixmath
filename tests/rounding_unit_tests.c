@@ -117,12 +117,12 @@ static size_t check_products(void) {
   const struct vector first_row = make_vector(a_values, INNER_COUNT);
   const struct vector vector = make_vector(b_values, INNER_COUNT);
   const struct matrix expected = make_matrix(product_values, ROW_COUNT, COLUMN_COUNT);
-  struct matrix *product = matrix_mul(&a, &b);
-  struct vector *vector_product = matrix_mul_vector(&a, &vector);
+  struct matrix *product = matrix_create_product(&a, &b);
+  struct vector *vector_product = vector_create_matrix_product(&a, &vector);
   double dot_product = EARLIER_VALUE;
   enum matrix_status status = vector_dot_product(&first_row, &vector, &dot_product);
-  size_t failure_count = check_matrix_values("matrix_mul() of fractions", product, &expected);
-  failure_count += check_vector_values("matrix_mul_vector() of fractions", vector_product, vector_values, ROW_COUNT);
+  size_t failure_count = check_matrix_values("matrix_create_product() of fractions", product, &expected);
+  failure_count += check_vector_values("vector_create_matrix_product() of fractions", vector_product, vector_values, ROW_COUNT);
   failure_count += unit_test_report("vector_dot_product() of fractions", "returns MATRIX_OK", status == MATRIX_OK);
   failure_count += unit_test_value("vector_dot_product() of fractions", dot_product, vector_values[0]);
   matrix_destroy(&product);
@@ -162,13 +162,6 @@ struct single_results {
    * @var double tenths[MOST_VALUES].
    */
   double tenths[MOST_VALUES];
-
-  /**
-   * A tenth minus the values.
-   *
-   * @var double rests[MOST_VALUES].
-   */
-  double rests[MOST_VALUES];
 };
 
 /**
@@ -185,21 +178,18 @@ struct single_results {
  *   The number of failures.
  */
 static size_t check_vectors(const struct vector *a, const struct vector *b, const struct single_results *expected) {
-  struct vector *sums = vector_add(a, b);
-  struct vector *differences = vector_sub(a, b);
-  struct vector *products = vector_hadamard_product(a, b);
-  struct vector *tenths = vector_scalar_mul(a, 0.1);
-  struct vector *rests = vector_scalar_sub(a, 0.1);
-  size_t failure_count = check_vector_values("vector_add() of fractions", sums, expected->sums, MOST_VALUES);
-  failure_count += check_vector_values("vector_sub() of fractions", differences, expected->differences, MOST_VALUES);
-  failure_count += check_vector_values("vector_hadamard_product() of fractions", products, expected->products, MOST_VALUES);
-  failure_count += check_vector_values("vector_scalar_mul() of fractions", tenths, expected->tenths, MOST_VALUES);
-  failure_count += check_vector_values("vector_scalar_sub() of fractions", rests, expected->rests, MOST_VALUES);
+  struct vector *sums = vector_create_sum(a, b);
+  struct vector *differences = vector_create_difference(a, b);
+  struct vector *products = vector_create_value_products(a, b);
+  struct vector *tenths = vector_create_scaled(a, 0.1);
+  size_t failure_count = check_vector_values("vector_create_sum() of fractions", sums, expected->sums, MOST_VALUES);
+  failure_count += check_vector_values("vector_create_difference() of fractions", differences, expected->differences, MOST_VALUES);
+  failure_count += check_vector_values("vector_create_value_products() of fractions", products, expected->products, MOST_VALUES);
+  failure_count += check_vector_values("vector_create_scaled() of fractions", tenths, expected->tenths, MOST_VALUES);
   vector_destroy(&sums);
   vector_destroy(&differences);
   vector_destroy(&products);
   vector_destroy(&tenths);
-  vector_destroy(&rests);
   return failure_count;
 }
 
@@ -220,7 +210,6 @@ static size_t check_single_values(void) {
     results.differences[i] = a_values[i] - b_values[i];
     results.products[i] = a_values[i] * b_values[i];
     results.tenths[i] = a_values[i] * 0.1;
-    results.rests[i] = 0.1 - a_values[i];
   }
   const struct vector a = make_vector(a_values, MOST_VALUES);
   const struct vector b = make_vector(b_values, MOST_VALUES);
@@ -230,12 +219,12 @@ static size_t check_single_values(void) {
   const struct matrix expected_sums = make_matrix(results.sums, INNER_COUNT, COLUMN_COUNT);
   const struct matrix expected_differences = make_matrix(results.differences, INNER_COUNT, COLUMN_COUNT);
   const struct matrix expected_tenths = make_matrix(results.tenths, INNER_COUNT, COLUMN_COUNT);
-  struct matrix *sums = matrix_add(&first, &second);
-  struct matrix *differences = matrix_sub(&first, &second);
-  struct matrix *tenths = matrix_scalar_mul(&first, 0.1);
-  failure_count += check_matrix_values("matrix_add() of fractions", sums, &expected_sums);
-  failure_count += check_matrix_values("matrix_sub() of fractions", differences, &expected_differences);
-  failure_count += check_matrix_values("matrix_scalar_mul() of fractions", tenths, &expected_tenths);
+  struct matrix *sums = matrix_create_sum(&first, &second);
+  struct matrix *differences = matrix_create_difference(&first, &second);
+  struct matrix *tenths = matrix_create_scaled(&first, 0.1);
+  failure_count += check_matrix_values("matrix_create_sum() of fractions", sums, &expected_sums);
+  failure_count += check_matrix_values("matrix_create_difference() of fractions", differences, &expected_differences);
+  failure_count += check_matrix_values("matrix_create_scaled() of fractions", tenths, &expected_tenths);
   matrix_destroy(&sums);
   matrix_destroy(&differences);
   matrix_destroy(&tenths);
@@ -320,8 +309,8 @@ static size_t check_cholesky(void) {
   const struct matrix expected = make_matrix(expected_factor, UNKNOWN_COUNT, UNKNOWN_COUNT);
   const struct vector b = make_vector(b_values, UNKNOWN_COUNT);
   struct vector solution = make_vector(solution_values, UNKNOWN_COUNT);
-  enum matrix_status factor_status = matrix_cholesky_dest(&matrix, &matrix);
-  enum matrix_status solve_status = matrix_cholesky_solve_dest(&matrix, &b, &solution);
+  enum matrix_status factor_status = matrix_cholesky_into(&matrix, &matrix);
+  enum matrix_status solve_status = matrix_cholesky_solve_into(&matrix, &b, &solution);
   size_t failure_count = unit_test_report("a system of fractions", "has a factor and a solution", factor_status == MATRIX_OK && solve_status == MATRIX_OK);
   failure_count += check_matrix_values("the factor of a matrix of fractions", &matrix, &expected);
   failure_count += check_vector_values("the solution of a system of fractions", &solution, expected_solution, UNKNOWN_COUNT);

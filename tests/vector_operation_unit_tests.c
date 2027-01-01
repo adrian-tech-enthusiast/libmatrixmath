@@ -74,12 +74,12 @@ struct result_case {
  * The operations that return a new vector.
  */
 static const struct result_case result_cases[] = {
-  {"vector_add()", vector_add, {4.0, 3.0}, {1.0, 2.0}, {5.0, 5.0}},
-  {"vector_add() of zeros", vector_add, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
-  {"vector_sub()", vector_sub, {4.0, 3.0}, {1.0, 2.0}, {3.0, 1.0}},
-  {"vector_sub() of zeros", vector_sub, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
-  {"vector_hadamard_product()", vector_hadamard_product, {4.0, 3.0}, {1.0, 2.0}, {4.0, 6.0}},
-  {"vector_hadamard_product() of zeros", vector_hadamard_product, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+  {"vector_create_sum()", vector_create_sum, {4.0, 3.0}, {1.0, 2.0}, {5.0, 5.0}},
+  {"vector_create_sum() of zeros", vector_create_sum, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+  {"vector_create_difference()", vector_create_difference, {4.0, 3.0}, {1.0, 2.0}, {3.0, 1.0}},
+  {"vector_create_difference() of zeros", vector_create_difference, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+  {"vector_create_value_products()", vector_create_value_products, {4.0, 3.0}, {1.0, 2.0}, {4.0, 6.0}},
+  {"vector_create_value_products() of zeros", vector_create_value_products, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
 };
 
 /**
@@ -134,9 +134,9 @@ struct destination_case {
  * The operations that write into a vector of the caller.
  */
 static const struct destination_case destination_cases[] = {
-  {"vector_add_dest()", vector_add_dest, {5.0, 5.0}},
-  {"vector_sub_dest()", vector_sub_dest, {3.0, 1.0}},
-  {"vector_hadamard_product_dest()", vector_hadamard_product_dest, {4.0, 6.0}},
+  {"vector_add_into()", vector_add_into, {5.0, 5.0}},
+  {"vector_subtract_into()", vector_subtract_into, {3.0, 1.0}},
+  {"vector_multiply_values_into()", vector_multiply_values_into, {4.0, 6.0}},
 };
 
 /**
@@ -218,10 +218,8 @@ struct scalar_case {
  * The operations with a number.
  */
 static const struct scalar_case scalar_cases[] = {
-  {"vector_scalar_mul()", vector_scalar_mul, {4.0, 3.0}, {18.0, 13.5}},
-  {"vector_scalar_mul() of zeros", vector_scalar_mul, {0.0, 0.0}, {0.0, 0.0}},
-  {"vector_scalar_sub()", vector_scalar_sub, {4.0, 3.0}, {0.5, 1.5}},
-  {"vector_scalar_sub() of zeros", vector_scalar_sub, {0.0, 0.0}, {4.5, 4.5}},
+  {"vector_create_scaled()", vector_create_scaled, {4.0, 3.0}, {18.0, 13.5}},
+  {"vector_create_scaled() of zeros", vector_create_scaled, {0.0, 0.0}, {0.0, 0.0}},
 };
 
 /**
@@ -274,8 +272,7 @@ struct scalar_destination_case {
  * The operations with a number that write into a vector of the caller.
  */
 static const struct scalar_destination_case scalar_destination_cases[] = {
-  {"vector_scalar_mul_dest()", vector_scalar_mul_dest, {18.0, 13.5}},
-  {"vector_scalar_sub_dest()", vector_scalar_sub_dest, {0.5, 1.5}},
+  {"vector_scale_into()", vector_scale_into, {18.0, 13.5}},
 };
 
 /**

@@ -69,7 +69,7 @@ static enum matrix_status add_first_vector(double *operand, double *dest) {
   struct vector a = make_vector(operand, VALUE_COUNT);
   struct vector b = make_vector(other_values, VALUE_COUNT);
   struct vector sums = make_vector(dest, VALUE_COUNT);
-  return vector_add_dest(&a, &b, &sums);
+  return vector_add_into(&a, &b, &sums);
 }
 
 /**
@@ -87,7 +87,7 @@ static enum matrix_status add_second_vector(double *operand, double *dest) {
   struct vector a = make_vector(other_values, VALUE_COUNT);
   struct vector b = make_vector(operand, VALUE_COUNT);
   struct vector sums = make_vector(dest, VALUE_COUNT);
-  return vector_add_dest(&a, &b, &sums);
+  return vector_add_into(&a, &b, &sums);
 }
 
 /**
@@ -105,7 +105,7 @@ static enum matrix_status subtract_from_vector(double *operand, double *dest) {
   struct vector a = make_vector(operand, VALUE_COUNT);
   struct vector b = make_vector(other_values, VALUE_COUNT);
   struct vector differences = make_vector(dest, VALUE_COUNT);
-  return vector_sub_dest(&a, &b, &differences);
+  return vector_subtract_into(&a, &b, &differences);
 }
 
 /**
@@ -123,7 +123,7 @@ static enum matrix_status subtract_vector(double *operand, double *dest) {
   struct vector a = make_vector(other_values, VALUE_COUNT);
   struct vector b = make_vector(operand, VALUE_COUNT);
   struct vector differences = make_vector(dest, VALUE_COUNT);
-  return vector_sub_dest(&a, &b, &differences);
+  return vector_subtract_into(&a, &b, &differences);
 }
 
 /**
@@ -141,7 +141,7 @@ static enum matrix_status multiply_first_vector(double *operand, double *dest) {
   struct vector a = make_vector(operand, VALUE_COUNT);
   struct vector b = make_vector(other_values, VALUE_COUNT);
   struct vector products = make_vector(dest, VALUE_COUNT);
-  return vector_hadamard_product_dest(&a, &b, &products);
+  return vector_multiply_values_into(&a, &b, &products);
 }
 
 /**
@@ -159,24 +159,7 @@ static enum matrix_status multiply_second_vector(double *operand, double *dest) 
   struct vector a = make_vector(other_values, VALUE_COUNT);
   struct vector b = make_vector(operand, VALUE_COUNT);
   struct vector products = make_vector(dest, VALUE_COUNT);
-  return vector_hadamard_product_dest(&a, &b, &products);
-}
-
-/**
- * Subtract the vector from a number.
- *
- * @param double *operand
- *   The values of the operand in the room.
- * @param double *dest
- *   The place for the results.
- *
- * @return enum matrix_status
- *   What the function returned.
- */
-static enum matrix_status subtract_from_number(double *operand, double *dest) {
-  struct vector vector = make_vector(operand, VALUE_COUNT);
-  struct vector differences = make_vector(dest, VALUE_COUNT);
-  return vector_scalar_sub_dest(&vector, 3.0, &differences);
+  return vector_multiply_values_into(&a, &b, &products);
 }
 
 /**
@@ -193,7 +176,7 @@ static enum matrix_status subtract_from_number(double *operand, double *dest) {
 static enum matrix_status scale_vector(double *operand, double *dest) {
   struct vector vector = make_vector(operand, VALUE_COUNT);
   struct vector products = make_vector(dest, VALUE_COUNT);
-  return vector_scalar_mul_dest(&vector, 3.0, &products);
+  return vector_scale_into(&vector, 3.0, &products);
 }
 
 /**
@@ -210,7 +193,23 @@ static enum matrix_status scale_vector(double *operand, double *dest) {
 static enum matrix_status copy_vector(double *operand, double *dest) {
   struct vector source = make_vector(operand, VALUE_COUNT);
   struct vector copy = make_vector(dest, VALUE_COUNT);
-  return vector_copy(&source, &copy);
+  return vector_copy_into(&source, &copy);
+}
+
+/**
+ * Copy an array into a vector.
+ *
+ * @param double *operand
+ *   The values of the operand in the room.
+ * @param double *dest
+ *   The place for the results.
+ *
+ * @return enum matrix_status
+ *   What the function returned.
+ */
+static enum matrix_status copy_array(double *operand, double *dest) {
+  struct vector copy = make_vector(dest, VALUE_COUNT);
+  return vector_copy_array_into(operand, &copy, VALUE_COUNT);
 }
 
 /**
@@ -228,7 +227,7 @@ static enum matrix_status add_first_matrix(double *operand, double *dest) {
   struct matrix a = make_matrix(operand, 2, 2);
   struct matrix b = make_matrix(other_values, 2, 2);
   struct matrix sums = make_matrix(dest, 2, 2);
-  return matrix_add_dest(&a, &b, &sums);
+  return matrix_add_into(&a, &b, &sums);
 }
 
 /**
@@ -246,7 +245,7 @@ static enum matrix_status add_second_matrix(double *operand, double *dest) {
   struct matrix a = make_matrix(other_values, 2, 2);
   struct matrix b = make_matrix(operand, 2, 2);
   struct matrix sums = make_matrix(dest, 2, 2);
-  return matrix_add_dest(&a, &b, &sums);
+  return matrix_add_into(&a, &b, &sums);
 }
 
 /**
@@ -264,7 +263,7 @@ static enum matrix_status subtract_from_matrix(double *operand, double *dest) {
   struct matrix a = make_matrix(operand, 2, 2);
   struct matrix b = make_matrix(other_values, 2, 2);
   struct matrix differences = make_matrix(dest, 2, 2);
-  return matrix_sub_dest(&a, &b, &differences);
+  return matrix_subtract_into(&a, &b, &differences);
 }
 
 /**
@@ -282,7 +281,7 @@ static enum matrix_status subtract_matrix(double *operand, double *dest) {
   struct matrix a = make_matrix(other_values, 2, 2);
   struct matrix b = make_matrix(operand, 2, 2);
   struct matrix differences = make_matrix(dest, 2, 2);
-  return matrix_sub_dest(&a, &b, &differences);
+  return matrix_subtract_into(&a, &b, &differences);
 }
 
 /**
@@ -299,7 +298,7 @@ static enum matrix_status subtract_matrix(double *operand, double *dest) {
 static enum matrix_status scale_matrix(double *operand, double *dest) {
   struct matrix matrix = make_matrix(operand, 2, 2);
   struct matrix products = make_matrix(dest, 2, 2);
-  return matrix_scalar_mul_dest(&matrix, 3.0, &products);
+  return matrix_scale_into(&matrix, 3.0, &products);
 }
 
 /**
@@ -317,7 +316,7 @@ static enum matrix_status multiply_left_matrix(double *operand, double *dest) {
   struct matrix a = make_matrix(operand, 2, 2);
   struct matrix b = make_matrix(other_values, 2, 2);
   struct matrix product = make_matrix(dest, 2, 2);
-  return matrix_mul_dest(&a, &b, &product);
+  return matrix_multiply_into(&a, &b, &product);
 }
 
 /**
@@ -335,7 +334,7 @@ static enum matrix_status multiply_right_matrix(double *operand, double *dest) {
   struct matrix a = make_matrix(other_values, 2, 2);
   struct matrix b = make_matrix(operand, 2, 2);
   struct matrix product = make_matrix(dest, 2, 2);
-  return matrix_mul_dest(&a, &b, &product);
+  return matrix_multiply_into(&a, &b, &product);
 }
 
 /**
@@ -353,7 +352,7 @@ static enum matrix_status multiply_matrix_by_vector(double *operand, double *des
   struct matrix matrix = make_matrix(operand, VALUE_COUNT, 1);
   struct vector vector = make_vector(other_values, 1);
   struct vector product = make_vector(dest, VALUE_COUNT);
-  return matrix_mul_vector_dest(&matrix, &vector, &product);
+  return matrix_multiply_vector_into(&matrix, &vector, &product);
 }
 
 /**
@@ -372,7 +371,7 @@ static enum matrix_status multiply_vector_by_matrix(double *operand, double *des
   struct matrix matrix = make_matrix(zeros, VALUE_COUNT, VALUE_COUNT);
   struct vector vector = make_vector(operand, VALUE_COUNT);
   struct vector product = make_vector(dest, VALUE_COUNT);
-  return matrix_mul_vector_dest(&matrix, &vector, &product);
+  return matrix_multiply_vector_into(&matrix, &vector, &product);
 }
 
 /**
@@ -389,7 +388,7 @@ static enum matrix_status multiply_vector_by_matrix(double *operand, double *des
 static enum matrix_status transpose_matrix(double *operand, double *dest) {
   struct matrix matrix = make_matrix(operand, 2, 2);
   struct matrix transposed = make_matrix(dest, 2, 2);
-  return matrix_transpose_dest(&matrix, &transposed);
+  return matrix_transpose_into(&matrix, &transposed);
 }
 
 /**
@@ -406,7 +405,7 @@ static enum matrix_status transpose_matrix(double *operand, double *dest) {
 static enum matrix_status copy_matrix(double *operand, double *dest) {
   struct matrix source = make_matrix(operand, 2, 2);
   struct matrix copy = make_matrix(dest, 2, 2);
-  return matrix_copy(&source, &copy);
+  return matrix_copy_into(&source, &copy);
 }
 
 /**
@@ -423,7 +422,7 @@ static enum matrix_status copy_matrix(double *operand, double *dest) {
 static enum matrix_status fill_from_array(double *operand, double *dest) {
   const struct matrix source = make_matrix(operand, 2, 2);
   struct matrix matrix = make_matrix(dest, 2, 2);
-  return matrix_fill_from_array(&matrix, source.items, source.row_count, source.column_count);
+  return matrix_copy_array_into(source.items, &matrix, source.row_count, source.column_count);
 }
 
 /**
@@ -440,7 +439,7 @@ static enum matrix_status fill_from_array(double *operand, double *dest) {
 static enum matrix_status factor_matrix(double *operand, double *dest) {
   struct matrix a = make_matrix(operand, 2, 2);
   struct matrix factor = make_matrix(dest, 2, 2);
-  return matrix_cholesky_dest(&a, &factor);
+  return matrix_cholesky_into(&a, &factor);
 }
 
 /**
@@ -463,7 +462,7 @@ static enum matrix_status solve_with_vector(double *operand, double *dest) {
   const struct matrix factor = {.items = factor_values, .row_count = VALUE_COUNT, .column_count = VALUE_COUNT};
   struct vector b = make_vector(operand, VALUE_COUNT);
   struct vector solution = make_vector(dest, VALUE_COUNT);
-  return matrix_cholesky_solve_dest(&factor, &b, &solution);
+  return matrix_cholesky_solve_into(&factor, &b, &solution);
 }
 
 /**
@@ -498,29 +497,29 @@ struct overlap_case {
  * its operands.
  */
 static const struct overlap_case overlap_cases[] = {
-  {"vector_add_dest() with a", add_first_vector, true},
-  {"vector_add_dest() with b", add_second_vector, true},
-  {"vector_sub_dest() with a", subtract_from_vector, true},
-  {"vector_sub_dest() with b", subtract_vector, true},
-  {"vector_hadamard_product_dest() with a", multiply_first_vector, true},
-  {"vector_hadamard_product_dest() with b", multiply_second_vector, true},
-  {"vector_scalar_mul_dest()", scale_vector, true},
-  {"vector_scalar_sub_dest()", subtract_from_number, true},
-  {"vector_copy()", copy_vector, true},
-  {"matrix_add_dest() with a", add_first_matrix, true},
-  {"matrix_add_dest() with b", add_second_matrix, true},
-  {"matrix_sub_dest() with a", subtract_from_matrix, true},
-  {"matrix_sub_dest() with b", subtract_matrix, true},
-  {"matrix_mul_dest() with a", multiply_left_matrix, false},
-  {"matrix_mul_dest() with b", multiply_right_matrix, false},
-  {"matrix_scalar_mul_dest()", scale_matrix, true},
-  {"matrix_mul_vector_dest() with the matrix", multiply_matrix_by_vector, false},
-  {"matrix_mul_vector_dest() with the vector", multiply_vector_by_matrix, false},
-  {"matrix_transpose_dest()", transpose_matrix, false},
-  {"matrix_copy()", copy_matrix, true},
-  {"matrix_fill_from_array()", fill_from_array, true},
-  {"matrix_cholesky_dest()", factor_matrix, true},
-  {"matrix_cholesky_solve_dest() with b", solve_with_vector, true},
+  {"vector_add_into() with a", add_first_vector, true},
+  {"vector_add_into() with b", add_second_vector, true},
+  {"vector_subtract_into() with a", subtract_from_vector, true},
+  {"vector_subtract_into() with b", subtract_vector, true},
+  {"vector_multiply_values_into() with a", multiply_first_vector, true},
+  {"vector_multiply_values_into() with b", multiply_second_vector, true},
+  {"vector_scale_into()", scale_vector, true},
+  {"vector_copy_into()", copy_vector, true},
+  {"vector_copy_array_into()", copy_array, true},
+  {"matrix_add_into() with a", add_first_matrix, true},
+  {"matrix_add_into() with b", add_second_matrix, true},
+  {"matrix_subtract_into() with a", subtract_from_matrix, true},
+  {"matrix_subtract_into() with b", subtract_matrix, true},
+  {"matrix_multiply_into() with a", multiply_left_matrix, false},
+  {"matrix_multiply_into() with b", multiply_right_matrix, false},
+  {"matrix_scale_into()", scale_matrix, true},
+  {"matrix_multiply_vector_into() with the matrix", multiply_matrix_by_vector, false},
+  {"matrix_multiply_vector_into() with the vector", multiply_vector_by_matrix, false},
+  {"matrix_transpose_into()", transpose_matrix, false},
+  {"matrix_copy_into()", copy_matrix, true},
+  {"matrix_copy_array_into()", fill_from_array, true},
+  {"matrix_cholesky_into()", factor_matrix, true},
+  {"matrix_cholesky_solve_into() with b", solve_with_vector, true},
 };
 
 /**
@@ -604,7 +603,7 @@ static enum matrix_status multiply_row_by_ones(double *operand, double *dest) {
   struct matrix row = make_matrix(operand, 1, 4);
   struct matrix column = make_matrix(ones, 4, 1);
   struct matrix product = make_matrix(dest, 1, 1);
-  return matrix_mul_dest(&row, &column, &product);
+  return matrix_multiply_into(&row, &column, &product);
 }
 
 /**
@@ -623,7 +622,7 @@ static enum matrix_status multiply_ones_by_column(double *operand, double *dest)
   struct matrix row = make_matrix(ones, 1, 4);
   struct matrix column = make_matrix(operand, 4, 1);
   struct matrix product = make_matrix(dest, 1, 1);
-  return matrix_mul_dest(&row, &column, &product);
+  return matrix_multiply_into(&row, &column, &product);
 }
 
 /**
@@ -642,7 +641,7 @@ static enum matrix_status multiply_row_by_vector(double *operand, double *dest) 
   struct matrix row = make_matrix(operand, 1, 4);
   struct vector vector = make_vector(ones, 4);
   struct vector product = make_vector(dest, 1);
-  return matrix_mul_vector_dest(&row, &vector, &product);
+  return matrix_multiply_vector_into(&row, &vector, &product);
 }
 
 /**
@@ -661,17 +660,17 @@ static enum matrix_status multiply_ones_by_vector(double *operand, double *dest)
   struct matrix row = make_matrix(ones, 1, 4);
   struct vector vector = make_vector(operand, 4);
   struct vector product = make_vector(dest, 1);
-  return matrix_mul_vector_dest(&row, &vector, &product);
+  return matrix_multiply_vector_into(&row, &vector, &product);
 }
 
 /**
  * The products with one value, of an operand with 4.
  */
 static const struct overlap_case small_products[] = {
-  {"matrix_mul_dest() with a row", multiply_row_by_ones, false},
-  {"matrix_mul_dest() with a column", multiply_ones_by_column, false},
-  {"matrix_mul_vector_dest() with a row", multiply_row_by_vector, false},
-  {"matrix_mul_vector_dest() with a vector", multiply_ones_by_vector, false},
+  {"matrix_multiply_into() with a row", multiply_row_by_ones, false},
+  {"matrix_multiply_into() with a column", multiply_ones_by_column, false},
+  {"matrix_multiply_vector_into() with a row", multiply_row_by_vector, false},
+  {"matrix_multiply_vector_into() with a vector", multiply_ones_by_vector, false},
 };
 
 /**
@@ -740,7 +739,7 @@ static size_t check_solution_place(size_t solution_start) {
   const struct matrix factor = {.items = &room[2], .row_count = 2, .column_count = 2};
   const struct vector b = {.items = b_values, .count = 2};
   struct vector solution = {.items = &room[solution_start], .count = 2};
-  enum matrix_status status = matrix_cholesky_solve_dest(&factor, &b, &solution);
+  enum matrix_status status = matrix_cholesky_solve_into(&factor, &b, &solution);
   char name[NAME_SIZE];
   (void)snprintf(name, sizeof(name), "a solution at place %zu, and the factor at 2 to 5,", solution_start); // The room is enough for each case.
   if (solution_start == 0 || solution_start == 6) {
@@ -752,10 +751,46 @@ static size_t check_solution_place(size_t solution_start) {
   return failure_count;
 }
 
+/**
+ * Join a vector of 2 values and one of 1 value into one of 3 values, which stands before, over or
+ * behind one of them.
+ *
+ * @param size_t joined_start
+ *   Where the joined values begin in the room. The other vector has the places 3 and 4, or 3.
+ * @param bool is_first
+ *   True when the first vector is in the room, otherwise it is the second one.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_join_place(size_t joined_start, bool is_first) {
+  double room[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, 4.0, 2.0, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const double earlier_room[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, 4.0, 2.0, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const double expected[2][3] = {{1.0, 3.0, 4.0}, {4.0, 2.0, 1.0}};
+  size_t count = is_first ? 2 : 1;
+  const struct vector in_room = make_vector(&room[3], count);
+  const struct vector outside = make_vector(other_values, 3 - count);
+  struct vector joined = make_vector(&room[joined_start], 3);
+  enum matrix_status status = is_first ? vector_join_into(&in_room, &outside, &joined) : vector_join_into(&outside, &in_room, &joined);
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "vector_join_into() at place %zu, and the %s vector from 3 on,", joined_start, is_first ? "first" : "second"); // The room is enough for each case.
+  if (joined_start == 0 || joined_start >= 3 + count) {
+    size_t failure_count = unit_test_report(name, "is allowed", status == MATRIX_OK);
+    return failure_count + check_vector_values(name, &joined, expected[is_first ? 1 : 0], 3);
+  }
+  size_t failure_count = unit_test_report(name, "is refused", status == MATRIX_BAD_ARGUMENT);
+  failure_count += unit_test_array(name, room, earlier_room, 8);
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 size_t run_overlap_unit_tests(void) {
   size_t failure_count = check_places();
   failure_count += check_small_products();
+  for (size_t joined_start = 0; joined_start <= 5; joined_start++) {
+    failure_count += check_join_place(joined_start, true);
+    failure_count += check_join_place(joined_start, false);
+  }
   for (size_t solution_start = 0; solution_start <= 6; solution_start++) {
     failure_count += check_solution_place(solution_start);
   }

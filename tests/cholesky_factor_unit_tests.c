@@ -94,8 +94,8 @@ static size_t check_factors(void) {
     struct matrix a = {.items = test.a, .row_count = test.size, .column_count = test.size};
     struct matrix dest = {.items = values, .row_count = test.size, .column_count = test.size};
     const struct matrix expected = {.items = test.expected, .row_count = test.size, .column_count = test.size};
-    enum matrix_status dest_result = matrix_cholesky_dest(&a, &dest);
-    enum matrix_status own_result = matrix_cholesky_dest(&a, &a);
+    enum matrix_status dest_result = matrix_cholesky_into(&a, &dest);
+    enum matrix_status own_result = matrix_cholesky_into(&a, &a);
     failure_count += unit_test_report(test.name, "is found", dest_result == MATRIX_OK && own_result == MATRIX_OK);
     failure_count += check_matrix_values(test.name, &dest, &expected);
     char own_name[NAME_SIZE];
@@ -125,13 +125,13 @@ static size_t check_refused_sizes(void) {
   struct matrix row_dest = {.items = values, .row_count = 1, .column_count = 4};
   const struct matrix unchanged = {.items = unchanged_values, .row_count = 2, .column_count = 3};
   const struct refused_call calls[] = {
-    {"matrix_cholesky_dest() without a matrix", matrix_cholesky_dest(NULL, &dest)},
-    {"matrix_cholesky_dest() without a destination", matrix_cholesky_dest(&a, NULL)},
-    {"matrix_cholesky_dest() of a 2x3 matrix", matrix_cholesky_dest(&wide, &wide_dest)},
-    {"matrix_cholesky_dest() of a 3x2 matrix", matrix_cholesky_dest(&high, &high_dest)},
-    {"matrix_cholesky_dest() of 2x2 into 1x4", matrix_cholesky_dest(&a, &row_dest)},
-    {"matrix_cholesky_dest() of 2x2 into 2x3", matrix_cholesky_dest(&a, &wide_dest)},
-    {"matrix_cholesky_dest() of 2x2 into 3x2", matrix_cholesky_dest(&a, &high_dest)},
+    {"matrix_cholesky_into() without a matrix", matrix_cholesky_into(NULL, &dest)},
+    {"matrix_cholesky_into() without a destination", matrix_cholesky_into(&a, NULL)},
+    {"matrix_cholesky_into() of a 2x3 matrix", matrix_cholesky_into(&wide, &wide_dest)},
+    {"matrix_cholesky_into() of a 3x2 matrix", matrix_cholesky_into(&high, &high_dest)},
+    {"matrix_cholesky_into() of 2x2 into 1x4", matrix_cholesky_into(&a, &row_dest)},
+    {"matrix_cholesky_into() of 2x2 into 2x3", matrix_cholesky_into(&a, &wide_dest)},
+    {"matrix_cholesky_into() of 2x2 into 3x2", matrix_cholesky_into(&a, &high_dest)},
   };
   size_t failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
   failure_count += check_matrix_values("the destination after the refused calls", &wide_dest, &unchanged);
@@ -158,11 +158,11 @@ static size_t check_not_positive_definite(void) {
   struct matrix own = {.items = own_values, .row_count = 2, .column_count = 2};
   struct matrix dest = {.items = values, .row_count = 2, .column_count = 2};
   const struct refused_call calls[] = {
-    {"a matrix whose second pivot is below 0", matrix_cholesky_dest(&indefinite, &dest)},
-    {"a matrix whose second pivot is 0", matrix_cholesky_dest(&semidefinite, &dest)},
-    {"a matrix of zeros", matrix_cholesky_dest(&zero_matrix, &dest)},
-    {"a matrix whose first pivot is below 0", matrix_cholesky_dest(&negative, &dest)},
-    {"a matrix in its own place, whose second pivot is below 0", matrix_cholesky_dest(&own, &own)},
+    {"a matrix whose second pivot is below 0", matrix_cholesky_into(&indefinite, &dest)},
+    {"a matrix whose second pivot is 0", matrix_cholesky_into(&semidefinite, &dest)},
+    {"a matrix of zeros", matrix_cholesky_into(&zero_matrix, &dest)},
+    {"a matrix whose first pivot is below 0", matrix_cholesky_into(&negative, &dest)},
+    {"a matrix in its own place, whose second pivot is below 0", matrix_cholesky_into(&own, &own)},
   };
   size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(calls) / sizeof(calls[0]); i++) {
@@ -231,7 +231,7 @@ static size_t check_non_finite_values(void) {
     a_values[test->row * 3 + test->column] = test->value;
     const struct matrix a = {.items = a_values, .row_count = 3, .column_count = 3};
     struct matrix dest = {.items = values, .row_count = 3, .column_count = 3};
-    enum matrix_status result = matrix_cholesky_dest(&a, &dest);
+    enum matrix_status result = matrix_cholesky_into(&a, &dest);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "a matrix with %g in row %zu and column %zu", test->value, test->row, test->column); // The room is enough for each case.
     failure_count += unit_test_report(name, "is refused as not finite", result == MATRIX_NOT_FINITE);
@@ -304,7 +304,7 @@ static size_t check_limit(void) {
     double values[MOST_VALUES] = {0.0};
     const struct matrix a = {.items = test.a, .row_count = test.size, .column_count = test.size};
     struct matrix dest = {.items = values, .row_count = test.size, .column_count = test.size};
-    enum matrix_status result = matrix_cholesky_dest(&a, &dest);
+    enum matrix_status result = matrix_cholesky_into(&a, &dest);
     const char *answer = (test.expected == MATRIX_OK) ? "has a factor" : "is refused as not positive-definite";
     failure_count += unit_test_report(test.name, answer, result == test.expected);
   }
@@ -335,10 +335,33 @@ static size_t check_hilbert_matrix(void) {
   }
   struct matrix matrix = {.items = a_values, .row_count = HILBERT_SIZE, .column_count = HILBERT_SIZE};
   struct vector vector = {.items = b_values, .count = HILBERT_SIZE};
-  enum matrix_status factor_result = matrix_cholesky_dest(&matrix, &matrix);
-  enum matrix_status solve_result = matrix_cholesky_solve_dest(&matrix, &vector, &vector);
+  enum matrix_status factor_result = matrix_cholesky_into(&matrix, &matrix);
+  enum matrix_status solve_result = matrix_cholesky_solve_into(&matrix, &vector, &vector);
   size_t failure_count = unit_test_report("the Hilbert matrix with 8 rows", "has a factor and a solution", factor_result == MATRIX_OK && solve_result == MATRIX_OK);
   failure_count += unit_test_close_array("the solution with the Hilbert matrix", tolerance, b_values, expected, HILBERT_SIZE);
+  return failure_count;
+}
+
+/**
+ * Refuse a matrix at its second row. The rows before are finished then, and the second one is new
+ * on the left of its diagonal only: its place on the diagonal and the last row stay as they were.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_place_of_refusal(void) {
+  double a_values[] = {4.0, 2.0, 8.0, 2.0, 1.0, 5.0, 8.0, 5.0, 90.0};
+  double values[MOST_VALUES];
+  for (size_t i = 0; i < MOST_VALUES; i++) {
+    values[i] = EARLIER_VALUE;
+  }
+  const double expected_lower[] = {2.0, 1.0, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
+  const struct matrix a = make_matrix(a_values, 3, 3);
+  struct matrix dest = make_matrix(values, 3, 3);
+  enum matrix_status status = matrix_cholesky_into(&a, &dest);
+  const double lower[] = {values[0], values[3], values[4], values[6], values[7], values[8]};
+  size_t failure_count = unit_test_report("a matrix whose second pivot is 0, with three rows", "is refused as not positive-definite", status == MATRIX_NOT_POSITIVE_DEFINITE);
+  failure_count += unit_test_array("the lower triangle after a refusal at the second row", lower, expected_lower, 6);
   return failure_count;
 }
 
@@ -347,6 +370,7 @@ size_t run_cholesky_factor_unit_tests(void) {
   size_t failure_count = check_factors();
   failure_count += check_refused_sizes();
   failure_count += check_not_positive_definite();
+  failure_count += check_place_of_refusal();
   failure_count += check_non_finite_values();
   failure_count += check_limit();
   failure_count += check_hilbert_matrix();

@@ -133,7 +133,7 @@ static bool is_factor_row(const double *row, size_t i, size_t count) {
 }
 
 /**
- * Tell whether a matrix can be a factor, as matrix_cholesky_dest() writes it.
+ * Tell whether a matrix can be a factor, as matrix_cholesky_into() writes it.
  *
  * @param const struct matrix *matrix
  *   The matrix.
@@ -202,7 +202,7 @@ static void substitute_backward(const struct matrix *factor, double *x) {
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_cholesky_dest(const struct matrix *matrix, struct matrix *factor_out) {
+enum matrix_status matrix_cholesky_into(const struct matrix *matrix, struct matrix *factor_out) {
   if (!matrix_internal_can_take_results(factor_out, matrix) || matrix->row_count != matrix->column_count) {
     return MATRIX_BAD_ARGUMENT;
   }
@@ -240,7 +240,7 @@ static bool can_take_solution(const struct matrix *factor, const struct vector *
 }
 
 /** {@inheritdoc} */
-enum matrix_status matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *right_side, struct vector *solution_out) {
+enum matrix_status matrix_cholesky_solve_into(const struct matrix *factor, const struct vector *right_side, struct vector *solution_out) {
   if (!can_take_solution(factor, right_side, solution_out) || !is_factor(factor)) {
     return MATRIX_BAD_ARGUMENT;
   }

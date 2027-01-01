@@ -15,7 +15,7 @@
 
 /**
  * @file matrix_unit_tests.c
- * @brief The tests of matrices: how they are made, read, filled, copied and converted.
+ * @brief The tests of matrices: how they are made, read, filled and copied.
  */
 
 #include <stdbool.h>
@@ -71,10 +71,10 @@ static size_t check_refused_sizes(void) {
 static size_t check_creation_from_array(void) {
   double values[] = {1.0, 2.0, 3.0, 5.0, 6.0, 7.0};
   const struct matrix expected = {.items = values, .row_count = 2, .column_count = 3};
-  struct matrix *matrix = matrix_from_array(values, 2, 3);
+  struct matrix *matrix = matrix_create_from_array(values, 2, 3);
   bool is_apart = matrix != NULL && matrix->items != values;
-  size_t failure_count = unit_test_report("matrix_from_array()", "gives values of its own", is_apart);
-  failure_count += check_matrix_values("matrix_from_array()", matrix, &expected);
+  size_t failure_count = unit_test_report("matrix_create_from_array()", "gives values of its own", is_apart);
+  failure_count += check_matrix_values("matrix_create_from_array()", matrix, &expected);
   matrix_destroy(&matrix);
   return failure_count;
 }
@@ -183,8 +183,8 @@ static size_t check_fills(void) {
   const struct matrix expected_array = {.items = other_values, .row_count = 2, .column_count = 3};
   enum matrix_status fill_result = matrix_fill(&matrix, 4.5);
   size_t failure_count = check_matrix_values("matrix_fill()", &matrix, &expected_fill);
-  enum matrix_status array_result = matrix_fill_from_array(&matrix, other_values, 2, 3);
-  failure_count += check_matrix_values("matrix_fill_from_array()", &matrix, &expected_array);
+  enum matrix_status array_result = matrix_copy_array_into(other_values, &matrix, 2, 3);
+  failure_count += check_matrix_values("matrix_copy_array_into()", &matrix, &expected_array);
   failure_count += unit_test_report("both fills", "return MATRIX_OK", fill_result == MATRIX_OK && array_result == MATRIX_OK);
   return failure_count;
 }
@@ -202,46 +202,11 @@ static size_t check_copy(void) {
   struct matrix source = {.items = values, .row_count = 2, .column_count = 3};
   struct matrix dest = {.items = copied_values, .row_count = 2, .column_count = 3};
   const struct matrix expected = {.items = expected_values, .row_count = 2, .column_count = 3};
-  enum matrix_status copy_result = matrix_copy(&source, &dest);
-  enum matrix_status own_copy_result = matrix_copy(&source, &source);
-  size_t failure_count = unit_test_report("matrix_copy(), also into itself,", "returns MATRIX_OK", copy_result == MATRIX_OK && own_copy_result == MATRIX_OK);
-  failure_count += check_matrix_values("matrix_copy()", &dest, &expected);
-  failure_count += check_matrix_values("the source of matrix_copy()", &source, &expected);
-  return failure_count;
-}
-
-/**
- * Convert a matrix with one row, and one with one column, into a vector.
- *
- * @return size_t
- *   The number of failures.
- */
-static size_t check_conversion_to_vector(void) {
-  double values[] = {12.0, 20.0, 3.0};
-  const struct matrix row = {.items = values, .row_count = 1, .column_count = 3};
-  const struct matrix column = {.items = values, .row_count = 3, .column_count = 1};
-  struct vector *row_vector = matrix_to_vector(&row);
-  struct vector *column_vector = matrix_to_vector(&column);
-  size_t failure_count = check_vector_values("matrix_to_vector() of one row", row_vector, values, 3);
-  failure_count += check_vector_values("matrix_to_vector() of one column", column_vector, values, 3);
-  vector_destroy(&row_vector);
-  vector_destroy(&column_vector);
-  return failure_count;
-}
-
-/**
- * Convert a vector into a matrix with one column.
- *
- * @return size_t
- *   The number of failures.
- */
-static size_t check_conversion_to_matrix(void) {
-  double values[] = {4.0, 3.0};
-  const struct vector vector = {.items = values, .count = 2};
-  const struct matrix expected = {.items = values, .row_count = 2, .column_count = 1};
-  struct matrix *matrix = vector_to_matrix(&vector);
-  size_t failure_count = check_matrix_values("vector_to_matrix()", matrix, &expected);
-  matrix_destroy(&matrix);
+  enum matrix_status copy_result = matrix_copy_into(&source, &dest);
+  enum matrix_status own_copy_result = matrix_copy_into(&source, &source);
+  size_t failure_count = unit_test_report("matrix_copy_into(), also into itself,", "returns MATRIX_OK", copy_result == MATRIX_OK && own_copy_result == MATRIX_OK);
+  failure_count += check_matrix_values("matrix_copy_into()", &dest, &expected);
+  failure_count += check_matrix_values("the source of matrix_copy_into()", &source, &expected);
   return failure_count;
 }
 
@@ -262,6 +227,29 @@ static size_t check_destruction(void) {
   return failure_count;
 }
 
+/**
+ * Create a copy of a matrix: it has the same size, and values of its own. Then make a column from
+ * the values of a vector.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_created_copy(void) {
+  double values[] = {1.0, 2.0, 3.0, 5.0, 6.0, 7.0};
+  const struct matrix matrix = make_matrix(values, 2, 3);
+  const struct vector vector = make_vector(values, 6);
+  const struct matrix expected_column = make_matrix(values, 6, 1);
+  struct matrix *copy = matrix_create_copy(&matrix);
+  struct matrix *column = matrix_create_from_array(vector.items, vector.count, 1);
+  bool is_apart = copy != NULL && copy->items != values;
+  size_t failure_count = unit_test_report("matrix_create_copy()", "gives values of its own", is_apart);
+  failure_count += check_matrix_values("matrix_create_copy()", copy, &matrix);
+  failure_count += check_matrix_values("matrix_create_from_array() of a vector as a column", column, &expected_column);
+  matrix_destroy(&copy);
+  matrix_destroy(&column);
+  return failure_count;
+}
+
 /** {@inheritdoc} */
 size_t run_matrix_unit_tests(void) {
   size_t failure_count = check_creation();
@@ -271,7 +259,6 @@ size_t run_matrix_unit_tests(void) {
   failure_count += check_positions();
   failure_count += check_fills();
   failure_count += check_copy();
-  failure_count += check_conversion_to_vector();
-  failure_count += check_conversion_to_matrix();
+  failure_count += check_created_copy();
   return failure_count;
 }

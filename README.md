@@ -10,14 +10,15 @@ Cholesky factorization is the algorithm in
 
 ## Features
 
-- **Vectors:** sums, differences, the dot product, the Hadamard product, scaling, and a function of
-  your own applied to each value.
+- **Vectors:** sums, differences, the dot product, the products of two values each, scaling, and a
+  function of your own for each value.
 - **Matrices:** sums, differences, products, scaling and transposition.
 - **Cholesky factorization:** factor a symmetric positive-definite matrix, and solve A x = b with
   the factor.
-- **Your storage or a new object:** the functions that end in `_dest` write into an object you pass,
-  and allocate nothing for the result. Each calculation that gives a vector or a matrix has both
-  forms. Only the two Cholesky functions don't: they have the form with `_dest`.
+- **Your storage or a new object:** a function with `_create_` in its name makes a new object, which
+  you destroy. One that ends in `_into` writes into an object that you pass, and allocates nothing.
+  Each calculation that gives a vector or a matrix has both forms. Only the two Cholesky functions
+  don't: they have the form with `_into`.
 - **Plain arrays inside:** the values stand in `items`, one after the other, so every function for
   an array of `double` works with them. Random values, for example, come from
   `prng_fill_between()` of [libprng](https://github.com/adrian-tech-enthusiast/libprng).
@@ -26,8 +27,8 @@ Cholesky factorization is the algorithm in
 
 | Source | What the library takes from it | Where |
 |---|---|---|
-| Nicholas J. Higham, [Cholesky factorization](https://doi.org/10.1002/wics.18) (WIREs Computational Statistics, 2009; also [free to read](https://eprints.maths.manchester.ac.uk/1199/)), the section "Computation" | the first algorithm, which computes the factor | `matrix_cholesky_dest()` |
-| the same, the end of the section | the two triangular systems that solve A x = b | `matrix_cholesky_solve_dest()` |
+| Nicholas J. Higham, [Cholesky factorization](https://doi.org/10.1002/wics.18) (WIREs Computational Statistics, 2009; also [free to read](https://eprints.maths.manchester.ac.uk/1199/)), the section "Computation" | the first algorithm, which computes the factor | `matrix_cholesky_into()` |
+| the same, the end of the section | the two triangular systems that solve A x = b | `matrix_cholesky_solve_into()` |
 
 What is different:
 
@@ -110,11 +111,11 @@ int main(void) {
   // The values of the two matrices, one row after the other.
   double a_values[] = {1, 2, 3, 4};
   double b_values[] = {5, 6, 7, 8};
-  struct matrix *a = matrix_from_array(a_values, 2, 2);
-  struct matrix *b = matrix_from_array(b_values, 2, 2);
+  struct matrix *a = matrix_create_from_array(a_values, 2, 2);
+  struct matrix *b = matrix_create_from_array(b_values, 2, 2);
 
   // The product has the rows of the first matrix, and the columns of the second one.
-  struct matrix *product = matrix_mul(a, b);
+  struct matrix *product = matrix_create_product(a, b);
   matrix_print(product);
 
   // A matrix whose memory is missing is NULL. A product with it is NULL too, so one look at the
@@ -182,20 +183,20 @@ int main(void) {
   struct vector product = {.items = product_values, .count = 2};
 
   // The factor can also take the place of A, but A is needed again below.
-  enum matrix_status status = matrix_cholesky_dest(&a, &factor);
+  enum matrix_status status = matrix_cholesky_into(&a, &factor);
   if (status != MATRIX_OK) {
     return report_missing("factor", status);
   }
 
   // One factor solves the system for as many b as you like.
-  status = matrix_cholesky_solve_dest(&factor, &b, &x);
+  status = matrix_cholesky_solve_into(&factor, &b, &x);
   if (status != MATRIX_OK) {
     return report_missing("solution", status);
   }
   vector_print(&x);
 
   // A times the solution is b again, but for the rounding.
-  status = matrix_mul_vector_dest(&a, &x, &product);
+  status = matrix_multiply_vector_into(&a, &x, &product);
   if (status != MATRIX_OK) {
     return report_missing("product", status);
   }
@@ -215,7 +216,7 @@ Two mistakes look like right calls, and no function can notice them:
 
 - **A in place of its factor,** when A has only zeros above its diagonal: it's a diagonal matrix, or
   only its lower triangle was stored. The solve then gives a wrong solution.
-- **A matrix that is factored twice,** as with a second `matrix_cholesky_dest(&a, &a)`: it gives a
+- **A matrix that is factored twice,** as with a second `matrix_cholesky_into(&a, &a)`: it gives a
   factor of the factor.
 
 ### Compiling
@@ -234,23 +235,34 @@ on:
 
 | Function | What it does |
 |---|---|
-| `vector_create()`, `vector_create_with_value()` | make vectors |
-| `matrix_create()`, `matrix_from_array()` | make matrices |
+| `vector_create()`, `vector_create_with_value()`, `vector_create_from_array()`, `vector_create_copy()` | make vectors |
+| `matrix_create()`, `matrix_create_from_array()`, `matrix_create_copy()` | make matrices |
 | `vector_has_values()`, `matrix_has_values()` | tell whether an object is there, with its array and its size. Ask it before your program reads `items` itself |
 | `vector_get()`, `vector_set()`, `matrix_get()`, `matrix_set()` | read and write one value, inside the bounds only |
-| `vector_fill()`, `matrix_fill()`, `matrix_fill_from_array()` | set every value |
-| `vector_copy()`, `vector_clone()`, `vector_concatenate()`, `matrix_copy()` | copy and join |
-| `vector_add()`, `vector_sub()`, `vector_dot_product()`, `vector_hadamard_product()`, `vector_scalar_mul()`, `vector_scalar_sub()`, `vector_walk()` | calculate with vectors |
-| `matrix_add()`, `matrix_sub()`, `matrix_mul()`, `matrix_scalar_mul()`, `matrix_mul_vector()`, `matrix_transpose()` | calculate with matrices |
-| `matrix_cholesky_dest()`, `matrix_cholesky_solve_dest()` | factor a matrix, and solve with the factor |
-| `matrix_to_vector()`, `vector_to_matrix()` | convert one into the other |
+| `vector_fill()`, `matrix_fill()` | set every value to one number |
+| `vector_copy_into()`, `vector_copy_array_into()`, `matrix_copy_into()`, `matrix_copy_array_into()` | copy an object or an array |
+| `vector_join_into()` and `vector_create_joined()` | put the values of two vectors behind each other |
+| `vector_add_into()` and `vector_create_sum()` | add two vectors |
+| `vector_subtract_into()` and `vector_create_difference()` | subtract one vector from another |
+| `vector_multiply_values_into()` and `vector_create_value_products()` | multiply each value of a vector by the one at the same place in another, which is also called the Hadamard product |
+| `vector_scale_into()` and `vector_create_scaled()` | multiply a vector by a number |
+| `vector_dot_product()` | add the products of two vectors |
+| `vector_change_each()` | replace each value by the answer of your function |
+| `matrix_add_into()` and `matrix_create_sum()` | add two matrices |
+| `matrix_subtract_into()` and `matrix_create_difference()` | subtract one matrix from another |
+| `matrix_multiply_into()` and `matrix_create_product()` | multiply two matrices |
+| `matrix_multiply_vector_into()` and `vector_create_matrix_product()` | multiply a matrix by a vector |
+| `matrix_scale_into()` and `matrix_create_scaled()` | multiply a matrix by a number |
+| `matrix_transpose_into()` and `matrix_create_transposed()` | swap the rows and the columns |
+| `matrix_cholesky_into()`, `matrix_cholesky_solve_into()` | factor a matrix, and solve with the factor |
 | `vector_print()`, `vector_print_values()`, `matrix_print()` | print, for a look at the values |
 | `vector_destroy()`, `matrix_destroy()` | free an object, and set your pointer to it to NULL |
 | `matrix_status_text()` | give the sentence for a status |
 
-Each function of the two rows that calculate has a second form when it returns a new object:
-`vector_add_dest()` for `vector_add()`, `matrix_mul_dest()` for `matrix_mul()`, and so on. It takes
-your object as its last argument, and returns a status.
+The first word of a name is the kind of object that it makes or changes. So
+`vector_create_matrix_product()` gives a vector. Where a row has two functions, both calculate the
+same: the first one writes into your object, which is its last argument, and returns a status. The
+second one returns a new object, or NULL for everything that the first one refuses.
 
 The type of an answer says which kind it is. A `bool` is the answer to a question. A pointer is a
 new object or a place, or NULL. An `enum matrix_status` says how a call ended, and is in
@@ -268,9 +280,9 @@ new object or a place, or NULL. An `enum matrix_status` says how a call ended, a
 A vector and a matrix hold their values in one array each, a matrix row after row, which is called
 row-major order. So the same loops work for both. They come from
 [libnum](https://github.com/adrian-tech-enthusiast/libnum), one header with small functions for
-numbers, which is compiled into this library. Four loops with a calculation are its own: the walk
-with your function, a number minus a vector, the transposed matrix, and the second half of the
-solution with a factor. Each file calls only those above it in this table:
+numbers, which is compiled into this library. Three loops are its own: the one that calls your
+function, the transposed matrix, and the second half of the solution with a factor. Each file calls
+only those above it in this table:
 
 | File in `src/` | Its part |
 |---|---|
@@ -278,20 +290,20 @@ solution with a factor. Each file calls only those above it in this table:
 | `values.c` | whether memory can hold so many values, whether a result may take the place of an operand, and what the library assumes about a `double` |
 | `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
-| `vector_operations.c`, `matrix_operations.c` | calculate with them |
-| `matrix_conversion.c` | make a vector from a matrix, and a matrix from a vector |
+| `vector_operations.c`, `matrix_operations.c` | calculate with them, and join two vectors |
 | `matrix_cholesky.c` | factor a matrix, and solve A x = b with the factor |
 | `vector_print.c`, `matrix_print.c` | print them |
 
-This is the way of `matrix_add(a, b)`, and of most other operations:
+This is the way of `matrix_create_sum(a, b)`, and of most other operations:
 
-1. `matrix_operations.c` lets `matrix.c` create a matrix `dest` for the sums, with the size of `a`.
-2. It calls `matrix_add_dest(a, b, dest)`, which your program can also call with its own matrix.
-3. That asks `matrix_layout.c` whether the three have the same size, and whether `dest` can take the
+1. `matrix_operations.c` lets `matrix.c` create a matrix for the sums, with the size of `a`.
+2. It calls `matrix_add_into(a, b, sums)`, which your program can also call with its own matrix.
+3. That asks `matrix_layout.c` whether the three have the same size, and whether `sums` can take the
    result: it may be an operand, but not overlap a part of one.
 4. It hands the three arrays to `num_add()`, which adds them.
 
-When the third step refuses the call, `matrix_add()` frees its matrix again, and returns NULL.
+When the third step refuses the call, `matrix_create_sum()` frees its matrix again, and returns
+NULL.
 
 ## Upgrading
 
