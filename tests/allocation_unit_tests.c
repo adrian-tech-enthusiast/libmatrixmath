@@ -22,6 +22,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <allocator_counter.h>
+#include <allocator_counter_failures.h>
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "allocation_unit_tests.h"
@@ -522,9 +523,8 @@ static int check_missing_memory(void) {
   for (size_t i = 0; i < sizeof(memory_cases) / sizeof(memory_cases[0]); i++) {
     const struct memory_case *test = &memory_cases[i];
     const struct allocator_counter_job counted_job = {.run = test->job, .request_count = REQUEST_COUNT};
-    char text[ALLOCATOR_COUNTER_TEXT_SIZE];
-    int is_right = allocator_counter_fail_both_ways(counter, &counted_job, text, sizeof(text));
-    failure_count += unit_test_report(test->name, is_right, text);
+    struct allocator_counter_result result = allocator_counter_fail_both_ways(counter, &counted_job);
+    failure_count += unit_test_report(test->name, result.is_right, result.text);
   }
   return failure_count;
 }

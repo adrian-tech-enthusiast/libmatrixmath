@@ -22,7 +22,7 @@
 #include <float.h>
 #include <limits.h>
 #include <stddef.h>
-#include <allocator.h>
+#include <allocator_overlap.h>
 #include "values.h"
 
 /**
@@ -37,7 +37,7 @@ _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath needs t
 
 /** {@inheritdoc} */
 int matrixmath_internal_values_overlap(const double *first, size_t first_count, const double *second, size_t second_count) {
-  return allocator_blocks_overlap(first, first_count * sizeof(double), second, second_count * sizeof(double));
+  return allocator_are_overlapping(first, first_count * sizeof(double), second, second_count * sizeof(double)) ? 1 : 0;
 }
 
 /** {@inheritdoc} */
