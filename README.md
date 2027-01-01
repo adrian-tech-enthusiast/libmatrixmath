@@ -18,9 +18,9 @@ Cholesky factorization is the algorithm in
 - **Your storage or a new object:** the functions that end in `_dest` write into an object you pass,
   and allocate nothing for the result. Each calculation that gives a vector or a matrix has both
   forms. Only the two Cholesky functions don't: they have the form with `_dest`.
-- **Your own random numbers:** a random fill takes your generator and its state in a
-  `struct random_fill`, so the library holds no global state. The generator gives numbers that are
-  0 or more, and less than 1. Each other number is refused.
+- **Plain arrays inside:** the values stand in `items`, one after the other, so every function for
+  an array of `double` works with them. Random values, for example, come from
+  `prng_fill_between()` of [libprng](https://github.com/adrian-tech-enthusiast/libprng).
 
 ## Standards and papers
 
@@ -214,11 +214,11 @@ on:
 
 | Function | What it does |
 |---|---|
-| `vector_create()`, `vector_create_with_value()`, `vector_create_random()` | make vectors |
-| `matrix_create()`, `matrix_create_random()`, `matrix_from_array()` | make matrices |
+| `vector_create()`, `vector_create_with_value()` | make vectors |
+| `matrix_create()`, `matrix_from_array()` | make matrices |
 | `vector_has_values()`, `matrix_has_values()` | tell whether an object is there, with its array and its size. Ask it before your program reads `items` itself |
 | `vector_get()`, `vector_set()`, `matrix_get()`, `matrix_set()` | read and write one value, inside the bounds only |
-| `vector_fill()`, `vector_fill_random()`, `matrix_fill()`, `matrix_fill_random()`, `matrix_fill_from_array()` | set every value |
+| `vector_fill()`, `matrix_fill()`, `matrix_fill_from_array()` | set every value |
 | `vector_copy()`, `vector_clone()`, `vector_concatenate()`, `matrix_copy()` | copy and join |
 | `vector_add()`, `vector_sub()`, `vector_dot_product()`, `vector_hadamard_product()`, `vector_scalar_mul()`, `vector_scalar_sub()`, `vector_walk()` | calculate with vectors |
 | `matrix_add()`, `matrix_sub()`, `matrix_mul()`, `matrix_scalar_mul()`, `matrix_mul_vector()`, `matrix_transpose()` | calculate with matrices |
@@ -245,7 +245,6 @@ solution with a factor. Each file calls only those above it in this table:
 | `values.c` | whether two arrays share memory, whether a result may take the place of an operand, and what the library assumes about a `double` and an `int` |
 | `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
-| `random_fill.c` | fill them with the numbers of your generator |
 | `vector_operations.c`, `matrix_operations.c` | calculate with them |
 | `matrix_conversion.c` | make a vector from a matrix, and a matrix from a vector |
 | `matrix_cholesky.c` | factor a matrix, and solve A x = b with the factor |

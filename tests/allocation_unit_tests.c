@@ -26,7 +26,6 @@
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "allocation_unit_tests.h"
-#include "stub_generator.h"
 #include "test_checks.h"
 
 /**
@@ -148,26 +147,6 @@ static enum allocator_job_result create_with_value(void *context) {
   (void)context;
   const double expected[] = {3.0, 3.0};
   struct vector *result = vector_create_with_value(2, 3.0);
-  return check_vector(result, expected, 2);
-}
-
-/**
- * Create a vector of random values.
- *
- * @param void *context
- *   Not used.
- *
- * @return enum allocator_job_result
- *   How the job ended.
- */
-static enum allocator_job_result create_random_vector(void *context) {
-  (void)context;
-  const double expected[] = {2.0, 2.5};
-
-  // The generator gives 0 and 0.25, for the range from 2 to 4.
-  struct stub_generator_state state = {0};
-  const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
-  struct vector *result = vector_create_random(2, &fill);
   return check_vector(result, expected, 2);
 }
 
@@ -332,26 +311,6 @@ static enum allocator_job_result create_matrix(void *context) {
 }
 
 /**
- * Create a matrix of random values.
- *
- * @param void *context
- *   Not used.
- *
- * @return enum allocator_job_result
- *   How the job ended.
- */
-static enum allocator_job_result create_random_matrix(void *context) {
-  (void)context;
-  const double expected[] = {2.0, 2.5, 3.0, 3.5};
-
-  // The generator gives 0, 0.25, 0.5 and 0.75, for the range from 2 to 4.
-  struct stub_generator_state state = {0};
-  const struct random_fill fill = {.minimum = 2.0, .maximum = 4.0, .uniform = stub_uniform, .state = &state};
-  struct matrix *result = matrix_create_random(2, 2, &fill);
-  return check_matrix(result, expected, 2, 2);
-}
-
-/**
  * Create a matrix with the values of an array.
  *
  * @param void *context
@@ -489,7 +448,6 @@ struct memory_case {
 static const struct memory_case memory_cases[] = {
   {"vector_create()", create_vector},
   {"vector_create_with_value()", create_with_value},
-  {"vector_create_random()", create_random_vector},
   {"vector_clone()", clone_vector},
   {"vector_concatenate()", concatenate},
   {"vector_add()", add_vectors},
@@ -500,7 +458,6 @@ static const struct memory_case memory_cases[] = {
   {"matrix_mul_vector()", multiply_by_vector},
   {"matrix_to_vector()", convert_to_vector},
   {"matrix_create()", create_matrix},
-  {"matrix_create_random()", create_random_matrix},
   {"matrix_from_array()", create_from_array},
   {"matrix_add()", add_matrices},
   {"matrix_sub()", subtract_matrices},
