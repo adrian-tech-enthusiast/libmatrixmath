@@ -21,12 +21,14 @@
 #ifndef CHOLESKY_SOLUTION_UNIT_TESTS_H
 #define CHOLESKY_SOLUTION_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test which solutions are found, and which systems are refused.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_cholesky_solution_unit_tests(void);
+size_t run_cholesky_solution_unit_tests(void);
 
 #endif // CHOLESKY_SOLUTION_UNIT_TESTS_H

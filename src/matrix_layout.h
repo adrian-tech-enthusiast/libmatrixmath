@@ -15,80 +15,51 @@
 
 /**
  * @file matrix_layout.h
- * @brief What an operation asks about its matrices first: have they values, and the same size?
+ * @brief What an operation asks about its matrices.
  */
 
 #ifndef MATRIX_LAYOUT_H
 #define MATRIX_LAYOUT_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include "../include/matrixmath.h"
-
-/**
- * Tell whether a matrix may have so many rows and columns.
- *
- * @param int rows
- *   The number of rows.
- * @param int columns
- *   The number of columns.
- *
- * @return int
- *   1 when both are positive and an int can count the values, otherwise 0.
- */
-int matrix_internal_size_is_allowed(int rows, int columns);
 
 /**
  * Count the values of a matrix.
  *
  * @param const struct matrix *matrix
- *   The matrix.
+ *   The matrix, which has values.
  *
  * @return size_t
- *   Its rows times its columns. An int holds this too, for every matrix that
- *   matrix_has_values().
+ *   Its rows times its columns.
  */
-size_t matrix_internal_value_count(const struct matrix *matrix);
+size_t matrix_internal_count_values(const struct matrix *matrix);
 
 /**
  * Tell whether two matrices have values, in the same rows and columns.
  *
- * @param const struct matrix *a
+ * @param const struct matrix *first
  *   The first matrix, or NULL.
- * @param const struct matrix *b
+ * @param const struct matrix *second
  *   The second matrix, or NULL.
  *
- * @return int
- *   1 when both have values and the same size, otherwise 0.
+ * @return bool
+ *   True when both have values and the same size.
  */
-int matrix_internal_has_same_size(const struct matrix *a, const struct matrix *b);
+bool matrix_internal_has_same_size(const struct matrix *first, const struct matrix *second);
 
 /**
  * Tell whether a matrix can take the results of an operation with another one.
  *
- * @param const struct matrix *dest
+ * @param const struct matrix *results
  *   The matrix for the results, or NULL.
  * @param const struct matrix *operand
  *   The matrix that is read, or NULL.
  *
- * @return int
- *   1 when both have values and the same size, and their values are one array or
- *   don't overlap; otherwise 0.
+ * @return bool
+ *   True when both have values and the same size, and their values are one array or don't overlap.
  */
-int matrix_internal_can_take_result(const struct matrix *dest, const struct matrix *operand);
-
-/**
- * Tell whether a matrix shares memory with the values of another object.
- *
- * @param const struct matrix *matrix
- *   The matrix, which has values.
- * @param const double *values
- *   The other values.
- * @param size_t count
- *   Their number.
- *
- * @return int
- *   1 when it does, also when both begin at the same place; otherwise 0.
- */
-int matrix_internal_shares_memory(const struct matrix *matrix, const double *values, size_t count);
+bool matrix_internal_can_take_results(const struct matrix *results, const struct matrix *operand);
 
 #endif // MATRIX_LAYOUT_H

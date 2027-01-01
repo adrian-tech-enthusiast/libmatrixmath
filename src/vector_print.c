@@ -18,6 +18,7 @@
  * @brief Print a vector to the standard output, for a look at its values.
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include "../include/matrixmath.h"
 #include "vector_layout.h"
@@ -29,7 +30,7 @@ void vector_print_values(const struct vector *vector) {
   }
   printf("[");
   const char *separator = "";
-  for (int i = 0; i < vector->count; i++) {
+  for (size_t i = 0; i < vector->count; i++) {
     printf("%s%.13f", separator, vector->items[i]);
     separator = ", ";
   }

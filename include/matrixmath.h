@@ -17,31 +17,31 @@
  * @file matrixmath.h
  * @brief Linear algebra with vectors and matrices of doubles.
  *
- * - **One array:** a vector and a matrix hold their values in one array, a matrix row
- *   after row, which is called row-major order.
- * - **Memory:** every vector and matrix that a function returns comes from
- *   liballocator, and goes back with vector_destroy() or matrix_destroy().
- * - **The destination may be an operand:** each function whose name ends in
- *   `_dest`, vector_copy() and matrix_copy() also take the same vector or matrix as
- *   an operand and as dest. Two objects that share only a part of their values are
- *   refused: a result would take the place of a value that isn't read yet, or change
- *   an operand that the caller wants to keep.
- * - **Four exceptions:** matrix_mul_dest(), matrix_mul_vector_dest() and
- *   matrix_transpose_dest() read their operands until the end, and
- *   matrix_cholesky_solve_dest() reads the factor until the end. So dest may share
- *   no memory with these.
- * - **Sums:** each sum of products begins with 0. So a product of -0 and 1 comes out
- *   as 0, without its sign.
- * - **A missing object:** where a function takes a vector or a matrix, NULL is
- *   refused, and so is a struct that was only set to 0, one without its array, and
- *   a matrix with more values than an int can count. A refused call returns NULL
- *   or 1, and the functions that print do nothing then. vector_has_values() and
- *   matrix_has_values() ask the same question for a program. vector_destroy() and
- *   matrix_destroy() take NULL, and else only what a function of this library
- *   returned.
- * - **Large results:** the functions calculate as IEEE 754 says. A result that is
- *   too large for a double is an infinity, a NaN stays a NaN, and neither is a
- *   failure. Only the Cholesky functions refuse them, and say so.
+ * - One array: a vector and a matrix hold their values in one array, a matrix row after row, which
+ *   is called row-major order.
+ * - Two forms: matrix_add() makes a new object, and the program destroys it. matrix_add_dest()
+ *   writes into an object of the program, and its status says what went wrong. Both calculate the
+ *   same, and so do the other functions with two such names.
+ * - Memory: every object comes from liballocator, and goes back with vector_destroy() or
+ *   matrix_destroy(). A create function gives NULL when there is no memory, and for everything that
+ *   its other form refuses.
+ * - The result may replace an operand: a function that ends in _dest, vector_copy() and
+ *   matrix_copy() also take the same object as an operand and for the result. Two objects that
+ *   share only a part of their values are refused: a result would take the place of a value that
+ *   isn't read yet.
+ * - Some results need a place of their own, because the operands are read until the end: those of
+ *   matrix_mul_dest(), matrix_mul_vector_dest() and matrix_transpose_dest(). For
+ *   matrix_cholesky_solve_dest() this holds for its factor.
+ * - A missing object: NULL is refused, and so is a struct that was only set to 0, one without its
+ *   array, and one with more values than the memory can hold. vector_has_values() and
+ *   matrix_has_values() ask the same question for a program.
+ * - After a refusal, no array has changed, unless the function says otherwise. A single number that
+ *   a function gives through a pointer is NaN then.
+ * - Sums: each sum of products begins with 0. So a product of -0 and 1 comes out as 0, without its
+ *   sign.
+ * - Large results: the functions calculate as IEEE 754 says. A result that is too large for a
+ *   double is an infinity, a NaN stays a NaN, and neither is a failure. Only the Cholesky functions
+ *   refuse them, and say so.
  *
  * @see https://doi.org/10.1002/wics.18
  *   Nicholas J. Higham, "Cholesky factorization", 2009. Also at
@@ -51,22 +51,15 @@
 #ifndef MATRIXMATH_H
 #define MATRIXMATH_H
 
-/**
- * What vector_walk() does with each value.
- *
- * @param double value
- *   The value in the vector.
- *
- * @return double
- *   The value that takes its place.
- */
-typedef double (*vector_walk_function)(double value);
+#include <stdbool.h>
+#include <stddef.h>
+#include "matrixmath_status_codes.h"
 
 /**
  * A vector: a list of numbers.
  *
- * The values stand in one block, one after the other, so items[i] reads and
- * writes a value without a call.
+ * The values stand in one block, one after the other, so items[i] reads and writes a value without
+ * a call.
  */
 struct vector {
 
@@ -80,79 +73,89 @@ struct vector {
   /**
    * The number of values. Every function uses all of them.
    *
-   * @var int count.
+   * @var size_t count.
    */
-  int count;
+  size_t count;
 };
+
+/**
+ * A matrix: a table of numbers.
+ *
+ * The values stand in one block, row after row, so the value in a row and a column is items[row *
+ * column_count + column].
+ */
+struct matrix {
+
+  /**
+   * The values: row_count * column_count of them.
+   *
+   * @var double *items.
+   */
+  double *items;
+
+  /**
+   * The number of rows.
+   *
+   * @var size_t row_count.
+   */
+  size_t row_count;
+
+  /**
+   * The number of columns.
+   *
+   * @var size_t column_count.
+   */
+  size_t column_count;
+};
+
+/**
+ * What vector_walk() does with a value.
+ *
+ * @param double value
+ *   The value in the vector.
+ *
+ * @return double
+ *   The value that takes its place.
+ */
+typedef double (*vector_walk_function)(double value);
 
 /**
  * Create a vector whose values are all 0.
  *
- * @param int count
- *   The number of values.
+ * @param size_t count
+ *   The number of values, at least 1.
  *
  * @return struct vector*
- *   The vector, or NULL when count is less than 1 or when there is no memory.
+ *   The vector, or NULL when count is 0 or when there is no memory.
  */
-struct vector* vector_create(int count);
+struct vector* vector_create(size_t count);
 
 /**
  * Create a vector whose values are all the same.
  *
- * @param int count
- *   The number of values.
+ * @param size_t count
+ *   The number of values, at least 1.
  * @param double value
  *   The value.
  *
  * @return struct vector*
- *   The vector, or NULL when count is less than 1 or when there is no memory.
+ *   The vector, or NULL when count is 0 or when there is no memory.
  */
-struct vector* vector_create_with_value(int count, double value);
+struct vector* vector_create_with_value(size_t count, double value);
 
 /**
  * Tell whether a vector is there and has values.
  *
- * A count alone doesn't say that the array is there. So ask this before your
- * program reads items itself.
+ * A count alone doesn't say that the array is there. So ask this before your program reads items
+ * itself.
  *
  * @param const struct vector *vector
  *   The vector, or NULL.
  *
- * @return int
- *   1 when it has its array and at least one value, otherwise 0. A struct that
- *   was only set to 0 has neither.
+ * @return bool
+ *   True when it has its array and at least one value. A struct that was only set to 0 has neither.
  */
-int vector_has_values(const struct vector *vector);
-
-/**
- * Find one value of a vector.
- *
- * @param const struct vector *vector
- *   The vector.
- * @param int index
- *   The position of the value: 0 for the first one.
- *
- * @return double*
- *   The place of the value in the vector, or NULL when vector is NULL or has no
- *   such position.
- */
-double* vector_get(const struct vector *vector, int index);
-
-/**
- * Set one value of a vector.
- *
- * @param struct vector *vector
- *   The vector.
- * @param int index
- *   The position of the value: 0 for the first one.
- * @param double value
- *   The value.
- *
- * @return double*
- *   The place of the value in the vector, or NULL when vector is NULL or has no
- *   such position. Nothing changes then.
- */
-double* vector_set(struct vector *vector, int index, double value);
+bool vector_has_values(const struct vector *vector);
 
 /**
  * Set every value of a vector to one number.
@@ -162,244 +165,263 @@ double* vector_set(struct vector *vector, int index, double value);
  * @param double value
  *   The number.
  *
- * @return int
- *   0, or 1 when vector is NULL.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when there is no vector.
  */
-int vector_fill(struct vector *vector, double value);
+enum matrix_status vector_fill(struct vector *vector, double value);
 
 /**
- * Copy the values of a vector into another one of the same size.
+ * Copy the values of a vector into another one.
  *
  * @param const struct vector *source
  *   The vector to copy.
- * @param struct vector *dest
- *   The vector that gets the values. It may be source itself.
+ * @param struct vector *copy_out
+ *   Receives the values. It has the same size, and it may be source itself.
  *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when they
- *   overlap. Nothing changes then.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   they overlap.
  */
-int vector_copy(const struct vector *source, struct vector *dest);
+enum matrix_status vector_copy(const struct vector *source, struct vector *copy_out);
 
 /**
  * Create a vector with the same values as another one.
  *
- * @param const struct vector *vector
+ * @param const struct vector *source
  *   The vector to copy.
  *
  * @return struct vector*
- *   A new vector, or NULL when vector is NULL or when there is no memory.
+ *   The copy, or NULL.
  */
-struct vector* vector_clone(const struct vector *vector);
+struct vector* vector_clone(const struct vector *source);
 
 /**
- * Join two vectors: the values of a, and then those of b.
+ * Join two vectors: a new one has the values of the first one, and then those of the second one.
  *
- * @param const struct vector *a
+ * @param const struct vector *first
  *   The first vector.
- * @param const struct vector *b
+ * @param const struct vector *second
  *   The second vector.
  *
  * @return struct vector*
- *   A new vector, or NULL when a or b is NULL, when an int can't count the values
- *   of both, or when there is no memory.
+ *   The vector, or NULL.
  */
-struct vector* vector_concatenate(const struct vector *a, const struct vector *b);
+struct vector* vector_concatenate(const struct vector *first, const struct vector *second);
 
 /**
- * Add two vectors, value by value: a + b.
+ * Add two vectors, value by value: first + second.
  *
- * @param const struct vector *a
+ * @param const struct vector *first
  *   The first vector.
- * @param const struct vector *b
+ * @param const struct vector *second
+ *   The second vector, of the same size.
+ * @param struct vector *sums_out
+ *   Receives the sums. It has the same size, and it may be one of the two.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   sums_out overlaps one of the others.
+ */
+enum matrix_status vector_add_dest(const struct vector *first, const struct vector *second, struct vector *sums_out);
+
+/**
+ * Create the sum of two vectors, as vector_add_dest() calculates it.
+ *
+ * @param const struct vector *first
+ *   The first vector.
+ * @param const struct vector *second
  *   The second vector, of the same size.
  *
  * @return struct vector*
- *   A new vector, or NULL when a or b is NULL, when their sizes differ, or when
- *   there is no memory.
+ *   The sums, or NULL.
  */
-struct vector* vector_add(const struct vector *a, const struct vector *b);
+struct vector* vector_add(const struct vector *first, const struct vector *second);
 
 /**
- * Add two vectors, value by value, into a vector of the caller: a + b.
+ * Subtract a vector from another one, value by value: first - second.
  *
- * @param const struct vector *a
- *   The first vector.
- * @param const struct vector *b
- *   The second vector, of the same size.
- * @param struct vector *dest
- *   The vector for the sums, of the same size. It may be a or b.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
- *   overlaps a or b. Nothing changes then.
- */
-int vector_add_dest(const struct vector *a, const struct vector *b, struct vector *dest);
-
-/**
- * Subtract a vector from another one, value by value: a - b.
- *
- * @param const struct vector *a
+ * @param const struct vector *first
  *   The vector to subtract from.
- * @param const struct vector *b
+ * @param const struct vector *second
+ *   The vector to subtract, of the same size.
+ * @param struct vector *differences_out
+ *   Receives the differences. It has the same size, and it may be one of the two.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   differences_out overlaps one of the others.
+ */
+enum matrix_status vector_sub_dest(const struct vector *first, const struct vector *second, struct vector *differences_out);
+
+/**
+ * Create the difference of two vectors, as vector_sub_dest() calculates it.
+ *
+ * @param const struct vector *first
+ *   The vector to subtract from.
+ * @param const struct vector *second
  *   The vector to subtract, of the same size.
  *
  * @return struct vector*
- *   A new vector, or NULL when a or b is NULL, when their sizes differ, or when
- *   there is no memory.
+ *   The differences, or NULL.
  */
-struct vector* vector_sub(const struct vector *a, const struct vector *b);
-
-/**
- * Subtract a vector from another one, value by value, into a vector of the
- * caller: a - b.
- *
- * @param const struct vector *a
- *   The vector to subtract from.
- * @param const struct vector *b
- *   The vector to subtract, of the same size.
- * @param struct vector *dest
- *   The vector for the differences, of the same size. It may be a or b.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
- *   overlaps a or b. Nothing changes then.
- */
-int vector_sub_dest(const struct vector *a, const struct vector *b, struct vector *dest);
-
-/**
- * Calculate the dot product of two vectors: the sum of a[i] * b[i].
- *
- * The products are added one after the other, from the first to the last.
- *
- * @param const struct vector *a
- *   The first vector.
- * @param const struct vector *b
- *   The second vector, of the same size.
- * @param double *result
- *   Where the sum goes.
- *
- * @return int
- *   0, or 1 when one of them is NULL or when the sizes differ. Nothing changes
- *   then.
- */
-int vector_dot_product(const struct vector *a, const struct vector *b, double *result);
+struct vector* vector_sub(const struct vector *first, const struct vector *second);
 
 /**
  * Multiply two vectors, value by value: the Hadamard product.
  *
- * With a = [1, 2, 3] and b = [9, 10, 11], it is
- * [1 * 9, 2 * 10, 3 * 11] = [9, 20, 33].
+ * With [1, 2, 3] and [9, 10, 11] it is [1 * 9, 2 * 10, 3 * 11] = [9, 20, 33]. vector_dot_product()
+ * adds the products up.
  *
- * @param const struct vector *a
+ * @param const struct vector *first
  *   The first vector.
- * @param const struct vector *b
+ * @param const struct vector *second
+ *   The second vector, of the same size.
+ * @param struct vector *products_out
+ *   Receives the products. It has the same size, and it may be one of the two.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   products_out overlaps one of the others.
+ */
+enum matrix_status vector_hadamard_product_dest(const struct vector *first, const struct vector *second, struct vector *products_out);
+
+/**
+ * Create the products of two vectors, as vector_hadamard_product_dest() calculates them.
+ *
+ * @param const struct vector *first
+ *   The first vector.
+ * @param const struct vector *second
  *   The second vector, of the same size.
  *
  * @return struct vector*
- *   A new vector, or NULL when a or b is NULL, when their sizes differ, or when
- *   there is no memory.
+ *   The products, or NULL.
  */
-struct vector* vector_hadamard_product(const struct vector *a, const struct vector *b);
-
-/**
- * Multiply two vectors, value by value, into a vector of the caller: the Hadamard
- * product.
- *
- * @param const struct vector *a
- *   The first vector.
- * @param const struct vector *b
- *   The second vector, of the same size.
- * @param struct vector *dest
- *   The vector for the products, of the same size. It may be a or b.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
- *   overlaps a or b. Nothing changes then.
- */
-int vector_hadamard_product_dest(const struct vector *a, const struct vector *b, struct vector *dest);
+struct vector* vector_hadamard_product(const struct vector *first, const struct vector *second);
 
 /**
  * Multiply every value of a vector by one number.
  *
- * @param double scalar
- *   The number.
  * @param const struct vector *vector
  *   The vector.
+ * @param double factor
+ *   The number.
+ * @param struct vector *products_out
+ *   Receives the products. It has the same size, and it may be the first one.
  *
- * @return struct vector*
- *   A new vector, or NULL when vector is NULL or when there is no memory.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   they overlap.
  */
-struct vector* vector_scalar_mul(double scalar, const struct vector *vector);
+enum matrix_status vector_scalar_mul_dest(const struct vector *vector, double factor, struct vector *products_out);
 
 /**
- * Multiply every value of a vector by one number, into a vector of the caller.
+ * Create a vector with every value of another one times a number, as vector_scalar_mul_dest() does.
  *
- * @param double scalar
- *   The number.
  * @param const struct vector *vector
  *   The vector.
- * @param struct vector *dest
- *   The vector for the products, of the same size. It may be the first one.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when they
- *   overlap. Nothing changes then.
- */
-int vector_scalar_mul_dest(double scalar, const struct vector *vector, struct vector *dest);
-
-/**
- * Subtract every value of a vector from one number: scalar - vector[i].
- *
- * @param double scalar
- *   The number to subtract from.
- * @param const struct vector *vector
- *   The vector whose values are subtracted.
+ * @param double factor
+ *   The number.
  *
  * @return struct vector*
- *   A new vector, or NULL when vector is NULL or when there is no memory.
+ *   The products, or NULL.
  */
-struct vector* vector_scalar_sub(double scalar, const struct vector *vector);
+struct vector* vector_scalar_mul(const struct vector *vector, double factor);
 
 /**
- * Subtract every value of a vector from one number, into a vector of the caller:
- * scalar - vector[i].
+ * Subtract every value of a vector from one number: number - items[i].
  *
- * @param double scalar
- *   The number to subtract from.
  * @param const struct vector *vector
  *   The vector whose values are subtracted.
- * @param struct vector *dest
- *   The vector for the differences, of the same size. It may be the first one.
+ * @param double number
+ *   The number to subtract from.
+ * @param struct vector *differences_out
+ *   Receives the differences. It has the same size, and it may be the first one.
  *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when they
- *   overlap. Nothing changes then.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   they overlap.
  */
-int vector_scalar_sub_dest(double scalar, const struct vector *vector, struct vector *dest);
+enum matrix_status vector_scalar_sub_dest(const struct vector *vector, double number, struct vector *differences_out);
 
 /**
- * Change every value of a vector with a function, from the first value to the
- * last.
+ * Create a vector with a number less every value of another one, as vector_scalar_sub_dest() does.
+ *
+ * @param const struct vector *vector
+ *   The vector whose values are subtracted.
+ * @param double number
+ *   The number to subtract from.
+ *
+ * @return struct vector*
+ *   The differences, or NULL.
+ */
+struct vector* vector_scalar_sub(const struct vector *vector, double number);
+
+/**
+ * Calculate the dot product of two vectors: the sum of first[i] * second[i].
+ *
+ * The products are added one after the other, from the first to the last.
+ *
+ * @param const struct vector *first
+ *   The first vector.
+ * @param const struct vector *second
+ *   The second vector, of the same size.
+ * @param double *product_out
+ *   Receives the sum, and NaN after a refusal.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing or when the sizes differ.
+ */
+enum matrix_status vector_dot_product(const struct vector *first, const struct vector *second, double *product_out);
+
+/**
+ * Change every value of a vector with a function, from the first value to the last.
  *
  * @param struct vector *vector
  *   The vector.
- * @param vector_walk_function callback
+ * @param vector_walk_function change
  *   The function. It is called once for each value.
  *
- * @return int
- *   0, or 1 when vector or callback is NULL.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when there is no vector or no function.
  */
-int vector_walk(struct vector *vector, vector_walk_function callback);
+enum matrix_status vector_walk(struct vector *vector, vector_walk_function change);
 
 /**
- * Print the values of a vector to the standard output, inside of a line: the caller
- * prints what stands before and behind them.
+ * Find one value of a vector.
  *
- * The text is "[4.0000000000000, 3.0000000000000]". Each value is rounded to 13
- * decimals, so a very small one is printed as 0. A write that fails isn't told.
- * After setlocale(), the decimal sign is that of the language, which may be a comma
- * too.
+ * @param const struct vector *vector
+ *   The vector.
+ * @param size_t index
+ *   The place of the value: 0 for the first one.
+ *
+ * @return double*
+ *   The address of the value in the vector, or NULL when there is no vector or no such place.
+ */
+double* vector_get(const struct vector *vector, size_t index);
+
+/**
+ * Set one value of a vector.
+ *
+ * @param struct vector *vector
+ *   The vector.
+ * @param size_t index
+ *   The place of the value: 0 for the first one.
+ * @param double value
+ *   The value.
+ *
+ * @return double*
+ *   The address of the value in the vector, or NULL when there is no vector or no such place.
+ *   Nothing changes then.
+ */
+double* vector_set(struct vector *vector, size_t index, double value);
+
+/**
+ * Print the values of a vector to the standard output, inside of a line: the program prints what
+ * stands in front of them and behind them.
+ *
+ * The text is "[4.0000000000000, 3.0000000000000]". Each value is rounded to 13 decimals, so a very
+ * small one is printed as 0. A write that fails isn't told. After setlocale(), the decimal sign is
+ * that of the language, which may be a comma too.
  *
  * @param const struct vector *vector
  *   The vector, or NULL, which prints nothing.
@@ -407,8 +429,8 @@ int vector_walk(struct vector *vector, vector_walk_function callback);
 void vector_print_values(const struct vector *vector);
 
 /**
- * Print a vector on a line of its own, for a look at its values. The line is the text
- * of vector_print_values().
+ * Print a vector on a line of its own, for a look at its values. The line is the text of
+ * vector_print_values().
  *
  * @param const struct vector *vector
  *   The vector, or NULL, which prints nothing.
@@ -416,120 +438,54 @@ void vector_print_values(const struct vector *vector);
 void vector_print(const struct vector *vector);
 
 /**
- * Free a vector and its values.
+ * Free a vector and its values, and set the pointer of the program to NULL.
  *
- * @param struct vector *vector
- *   The vector, or NULL, which changes nothing.
+ * @param struct vector **vector
+ *   The address of the pointer. NULL, and a pointer that is NULL already, change nothing.
  */
-void vector_destroy(struct vector *vector);
-
-/**
- * A matrix: a table of numbers.
- *
- * The values stand in one block, row after row, so the value in a row and a
- * column is items[row * columns + column].
- */
-struct matrix {
-
-  /**
-   * The values: rows * columns of them.
-   *
-   * @var double *items.
-   */
-  double *items;
-
-  /**
-   * The number of rows.
-   *
-   * @var int rows.
-   */
-  int rows;
-
-  /**
-   * The number of columns.
-   *
-   * @var int columns.
-   */
-  int columns;
-};
+void vector_destroy(struct vector **vector);
 
 /**
  * Create a matrix whose values are all 0.
  *
- * @param int rows
- *   The number of rows.
- * @param int columns
- *   The number of columns.
+ * @param size_t row_count
+ *   The number of rows, at least 1.
+ * @param size_t column_count
+ *   The number of columns, at least 1.
  *
  * @return struct matrix*
- *   The matrix, or NULL when rows or columns is less than 1, when an int can't
- *   count the values, or when there is no memory.
+ *   The matrix, or NULL when one of the two is 0, when no memory can hold so many values, or when
+ *   there is no memory.
  */
-struct matrix* matrix_create(int rows, int columns);
+struct matrix* matrix_create(size_t row_count, size_t column_count);
 
 /**
- * Create a matrix from an array of values.
+ * Create a matrix from an array of values. With the items of a vector, its count and 1, it makes a
+ * matrix with one column.
  *
- * @param const double *array
- *   The values, row after row: rows * columns of them.
- * @param int rows
- *   The number of rows.
- * @param int columns
- *   The number of columns.
+ * @param const double *values
+ *   The values, row after row, which are copied: row_count * column_count of them.
+ * @param size_t row_count
+ *   The number of rows, at least 1.
+ * @param size_t column_count
+ *   The number of columns, at least 1.
  *
  * @return struct matrix*
- *   The matrix, or NULL when array is NULL, when matrix_create() refuses the
- *   size, or when there is no memory.
+ *   The matrix, or NULL when values is NULL, or when matrix_create() can't make it.
  */
-struct matrix* matrix_from_array(const double *array, int rows, int columns);
+struct matrix* matrix_from_array(const double *values, size_t row_count, size_t column_count);
 
 /**
- * Tell whether a matrix is there and has values, as vector_has_values() does for a
- * vector.
+ * Tell whether a matrix is there and has values, as vector_has_values() does for a vector.
  *
  * @param const struct matrix *matrix
  *   The matrix, or NULL.
  *
- * @return int
- *   1 when it has its array, at least one row and one column, and not more values
- *   than an int can count; otherwise 0. A struct that was only set to 0 has
- *   neither an array nor a size.
+ * @return bool
+ *   True when it has its array, at least one row and one column, and not more values than the
+ *   memory can hold. A struct that was only set to 0 has neither an array nor a size.
  */
-int matrix_has_values(const struct matrix *matrix);
-
-/**
- * Find one value of a matrix.
- *
- * @param const struct matrix *matrix
- *   The matrix.
- * @param int row
- *   The row of the value: 0 for the first one.
- * @param int column
- *   The column of the value: 0 for the first one.
- *
- * @return double*
- *   The place of the value in the matrix, or NULL when matrix is NULL or has no
- *   such position.
- */
-double* matrix_get(const struct matrix *matrix, int row, int column);
-
-/**
- * Set one value of a matrix.
- *
- * @param struct matrix *matrix
- *   The matrix.
- * @param int row
- *   The row of the value: 0 for the first one.
- * @param int column
- *   The column of the value: 0 for the first one.
- * @param double value
- *   The value.
- *
- * @return double*
- *   The place of the value in the matrix, or NULL when matrix is NULL or has no
- *   such position. Nothing changes then.
- */
-double* matrix_set(struct matrix *matrix, int row, int column, double value);
+bool matrix_has_values(const struct matrix *matrix);
 
 /**
  * Set every value of a matrix to one number.
@@ -539,173 +495,156 @@ double* matrix_set(struct matrix *matrix, int row, int column, double value);
  * @param double value
  *   The number.
  *
- * @return int
- *   0, or 1 when matrix is NULL.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when there is no matrix.
  */
-int matrix_fill(struct matrix *matrix, double value);
+enum matrix_status matrix_fill(struct matrix *matrix, double value);
 
 /**
- * Set the values of a matrix from an array.
- *
- * @param struct matrix *matrix
- *   The matrix.
- * @param const double *array
- *   The values, row after row: rows * columns of them.
- * @param int rows
- *   The number of rows in the array. The matrix must have as many.
- * @param int columns
- *   The number of columns in the array. The matrix must have as many.
- *
- * @return int
- *   0, or 1 when matrix or array is NULL, when the matrix has another size, or
- *   when the array overlaps the values of the matrix. Nothing changes then.
- */
-int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows, int columns);
-
-/**
- * Copy the values of a matrix into another one of the same size.
+ * Copy the values of a matrix into another one.
  *
  * @param const struct matrix *source
  *   The matrix to copy.
- * @param struct matrix *dest
- *   The matrix that gets the values. It may be source itself.
+ * @param struct matrix *copy_out
+ *   Receives the values. It has the same size, and it may be source itself.
  *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when they
- *   overlap. Nothing changes then.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   they overlap.
  */
-int matrix_copy(const struct matrix *source, struct matrix *dest);
+enum matrix_status matrix_copy(const struct matrix *source, struct matrix *copy_out);
 
 /**
- * Add two matrices, value by value: a + b.
+ * Copy an array of values into a matrix.
  *
- * @param const struct matrix *a
+ * @param struct matrix *copy_out
+ *   Receives the values.
+ * @param const double *values
+ *   The values, row after row: row_count * column_count of them.
+ * @param size_t row_count
+ *   The number of rows in the array. The matrix has as many.
+ * @param size_t column_count
+ *   The number of columns in the array. The matrix has as many.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when the matrix has another
+ *   size, or when the array overlaps its values and isn't the same one.
+ */
+enum matrix_status matrix_fill_from_array(struct matrix *copy_out, const double *values, size_t row_count, size_t column_count);
+
+/**
+ * Add two matrices, value by value: first + second.
+ *
+ * @param const struct matrix *first
  *   The first matrix.
- * @param const struct matrix *b
+ * @param const struct matrix *second
+ *   The second matrix, of the same size.
+ * @param struct matrix *sums_out
+ *   Receives the sums. It has the same size, and it may be one of the two.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   sums_out overlaps one of the others.
+ */
+enum matrix_status matrix_add_dest(const struct matrix *first, const struct matrix *second, struct matrix *sums_out);
+
+/**
+ * Create the sum of two matrices, as matrix_add_dest() calculates it.
+ *
+ * @param const struct matrix *first
+ *   The first matrix.
+ * @param const struct matrix *second
  *   The second matrix, of the same size.
  *
  * @return struct matrix*
- *   A new matrix, or NULL when a or b is NULL, when their sizes differ, or when
- *   there is no memory.
+ *   The sums, or NULL.
  */
-struct matrix* matrix_add(const struct matrix *a, const struct matrix *b);
+struct matrix* matrix_add(const struct matrix *first, const struct matrix *second);
 
 /**
- * Add two matrices, value by value, into a matrix of the caller: a + b.
+ * Subtract a matrix from another one, value by value: first - second.
  *
- * @param const struct matrix *a
- *   The first matrix.
- * @param const struct matrix *b
- *   The second matrix, of the same size.
- * @param struct matrix *dest
- *   The matrix for the sums, of the same size. It may be a or b.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
- *   overlaps a or b. Nothing changes then.
- */
-int matrix_add_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
-
-/**
- * Subtract a matrix from another one, value by value: a - b.
- *
- * @param const struct matrix *a
+ * @param const struct matrix *first
  *   The matrix to subtract from.
- * @param const struct matrix *b
+ * @param const struct matrix *second
+ *   The matrix to subtract, of the same size.
+ * @param struct matrix *differences_out
+ *   Receives the differences. It has the same size, and it may be one of the two.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   differences_out overlaps one of the others.
+ */
+enum matrix_status matrix_sub_dest(const struct matrix *first, const struct matrix *second, struct matrix *differences_out);
+
+/**
+ * Create the difference of two matrices, as matrix_sub_dest() calculates it.
+ *
+ * @param const struct matrix *first
+ *   The matrix to subtract from.
+ * @param const struct matrix *second
  *   The matrix to subtract, of the same size.
  *
  * @return struct matrix*
- *   A new matrix, or NULL when a or b is NULL, when their sizes differ, or when
- *   there is no memory.
+ *   The differences, or NULL.
  */
-struct matrix* matrix_sub(const struct matrix *a, const struct matrix *b);
+struct matrix* matrix_sub(const struct matrix *first, const struct matrix *second);
 
 /**
- * Subtract a matrix from another one, value by value, into a matrix of the
- * caller: a - b.
+ * Multiply two matrices: left * right.
  *
- * @param const struct matrix *a
- *   The matrix to subtract from.
- * @param const struct matrix *b
- *   The matrix to subtract, of the same size.
- * @param struct matrix *dest
- *   The matrix for the differences, of the same size. It may be a or b.
+ * Each value is the sum of the products of a row of the left one and a column of the right one.
+ * They are added one after the other, from the first to the last.
  *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when dest
- *   overlaps a or b. Nothing changes then.
- */
-int matrix_sub_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
-
-/**
- * Multiply two matrices: a * b.
- *
- * Each value is the sum of the products of a row of a and a column of b. They
- * are added one after the other, from the first to the last.
- *
- * @param const struct matrix *a
+ * @param const struct matrix *left
  *   The matrix on the left.
- * @param const struct matrix *b
- *   The matrix on the right, with as many rows as a has columns.
+ * @param const struct matrix *right
+ *   The matrix on the right, with as many rows as the left one has columns.
+ * @param struct matrix *product_out
+ *   Receives the product. It has the rows of the left one and the columns of the right one, and
+ *   shares no memory with them, because their values are needed until the end.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes don't fit, or
+ *   when product_out shares memory with one of the others.
+ */
+enum matrix_status matrix_mul_dest(const struct matrix *left, const struct matrix *right, struct matrix *product_out);
+
+/**
+ * Create the product of two matrices, as matrix_mul_dest() calculates it.
+ *
+ * @param const struct matrix *left
+ *   The matrix on the left.
+ * @param const struct matrix *right
+ *   The matrix on the right, with as many rows as the left one has columns.
  *
  * @return struct matrix*
- *   A new matrix with the rows of a and the columns of b, or NULL when a or b is
- *   NULL, when their sizes don't fit, or when matrix_create() can't make it.
+ *   The product, or NULL.
  */
-struct matrix* matrix_mul(const struct matrix *a, const struct matrix *b);
-
-/**
- * Multiply two matrices into a matrix of the caller: a * b. The sums are those of
- * matrix_mul().
- *
- * @param const struct matrix *a
- *   The matrix on the left.
- * @param const struct matrix *b
- *   The matrix on the right, with as many rows as a has columns.
- * @param struct matrix *dest
- *   The matrix for the product, with the rows of a and the columns of b. It may be
- *   neither a nor b, because their values are needed until the end.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes don't fit, or when dest
- *   shares memory with a or b. Nothing changes then.
- */
-int matrix_mul_dest(const struct matrix *a, const struct matrix *b, struct matrix *dest);
-
-/**
- * Multiply every value of a matrix by one number.
- *
- * @param double scalar
- *   The number.
- * @param const struct matrix *matrix
- *   The matrix.
- *
- * @return struct matrix*
- *   A new matrix, or NULL when matrix is NULL or when there is no memory.
- */
-struct matrix* matrix_scalar_mul(double scalar, const struct matrix *matrix);
-
-/**
- * Multiply every value of a matrix by one number, into a matrix of the caller.
- *
- * @param double scalar
- *   The number.
- * @param const struct matrix *matrix
- *   The matrix.
- * @param struct matrix *dest
- *   The matrix for the products, of the same size. It may be the first one.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes differ, or when they
- *   overlap. Nothing changes then.
- */
-int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct matrix *dest);
+struct matrix* matrix_mul(const struct matrix *left, const struct matrix *right);
 
 /**
  * Multiply a matrix by a vector: matrix * vector.
  *
- * Each value is the sum of the products of a row and the vector. They are added
- * one after the other, from the first to the last.
+ * Each value is the sum of the products of a row and the vector. They are added one after the
+ * other, from the first to the last.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param const struct vector *vector
+ *   The vector, with as many values as the matrix has columns.
+ * @param struct vector *product_out
+ *   Receives the product. It has one value for each row, and shares no memory with the others,
+ *   because their values are needed until the end.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes don't fit, or
+ *   when product_out shares memory with one of the others.
+ */
+enum matrix_status matrix_mul_vector_dest(const struct matrix *matrix, const struct vector *vector, struct vector *product_out);
+
+/**
+ * Create the product of a matrix and a vector, as matrix_mul_vector_dest() calculates it.
  *
  * @param const struct matrix *matrix
  *   The matrix.
@@ -713,123 +652,157 @@ int matrix_scalar_mul_dest(double scalar, const struct matrix *matrix, struct ma
  *   The vector, with as many values as the matrix has columns.
  *
  * @return struct vector*
- *   A new vector with one value for each row, or NULL when one of them is NULL,
- *   when their sizes don't fit, or when there is no memory.
+ *   The product, with one value for each row, or NULL.
  */
 struct vector* matrix_mul_vector(const struct matrix *matrix, const struct vector *vector);
 
 /**
- * Multiply a matrix by a vector, into another vector of the caller: matrix * vector.
- * The sums are those of matrix_mul_vector().
+ * Multiply every value of a matrix by one number.
  *
  * @param const struct matrix *matrix
  *   The matrix.
- * @param const struct vector *vector
- *   The vector, with as many values as the matrix has columns.
- * @param struct vector *dest
- *   The vector for the product, with one value for each row. It may not be the
- *   first one, because the values of that are needed until the end.
+ * @param double factor
+ *   The number.
+ * @param struct matrix *products_out
+ *   Receives the products. It has the same size, and it may be the first one.
  *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes don't fit, or when dest
- *   shares memory with the matrix or the vector. Nothing changes then.
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes differ, or when
+ *   they overlap.
  */
-int matrix_mul_vector_dest(const struct matrix *matrix, const struct vector *vector, struct vector *dest);
+enum matrix_status matrix_scalar_mul_dest(const struct matrix *matrix, double factor, struct matrix *products_out);
+
+/**
+ * Create a matrix with every value of another one times a number, as matrix_scalar_mul_dest() does.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param double factor
+ *   The number.
+ *
+ * @return struct matrix*
+ *   The products, or NULL.
+ */
+struct matrix* matrix_scalar_mul(const struct matrix *matrix, double factor);
 
 /**
  * Transpose a matrix: its rows become the columns.
  *
  * @param const struct matrix *matrix
  *   The matrix.
+ * @param struct matrix *transposed_out
+ *   Receives the values. It has as many rows as the first one has columns, and as many columns as
+ *   that one has rows. It shares no memory with the first one, also when that is square.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing, when their sizes don't fit, or
+ *   when they share memory.
+ */
+enum matrix_status matrix_transpose_dest(const struct matrix *matrix, struct matrix *transposed_out);
+
+/**
+ * Create the transpose of a matrix, as matrix_transpose_dest() does.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
  *
  * @return struct matrix*
- *   A new matrix, or NULL when matrix is NULL or when there is no memory.
+ *   The transpose, or NULL.
  */
 struct matrix* matrix_transpose(const struct matrix *matrix);
 
 /**
- * Transpose a matrix into a matrix of the caller: the rows of the first one become
- * the columns of the second one.
- *
- * @param const struct matrix *matrix
- *   The matrix.
- * @param struct matrix *dest
- *   The matrix for the result, with as many rows as the first one has columns, and
- *   as many columns as that one has rows. It may not be the first one, also when
- *   that is square.
- *
- * @return int
- *   0, or 1 when one of them is NULL, when their sizes don't fit, or when they
- *   share memory. Nothing changes then.
- */
-int matrix_transpose_dest(const struct matrix *matrix, struct matrix *dest);
-
-/**
  * Factor a symmetric positive-definite matrix: the Cholesky factorization.
  *
- * Formula: A = L * L^T, where L is lower triangular and has positive values on
- * its diagonal.
+ * Formula: A = L * L^T, where L is lower triangular and has positive values on its diagonal.
  *
- * This is the first algorithm in the section "Computation" of Higham (2009),
- * which writes A = R^T * R and calculates R column after column. L is the
- * transpose of R, so here it is calculated row after row, which is called the
- * Cholesky-Banachiewicz algorithm.
+ * This is the first algorithm in the section "Computation" of Higham (2009), which writes A = R^T *
+ * R and calculates R column after column. L is the transpose of R, so here it is calculated row
+ * after row, which is called the Cholesky-Banachiewicz algorithm.
  *
- * Only the lower triangle of a is read, so nobody notices an a that isn't
- * symmetric, or one that is a factor already. A second call with dest = a gives a
- * factor of the factor.
+ * Only the lower triangle of A is read, so nobody notices a matrix that isn't symmetric, or one
+ * that is a factor already. A second call with the same matrix for both gives a factor of the
+ * factor.
  *
- * A singular matrix has a pivot of 0, but rounding often leaves a tiny number there.
- * So a pivot up to n * DBL_EPSILON * A(i, i) is refused, for a matrix with n rows: a
- * smaller one has no right digit. dpstrf() of LAPACK has a limit of this form too, with
- * the largest value of the diagonal. Here it is the one of the same row, so rows of very
- * different sizes pass.
+ * A singular matrix has a pivot of 0, but rounding often leaves a tiny number there. So a pivot up
+ * to n * DBL_EPSILON * A(i, i) is refused, for a matrix with n rows: a smaller one has no right
+ * digit. dpstrf() of LAPACK has a limit of this form too, with the largest value of the diagonal.
+ * Here it is the one of the same row, so rows of very different sizes pass.
  *
- * That finds most singular matrices, but not each one: the rounding of the earlier rows
- * can leave a larger pivot. How often that happens depends on the values.
+ * That finds most singular matrices, but not each one: the rounding of the earlier rows can leave a
+ * larger pivot. How often that happens depends on the values.
  *
- * @param const struct matrix *a
+ * @param const struct matrix *matrix
  *   The matrix A, with as many rows as columns.
- * @param struct matrix *dest
- *   The matrix for L, of the same size, with zeros above the diagonal. It may be
- *   a.
+ * @param struct matrix *factor_out
+ *   Receives L, with zeros above the diagonal. It has the same size, and it may be A itself.
  *
- * @return int
- *   0. 1 when a or dest is NULL, when a isn't square, when the sizes differ, or
- *   when the two overlap: nothing changes then. Also 1 when a pivot isn't finite, or
- *   isn't above that limit. Then A isn't positive-definite, or is so close to a
- *   matrix that isn't that a double can't tell, or it has a NaN or an infinity in
- *   its lower triangle. The first rows of dest are new then, and the last of them only
- *   on the left of its diagonal. So dest holds nothing of use, also when it is a.
+ * @return enum matrix_status
+ *   MATRIX_OK. MATRIX_BAD_ARGUMENT when one of them is missing, when A isn't square, when the sizes
+ *   differ, or when the two overlap. MATRIX_NOT_POSITIVE_DEFINITE when a pivot isn't above that
+ *   limit, and MATRIX_NOT_FINITE when one is infinite or NaN. After these two, the first rows of
+ *   factor_out are new, and the last of them only on the left of its diagonal. So it holds nothing
+ *   of use, also when it is A.
  */
-int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest);
+enum matrix_status matrix_cholesky_dest(const struct matrix *matrix, struct matrix *factor_out);
 
 /**
  * Solve A x = b with the Cholesky factor of A.
  *
- * Formula: L y = b, and then L^T x = y. These are the two steps at the end of the
- * section "Computation" of Higham (2009).
+ * Formula: L y = b, and then L^T x = y. These are the two steps at the end of the section
+ * "Computation" of Higham (2009).
  *
  * @param const struct matrix *factor
- *   The factor L, as matrix_cholesky_dest() writes it. A matrix that can't be one
- *   is refused, such as a full A in its place. An A with zeros above its diagonal
- *   isn't noticed, because it looks like a factor: a diagonal one, or one of which
- *   only the lower triangle was stored.
- * @param const struct vector *b
- *   The right-hand side, with one value for each row of the factor.
- * @param struct vector *dest
- *   The vector for the solution x, of the same size. It may be b, and it may not
- *   overlap the factor at all.
+ *   The factor L, as matrix_cholesky_dest() writes it. A matrix that can't be one is refused, such
+ *   as a full A in its place. An A with zeros above its diagonal isn't noticed, because it looks
+ *   like a factor: a diagonal one, or one of which only the lower triangle was stored.
+ * @param const struct vector *right_side
+ *   The right-hand side b, with one value for each row of the factor.
+ * @param struct vector *solution_out
+ *   Receives the solution x. It has the same size, and it may be b. It shares no memory with the
+ *   factor.
  *
- * @return int
- *   0, and every value of x is finite. 1 when one of them is NULL, when factor
- *   isn't square, when the sizes don't fit, when dest overlaps the factor or b, when
- *   a value on the diagonal isn't a finite positive number, or when a value above it
- *   isn't 0: nothing changes then. Also 1 when a value of x isn't finite, because it
- *   is too large, or because factor or b has a NaN or an infinity: dest holds no
- *   solution then.
+ * @return enum matrix_status
+ *   MATRIX_OK, and every value of x is finite. MATRIX_BAD_ARGUMENT when one of them is missing,
+ *   when the sizes don't fit, when solution_out overlaps one of the others, or when the factor
+ *   isn't one: it isn't square, a value on its diagonal isn't a finite positive number, or one
+ *   above it isn't 0. MATRIX_NOT_FINITE when a value of x isn't finite, because it is too large, or
+ *   because the factor or b has an infinity or a NaN. Then solution_out holds no solution.
  */
-int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest);
+enum matrix_status matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *right_side, struct vector *solution_out);
+
+/**
+ * Find one value of a matrix.
+ *
+ * @param const struct matrix *matrix
+ *   The matrix.
+ * @param size_t row
+ *   The row of the value: 0 for the first one.
+ * @param size_t column
+ *   The column of the value: 0 for the first one.
+ *
+ * @return double*
+ *   The address of the value in the matrix, or NULL when there is no matrix or no such place.
+ */
+double* matrix_get(const struct matrix *matrix, size_t row, size_t column);
+
+/**
+ * Set one value of a matrix.
+ *
+ * @param struct matrix *matrix
+ *   The matrix.
+ * @param size_t row
+ *   The row of the value: 0 for the first one.
+ * @param size_t column
+ *   The column of the value: 0 for the first one.
+ * @param double value
+ *   The value.
+ *
+ * @return double*
+ *   The address of the value in the matrix, or NULL when there is no matrix or no such place.
+ *   Nothing changes then.
+ */
+double* matrix_set(struct matrix *matrix, size_t row, size_t column, double value);
 
 /**
  * Turn a matrix with one row or one column into a vector.
@@ -838,8 +811,8 @@ int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector 
  *   The matrix.
  *
  * @return struct vector*
- *   A new vector with the values of the matrix. NULL when matrix is NULL, when it
- *   has more than one row and more than one column, or when there is no memory.
+ *   A new vector with the values of the matrix. NULL when there is no matrix, when it has more than
+ *   one row and more than one column, or when there is no memory.
  */
 struct vector* matrix_to_vector(const struct matrix *matrix);
 
@@ -850,17 +823,16 @@ struct vector* matrix_to_vector(const struct matrix *matrix);
  *   The vector.
  *
  * @return struct matrix*
- *   A new matrix with one row for each value, or NULL when vector is NULL or when
- *   there is no memory.
+ *   A new matrix with one row for each value, or NULL when there is no vector or no memory.
  */
 struct matrix* vector_to_matrix(const struct vector *vector);
 
 /**
  * Print a matrix to the standard output, for a look at its values.
  *
- * Each row has a line of its own, between a line "[" and a line "]". Each value
- * is rounded to 13 decimals, so a very small one is printed as 0. A write that
- * fails isn't told. After setlocale(), the decimal sign is that of the language.
+ * Each row has a line of its own, between a line "[" and a line "]". Each value is rounded to 13
+ * decimals, so a very small one is printed as 0. A write that fails isn't told. After setlocale(),
+ * the decimal sign is that of the language.
  *
  * @param const struct matrix *matrix
  *   The matrix, or NULL, which prints nothing.
@@ -868,11 +840,11 @@ struct matrix* vector_to_matrix(const struct vector *vector);
 void matrix_print(const struct matrix *matrix);
 
 /**
- * Free a matrix and its values.
+ * Free a matrix and its values, and set the pointer of the program to NULL.
  *
- * @param struct matrix *matrix
- *   The matrix, or NULL, which changes nothing.
+ * @param struct matrix **matrix
+ *   The address of the pointer. NULL, and a pointer that is NULL already, change nothing.
  */
-void matrix_destroy(struct matrix *matrix);
+void matrix_destroy(struct matrix **matrix);
 
 #endif // MATRIXMATH_H

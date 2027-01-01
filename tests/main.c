@@ -19,8 +19,7 @@
  */
 
 #include <stddef.h>
-#include <stdlib.h>
-#include <allocator_counter.h>
+#include <allocator_counter_groups.h>
 #include <test.h>
 #include "allocation_unit_tests.h"
 #include "cholesky_factor_unit_tests.h"
@@ -30,21 +29,10 @@
 #include "matrix_unit_tests.h"
 #include "operation_refusal_unit_tests.h"
 #include "overlap_unit_tests.h"
+#include "rounding_unit_tests.h"
+#include "status_unit_tests.h"
 #include "vector_operation_unit_tests.h"
 #include "vector_unit_tests.h"
-
-/**
- * Count the blocks of memory that the program has now.
- *
- * @param const void *counter
- *   The counter, a struct allocator_counter.
- *
- * @return size_t
- *   The number of blocks.
- */
-static size_t count_blocks(const void *counter) {
-  return allocator_counter_blocks(counter);
-}
 
 /**
  * Run every group. A group that leaves a block of memory or an open file fails.
@@ -53,22 +41,19 @@ static size_t count_blocks(const void *counter) {
  *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
  */
 int main(void) {
-  struct allocator_counter *counter = allocator_counter_of_program();
-  if (allocator_counter_install(counter) != ALLOCATOR_OK) {
-    (void)unit_test_report("the counter", 0, "stands before malloc()"); // The program ends with a failure anyway.
-    return EXIT_FAILURE;
-  }
   static const struct unit_test_group groups[] = {
-    {"vectors", run_vector_unit_tests},
-    {"operations with vectors", run_vector_operation_unit_tests},
-    {"matrices", run_matrix_unit_tests},
-    {"operations with matrices", run_matrix_operation_unit_tests},
-    {"the Cholesky factorization", run_cholesky_factor_unit_tests},
-    {"the solve with a Cholesky factor", run_cholesky_solution_unit_tests},
-    {"what the functions refuse", run_operation_refusal_unit_tests},
-    {"objects without values", run_empty_object_unit_tests},
-    {"objects that share memory", run_overlap_unit_tests},
-    {"missing memory", run_allocation_unit_tests},
+    {"vectors", run_vector_unit_tests, NULL},
+    {"operations with vectors", run_vector_operation_unit_tests, NULL},
+    {"matrices", run_matrix_unit_tests, NULL},
+    {"operations with matrices", run_matrix_operation_unit_tests, NULL},
+    {"the Cholesky factorization", run_cholesky_factor_unit_tests, NULL},
+    {"the solve with a Cholesky factor", run_cholesky_solution_unit_tests, NULL},
+    {"numbers that round", run_rounding_unit_tests, NULL},
+    {"what the functions refuse", run_operation_refusal_unit_tests, NULL},
+    {"objects without values", run_empty_object_unit_tests, NULL},
+    {"objects that share memory", run_overlap_unit_tests, NULL},
+    {"the sentences for the statuses", run_status_unit_tests, NULL},
+    {"missing memory", run_allocation_unit_tests, NULL},
   };
-  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), count_blocks, counter);
+  return allocator_counter_run_groups(groups, sizeof(groups) / sizeof(groups[0]));
 }

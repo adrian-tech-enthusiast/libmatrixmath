@@ -64,12 +64,15 @@ The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
 install version 4.4.0:
 
-1. Download the library and its header:
+1. Download the library and its two headers:
 
    ```bash
    VERSION=v4.4.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so -o /usr/local/lib/libmatrixmath.so
-   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/matrixmath.h -o /usr/local/include/matrixmath.h
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so.4 -o /usr/local/lib/libmatrixmath.so.4
+   sudo ln -sf libmatrixmath.so.4 /usr/local/lib/libmatrixmath.so
+   for header in matrixmath matrixmath_status_codes; do
+     sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/$header.h -o /usr/local/include/$header.h
+   done
    ```
 
 2. Tell the system where it is. The second command prints the path when it is found:
@@ -117,9 +120,9 @@ int main(void) {
   // A matrix whose memory is missing is NULL. A product with it is NULL too, so one look at the
   // end is enough: the functions take NULL, and refuse it.
   int exit_status = (product == NULL) ? EXIT_FAILURE : EXIT_SUCCESS;
-  matrix_destroy(a);
-  matrix_destroy(b);
-  matrix_destroy(product);
+  matrix_destroy(&a);
+  matrix_destroy(&b);
+  matrix_destroy(&product);
   return exit_status;
 }
 ```
@@ -144,6 +147,23 @@ and nothing has to be freed:
 #include <matrixmath.h>
 
 /**
+ * Say why there is no result.
+ *
+ * @param const char *result
+ *   The name of the result.
+ * @param enum matrix_status status
+ *   How the call ended.
+ *
+ * @return int
+ *   EXIT_FAILURE, for main().
+ */
+static int report_missing(const char *result, enum matrix_status status) {
+  const char *reason = matrix_status_text(status);
+  fprintf(stderr, "There is no %s. %s\n", result, reason);
+  return EXIT_FAILURE;
+}
+
+/**
  * Solve a system with two unknowns: 4 x + 2 y = 8, and 2 x + 5 y = 12.
  *
  * @return int
@@ -155,29 +175,29 @@ int main(void) {
   double b_values[] = {8, 12};
   double x_values[2] = {0};
   double product_values[2] = {0};
-  struct matrix a = {.items = a_values, .rows = 2, .columns = 2};
-  struct matrix factor = {.items = factor_values, .rows = 2, .columns = 2};
+  struct matrix a = {.items = a_values, .row_count = 2, .column_count = 2};
+  struct matrix factor = {.items = factor_values, .row_count = 2, .column_count = 2};
   struct vector b = {.items = b_values, .count = 2};
   struct vector x = {.items = x_values, .count = 2};
   struct vector product = {.items = product_values, .count = 2};
 
   // The factor can also take the place of A, but A is needed again below.
-  if (matrix_cholesky_dest(&a, &factor) != 0) {
-    fprintf(stderr, "The matrix isn't positive definite.\n");
-    return EXIT_FAILURE;
+  enum matrix_status status = matrix_cholesky_dest(&a, &factor);
+  if (status != MATRIX_OK) {
+    return report_missing("factor", status);
   }
 
   // One factor solves the system for as many b as you like.
-  if (matrix_cholesky_solve_dest(&factor, &b, &x) != 0) {
-    fprintf(stderr, "The solution has a value that isn't finite.\n");
-    return EXIT_FAILURE;
+  status = matrix_cholesky_solve_dest(&factor, &b, &x);
+  if (status != MATRIX_OK) {
+    return report_missing("solution", status);
   }
   vector_print(&x);
 
   // A times the solution is b again, but for the rounding.
-  if (matrix_mul_vector_dest(&a, &x, &product) != 0) {
-    fprintf(stderr, "The sizes of A and x don't fit.\n");
-    return EXIT_FAILURE;
+  status = matrix_mul_vector_dest(&a, &x, &product);
+  if (status != MATRIX_OK) {
+    return report_missing("product", status);
   }
   vector_print(&product);
   return EXIT_SUCCESS;
@@ -225,11 +245,23 @@ on:
 | `matrix_cholesky_dest()`, `matrix_cholesky_solve_dest()` | factor a matrix, and solve with the factor |
 | `matrix_to_vector()`, `vector_to_matrix()` | convert one into the other |
 | `vector_print()`, `vector_print_values()`, `matrix_print()` | print, for a look at the values |
-| `vector_destroy()`, `matrix_destroy()` | free |
+| `vector_destroy()`, `matrix_destroy()` | free an object, and set your pointer to it to NULL |
+| `matrix_status_text()` | give the sentence for a status |
 
 Each function of the two rows that calculate has a second form when it returns a new object:
 `vector_add_dest()` for `vector_add()`, `matrix_mul_dest()` for `matrix_mul()`, and so on. It takes
-your object as its last argument, and returns 0 or 1.
+your object as its last argument, and returns a status.
+
+The type of an answer says which kind it is. A `bool` is the answer to a question. A pointer is a
+new object or a place, or NULL. An `enum matrix_status` says how a call ended, and is in
+[`include/matrixmath_status_codes.h`](include/matrixmath_status_codes.h):
+
+| Status | What it means |
+|---|---|
+| `MATRIX_OK` | it worked; the only one that is 0 |
+| `MATRIX_BAD_ARGUMENT` | an object is missing or has no values, the sizes don't fit, there is no such place, or the result would overwrite a value that is still needed |
+| `MATRIX_NOT_FINITE` | a number of a factor or of a solution is infinite or NaN |
+| `MATRIX_NOT_POSITIVE_DEFINITE` | the matrix has no Cholesky factor, or is too close to one that has none |
 
 ## How it is built
 
@@ -242,7 +274,8 @@ solution with a factor. Each file calls only those above it in this table:
 
 | File in `src/` | Its part |
 |---|---|
-| `values.c` | whether two arrays share memory, whether a result may take the place of an operand, and what the library assumes about a `double` and an `int` |
+| `status_codes.c` | the sentence for each status |
+| `values.c` | whether memory can hold so many values, whether a result may take the place of an operand, and what the library assumes about a `double` |
 | `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
 | `vector_operations.c`, `matrix_operations.c` | calculate with them |

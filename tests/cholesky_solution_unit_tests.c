@@ -19,9 +19,9 @@
  */
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "cholesky_solution_unit_tests.h"
@@ -54,11 +54,12 @@ struct refused_system {
   double b[2];
 
   /**
-   * 1 when it is noticed before the first step, so that nothing changes; otherwise 0.
+   * True when it is noticed before the first step: the call is wrong then, and nothing changes.
+   * Otherwise the solution isn't finite.
    *
-   * @var int is_early.
+   * @var bool is_early.
    */
-  int is_early;
+  bool is_early;
 };
 
 /**
@@ -66,37 +67,37 @@ struct refused_system {
  * diagonal has to be looked at first.
  */
 static const struct refused_system refused_systems[] = {
-  {"the matrix A in place of its factor", {2.0, 1.0, 1.0, 2.0}, {3.0, 3.0}, 1},
-  {"a NaN above the diagonal", {1.0, NAN, 0.0, 1.0}, {1.0, 1.0}, 1},
-  {"an infinity first on the diagonal", {INFINITY, 0.0, 0.0, 1.0}, {1.0, 1.0}, 1},
-  {"an infinity last on the diagonal", {1.0, 0.0, 0.0, INFINITY}, {1.0, 1.0}, 1},
-  {"a value below 0 on the diagonal", {1.0, 0.0, 0.0, -1.0}, {1.0, 1.0}, 1},
-  {"a NaN below the diagonal", {1.0, 0.0, NAN, 1.0}, {1.0, 1.0}, 0},
-  {"an infinity below the diagonal", {1.0, 0.0, INFINITY, 1.0}, {1.0, 1.0}, 0},
-  {"a NaN in b", {1.0, 0.0, 0.0, 1.0}, {1.0, NAN}, 0},
-  {"an infinity in b", {1.0, 0.0, 0.0, 1.0}, {INFINITY, 1.0}, 0},
-  {"a first value that is too large", {1e-200, 0.0, 0.0, 1.0}, {1.0, 1.0}, 0},
-  {"a last value that is too large", {1.0, 0.0, 0.0, 1e-200}, {1.0, 1.0}, 0},
+  {"the matrix A in place of its factor", {2.0, 1.0, 1.0, 2.0}, {3.0, 3.0}, true},
+  {"a NaN above the diagonal", {1.0, NAN, 0.0, 1.0}, {1.0, 1.0}, true},
+  {"an infinity first on the diagonal", {INFINITY, 0.0, 0.0, 1.0}, {1.0, 1.0}, true},
+  {"an infinity last on the diagonal", {1.0, 0.0, 0.0, INFINITY}, {1.0, 1.0}, true},
+  {"a value below 0 on the diagonal", {1.0, 0.0, 0.0, -1.0}, {1.0, 1.0}, true},
+  {"a NaN below the diagonal", {1.0, 0.0, NAN, 1.0}, {1.0, 1.0}, false},
+  {"an infinity below the diagonal", {1.0, 0.0, INFINITY, 1.0}, {1.0, 1.0}, false},
+  {"a NaN in b", {1.0, 0.0, 0.0, 1.0}, {1.0, NAN}, false},
+  {"an infinity in b", {1.0, 0.0, 0.0, 1.0}, {INFINITY, 1.0}, false},
+  {"a first value that is too large", {1e-200, 0.0, 0.0, 1.0}, {1.0, 1.0}, false},
+  {"a last value that is too large", {1.0, 0.0, 0.0, 1e-200}, {1.0, 1.0}, false},
 };
 
 /**
  * Solve each system that has to be refused.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_refused_systems(void) {
-  int failure_count = 0;
+static size_t check_refused_systems(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(refused_systems) / sizeof(refused_systems[0]); i++) {
     struct refused_system test = refused_systems[i];
     double values[] = {EARLIER_VALUE, EARLIER_VALUE};
-    const struct matrix factor = {.items = test.factor, .rows = 2, .columns = 2};
+    const struct matrix factor = {.items = test.factor, .row_count = 2, .column_count = 2};
     const struct vector b = {.items = test.b, .count = 2};
     struct vector solution = {.items = values, .count = 2};
-    int result = matrix_cholesky_solve_dest(&factor, &b, &solution);
-    int is_unchanged = values[0] == EARLIER_VALUE && values[1] == EARLIER_VALUE;
-    int is_refused = result == 1 && (is_unchanged != 0 || test.is_early == 0);
-    failure_count += unit_test_report(test.name, is_refused, "is refused by the solve");
+    enum matrix_status result = matrix_cholesky_solve_dest(&factor, &b, &solution);
+    bool is_unchanged = values[0] == EARLIER_VALUE && values[1] == EARLIER_VALUE;
+    bool is_right = test.is_early ? result == MATRIX_BAD_ARGUMENT && is_unchanged : result == MATRIX_NOT_FINITE;
+    failure_count += unit_test_report(test.name, test.is_early ? "is refused by the solve, which changes nothing" : "has no finite solution", is_right);
   }
   return failure_count;
 }
@@ -105,27 +106,27 @@ static int check_refused_systems(void) {
  * Solve with a factor of 3 rows that has a wrong value on its diagonal: the
  * solution stays as it was.
  *
- * @param int row
+ * @param size_t row
  *   The row of the wrong value.
  * @param double wrong_value
  *   The value.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_diagonal_value(int row, double wrong_value) {
+static size_t check_diagonal_value(size_t row, double wrong_value) {
   double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
   double b_values[] = {-20.0, -43.0, 192.0};
   double values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   const double unchanged[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   factor_values[row * 3 + row] = wrong_value;
-  const struct matrix factor = {.items = factor_values, .rows = 3, .columns = 3};
+  const struct matrix factor = {.items = factor_values, .row_count = 3, .column_count = 3};
   const struct vector b = {.items = b_values, .count = 3};
   struct vector solution = {.items = values, .count = 3};
-  int result = matrix_cholesky_solve_dest(&factor, &b, &solution);
+  enum matrix_status result = matrix_cholesky_solve_dest(&factor, &b, &solution);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "a factor with %g on the diagonal of row %d", wrong_value, row); // The room is enough for each case.
-  int failure_count = unit_test_report(name, result == 1, "is refused by the solve");
+  (void)snprintf(name, sizeof(name), "a factor with %g on the diagonal of row %zu", wrong_value, row); // The room is enough for each case.
+  size_t failure_count = unit_test_report(name, "is refused by the solve", result == MATRIX_BAD_ARGUMENT);
   failure_count += check_vector_values(name, &solution, unchanged, 3);
   return failure_count;
 }
@@ -134,27 +135,27 @@ static int check_diagonal_value(int row, double wrong_value) {
  * Solve with a factor of 3 rows that has one value above its diagonal: the
  * solution stays as it was.
  *
- * @param int row
+ * @param size_t row
  *   The row of the value.
- * @param int column
+ * @param size_t column
  *   The column of the value.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_value_above_diagonal(int row, int column) {
+static size_t check_value_above_diagonal(size_t row, size_t column) {
   double factor_values[] = {2.0, 0.0, 0.0, 6.0, 1.0, 0.0, -8.0, 5.0, 3.0};
   double b_values[] = {-20.0, -43.0, 192.0};
   double values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   const double unchanged[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   factor_values[row * 3 + column] = 4.0;
-  const struct matrix factor = {.items = factor_values, .rows = 3, .columns = 3};
+  const struct matrix factor = {.items = factor_values, .row_count = 3, .column_count = 3};
   const struct vector b = {.items = b_values, .count = 3};
   struct vector solution = {.items = values, .count = 3};
-  int result = matrix_cholesky_solve_dest(&factor, &b, &solution);
+  enum matrix_status result = matrix_cholesky_solve_dest(&factor, &b, &solution);
   char name[NAME_SIZE];
-  (void)snprintf(name, sizeof(name), "a factor with a 4 in row %d and column %d", row, column); // The room is enough for each case.
-  int failure_count = unit_test_report(name, result == 1, "is refused by the solve");
+  (void)snprintf(name, sizeof(name), "a factor with a 4 in row %zu and column %zu", row, column); // The room is enough for each case.
+  size_t failure_count = unit_test_report(name, "is refused by the solve", result == MATRIX_BAD_ARGUMENT);
   failure_count += check_vector_values(name, &solution, unchanged, 3);
   return failure_count;
 }
@@ -163,12 +164,12 @@ static int check_value_above_diagonal(int row, int column) {
  * Solve with each value on the diagonal that no factor has, in each row, and with a
  * value at each place above the diagonal.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_diagonal(void) {
-  int failure_count = 0;
-  for (int row = 0; row < 3; row++) {
+static size_t check_diagonal(void) {
+  size_t failure_count = 0;
+  for (size_t row = 0; row < 3; row++) {
     failure_count += check_diagonal_value(row, 0.0);
     failure_count += check_diagonal_value(row, NAN);
     failure_count += check_diagonal_value(row, INFINITY);
@@ -183,22 +184,22 @@ static int check_diagonal(void) {
  * Solve the smallest systems whose factor or whose b is infinite, in the place
  * of b.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_infinite_single_unknowns(void) {
+static size_t check_infinite_single_unknowns(void) {
   double one = 1.0;
   double infinite_value = INFINITY;
   double finite_b_value = 1.0;
   double infinite_b_value = INFINITY;
-  const struct matrix infinite_factor = {.items = &infinite_value, .rows = 1, .columns = 1};
-  const struct matrix factor = {.items = &one, .rows = 1, .columns = 1};
+  const struct matrix infinite_factor = {.items = &infinite_value, .row_count = 1, .column_count = 1};
+  const struct matrix factor = {.items = &one, .row_count = 1, .column_count = 1};
   struct vector finite_b = {.items = &finite_b_value, .count = 1};
   struct vector infinite_b = {.items = &infinite_b_value, .count = 1};
-  int factor_result = matrix_cholesky_solve_dest(&infinite_factor, &finite_b, &finite_b);
-  int b_result = matrix_cholesky_solve_dest(&factor, &infinite_b, &infinite_b);
-  int failure_count = unit_test_report("L = [inf] with b = [1]", factor_result == 1 && finite_b_value == 1.0, "is refused by the solve, and b stays");
-  failure_count += unit_test_report("L = [1] with b = [inf]", b_result == 1, "is refused by the solve");
+  enum matrix_status factor_result = matrix_cholesky_solve_dest(&infinite_factor, &finite_b, &finite_b);
+  enum matrix_status b_result = matrix_cholesky_solve_dest(&factor, &infinite_b, &infinite_b);
+  size_t failure_count = unit_test_report("L = [inf] with b = [1]", "is refused by the solve, and b stays", factor_result == MATRIX_BAD_ARGUMENT && finite_b_value == 1.0);
+  failure_count += unit_test_report("L = [1] with b = [inf]", "is refused by the solve as not finite", b_result == MATRIX_NOT_FINITE);
   return failure_count;
 }
 
@@ -206,17 +207,17 @@ static int check_infinite_single_unknowns(void) {
  * Solve with objects that are missing or don't fit to a factor of 2 rows: the
  * solution stays as it was.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_refused_sizes(void) {
+static size_t check_refused_sizes(void) {
   double factor_values[] = {1.0, 0.0, 0.0, 1.0, 0.0, 0.0};
   double b_values[] = {1.0, 1.0, 1.0};
   double values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   const double unchanged[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
-  const struct matrix factor = {.items = factor_values, .rows = 2, .columns = 2};
-  const struct matrix high = {.items = factor_values, .rows = 3, .columns = 2};
-  const struct matrix wide = {.items = factor_values, .rows = 2, .columns = 3};
+  const struct matrix factor = {.items = factor_values, .row_count = 2, .column_count = 2};
+  const struct matrix high = {.items = factor_values, .row_count = 3, .column_count = 2};
+  const struct matrix wide = {.items = factor_values, .row_count = 2, .column_count = 3};
   const struct vector b = {.items = b_values, .count = 2};
   const struct vector short_b = {.items = b_values, .count = 1};
   const struct vector long_b = {.items = b_values, .count = 3};
@@ -236,7 +237,7 @@ static int check_refused_sizes(void) {
     {"the solve with both too short", matrix_cholesky_solve_dest(&factor, &short_b, &short_solution)},
     {"the solve with both too long", matrix_cholesky_solve_dest(&factor, &long_b, &long_solution)},
   };
-  int failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
+  size_t failure_count = check_refused_calls(calls, sizeof(calls) / sizeof(calls[0]));
   failure_count += check_vector_values("the solution after the refused calls", &long_solution, unchanged, 3);
   return failure_count;
 }
@@ -245,22 +246,22 @@ static int check_refused_sizes(void) {
  * Factor a matrix and solve with the factor: A = [4, 12, -16; 12, 37, -43;
  * -16, -43, 98] and b = [-20, -43, 192] have the solution [1, 2, 3].
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_solution(void) {
+static size_t check_solution(void) {
   double a_values[] = {4.0, 12.0, -16.0, 12.0, 37.0, -43.0, -16.0, -43.0, 98.0};
   double factor_values[9] = {0.0};
   double b_values[] = {-20.0, -43.0, 192.0};
   double values[] = {EARLIER_VALUE, EARLIER_VALUE, EARLIER_VALUE};
   const double expected[] = {1.0, 2.0, 3.0};
-  const struct matrix a = {.items = a_values, .rows = 3, .columns = 3};
-  struct matrix factor = {.items = factor_values, .rows = 3, .columns = 3};
+  const struct matrix a = {.items = a_values, .row_count = 3, .column_count = 3};
+  struct matrix factor = {.items = factor_values, .row_count = 3, .column_count = 3};
   const struct vector b = {.items = b_values, .count = 3};
   struct vector solution = {.items = values, .count = 3};
-  int factor_result = matrix_cholesky_dest(&a, &factor);
-  int result = matrix_cholesky_solve_dest(&factor, &b, &solution);
-  int failure_count = unit_test_report("a system with three unknowns", factor_result == 0 && result == 0, "is solved");
+  enum matrix_status factor_result = matrix_cholesky_dest(&a, &factor);
+  enum matrix_status result = matrix_cholesky_solve_dest(&factor, &b, &solution);
+  size_t failure_count = unit_test_report("a system with three unknowns", "is solved", factor_result == MATRIX_OK && result == MATRIX_OK);
   failure_count += check_vector_values("the solution of three unknowns", &solution, expected, 3);
   return failure_count;
 }
@@ -269,28 +270,28 @@ static int check_solution(void) {
  * Solve in the place of b, with a factor that is written down: L = [2, 0; 1, 2]
  * and b = [8, 12] have the solution [1, 2].
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_solution_in_place(void) {
+static size_t check_solution_in_place(void) {
   double factor_values[] = {2.0, 0.0, 1.0, 2.0};
   double values[] = {8.0, 12.0};
   const double expected[] = {1.0, 2.0};
-  const struct matrix factor = {.items = factor_values, .rows = 2, .columns = 2};
+  const struct matrix factor = {.items = factor_values, .row_count = 2, .column_count = 2};
   struct vector vector = {.items = values, .count = 2};
-  int result = matrix_cholesky_solve_dest(&factor, &vector, &vector);
-  int failure_count = unit_test_report("a system in the place of b", result == 0, "is solved");
+  enum matrix_status result = matrix_cholesky_solve_dest(&factor, &vector, &vector);
+  size_t failure_count = unit_test_report("a system in the place of b", "is solved", result == MATRIX_OK);
   failure_count += check_vector_values("the solution in the place of b", &vector, expected, 2);
   return failure_count;
 }
 
 /** {@inheritdoc} */
-int run_cholesky_solution_unit_tests(void) {
-  int failure_count = check_refused_systems();
+size_t run_cholesky_solution_unit_tests(void) {
+  size_t failure_count = check_refused_systems();
   failure_count += check_diagonal();
   failure_count += check_infinite_single_unknowns();
   failure_count += check_refused_sizes();
   failure_count += check_solution();
   failure_count += check_solution_in_place();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

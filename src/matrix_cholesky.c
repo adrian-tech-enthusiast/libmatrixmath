@@ -24,11 +24,32 @@
 
 #include <float.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <allocator_overlap.h>
 #include <num.h>
 #include "../include/matrixmath.h"
 #include "matrix_layout.h"
 #include "vector_layout.h"
+
+/**
+ * Tell whether a pivot has a square root for the diagonal of the factor.
+ *
+ * @param double pivot
+ *   The pivot.
+ * @param double rounding_limit
+ *   How large one can be from rounding alone.
+ *
+ * @return enum matrix_status
+ *   MATRIX_OK; MATRIX_NOT_FINITE when it is infinite or NaN, because the matrix has such a number
+ *   or the sum is too large; or MATRIX_NOT_POSITIVE_DEFINITE when it isn't above the limit.
+ */
+static enum matrix_status check_pivot(double pivot, double rounding_limit) {
+  if (!num_is_finite(pivot)) {
+    return MATRIX_NOT_FINITE;
+  }
+  return (pivot > rounding_limit) ? MATRIX_OK : MATRIX_NOT_POSITIVE_DEFINITE;
+}
 
 /**
  * Calculate one row of the factor L, up to its diagonal.
@@ -48,32 +69,27 @@
  * @param struct matrix *factor
  *   The factor L, whose rows before this one are finished. It may be A itself:
  *   each value of A is read before its place is written.
- * @param int i
+ * @param size_t i
  *   The row.
  *
- * @return int
- *   0, or 1 when the pivot isn't finite, or isn't above that limit. Then A isn't
- *   positive-definite, or is too close to a matrix that isn't, or it holds a NaN or
- *   an infinity.
+ * @return enum matrix_status
+ *   MATRIX_OK, or what is wrong with the pivot. The factor is no use then.
  */
-static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
-  const double *a_row = &a->items[i * a->columns];
-  double *row = &factor->items[i * factor->columns];
-  for (int j = 0; j < i; j++) {
-    const double *finished_row = &factor->items[j * factor->columns];
-    double remainder = num_subtract_products(a_row[j], row, finished_row, (size_t)j);
+static enum matrix_status factor_row(const struct matrix *a, struct matrix *factor, size_t i) {
+  const double *a_row = &a->items[i * a->column_count];
+  double *row = &factor->items[i * factor->column_count];
+  for (size_t j = 0; j < i; j++) {
+    const double *finished_row = &factor->items[j * factor->column_count];
+    double remainder = num_subtract_products(a_row[j], row, finished_row, j);
     row[j] = remainder / finished_row[j];
   }
-  double rounding_limit = a->rows * DBL_EPSILON * a_row[i];
-  double pivot = num_subtract_products(a_row[i], row, row, (size_t)i);
-
-  // For an infinity on the diagonal, the limit is infinite too, and nothing is above it.
-  int is_above_rounding = (pivot > rounding_limit);
-  if (is_above_rounding == 0) {
-    return 1;
+  double rounding_limit = (double)a->row_count * DBL_EPSILON * a_row[i];
+  double pivot = num_subtract_products(a_row[i], row, row, i);
+  enum matrix_status status = check_pivot(pivot, rounding_limit);
+  if (status == MATRIX_OK) {
+    row[i] = sqrt(pivot);
   }
-  row[i] = sqrt(pivot);
-  return 0;
+  return status;
 }
 
 /**
@@ -83,11 +99,10 @@ static int factor_row(const struct matrix *a, struct matrix *factor, int i) {
  *   A square matrix.
  */
 static void clear_above_diagonal(struct matrix *factor) {
-  for (int i = 0; i < factor->rows; i++) {
-    double *row = &factor->items[i * factor->columns];
-    int first = i + 1;
-    int count = factor->columns - first;
-    num_fill(0.0, &row[first], (size_t)count);
+  for (size_t i = 0; i < factor->row_count; i++) {
+    double *row = &factor->items[i * factor->column_count];
+    size_t first = i + 1;
+    num_clear(&row[first], factor->column_count - first);
   }
 }
 
@@ -96,22 +111,22 @@ static void clear_above_diagonal(struct matrix *factor) {
  * diagonal, and zeros behind it.
  *
  * It counts all the values that aren't 0, and doesn't stop at the first one: the
- * compiler can look at several values at once then. On one machine, a solve with 3 rows
- * took 227 cycles, and 247 with a loop that stops. With 100 rows, it was 8 % less too.
+ * compiler can look at several values at once then. On one machine, a solve with 100 rows
+ * took a fifth less time than with a loop that stops, and one with 3 rows a few cycles more.
  *
  * @param const double *row
  *   The row.
- * @param int i
+ * @param size_t i
  *   Which row it is, so where its diagonal value stands.
- * @param int count
+ * @param size_t count
  *   The number of values in the row.
  *
- * @return int
- *   1 when it can, otherwise 0.
+ * @return bool
+ *   True when it can.
  */
-static int is_factor_row(const double *row, int i, int count) {
-  int nonzero_count = 0;
-  for (int k = i + 1; k < count; k++) {
+static bool is_factor_row(const double *row, size_t i, size_t count) {
+  size_t nonzero_count = 0;
+  for (size_t k = i + 1; k < count; k++) {
     nonzero_count += (row[k] != 0.0);
   }
   return num_is_finite_positive(row[i]) && nonzero_count == 0;
@@ -123,20 +138,20 @@ static int is_factor_row(const double *row, int i, int count) {
  * @param const struct matrix *matrix
  *   The matrix.
  *
- * @return int
- *   1 when it is square and every row can belong to a factor, otherwise 0.
+ * @return bool
+ *   True when it is square and every row can belong to a factor.
  */
-static int is_factor(const struct matrix *matrix) {
-  if (matrix->rows != matrix->columns) {
-    return 0;
+static bool is_factor(const struct matrix *matrix) {
+  if (matrix->row_count != matrix->column_count) {
+    return false;
   }
-  for (int i = 0; i < matrix->rows; i++) {
-    const double *row = &matrix->items[i * matrix->columns];
-    if (!is_factor_row(row, i, matrix->columns)) {
-      return 0;
+  for (size_t i = 0; i < matrix->row_count; i++) {
+    const double *row = &matrix->items[i * matrix->column_count];
+    if (!is_factor_row(row, i, matrix->column_count)) {
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
@@ -153,9 +168,9 @@ static int is_factor(const struct matrix *matrix) {
  *   Room for the solution. It may be b itself.
  */
 static void substitute_forward(const struct matrix *factor, const double *b, double *y) {
-  for (int i = 0; i < factor->rows; i++) {
-    const double *row = &factor->items[i * factor->columns];
-    double remainder = num_subtract_products(b[i], row, y, (size_t)i);
+  for (size_t i = 0; i < factor->row_count; i++) {
+    const double *row = &factor->items[i * factor->column_count];
+    double remainder = num_subtract_products(b[i], row, y, i);
     y[i] = remainder / row[i];
   }
 }
@@ -172,52 +187,67 @@ static void substitute_forward(const struct matrix *factor, const double *b, dou
  *   The right-hand side y, which becomes the solution x.
  */
 static void substitute_backward(const struct matrix *factor, double *x) {
-  for (int i = factor->rows - 1; i >= 0; i--) {
+  // A size_t is never below 0, so the loop counts the rows that are left.
+  for (size_t left_count = factor->row_count; left_count > 0; left_count--) {
+    size_t i = left_count - 1;
     double remainder = x[i];
-    for (int k = i + 1; k < factor->rows; k++) {
-      int index = (k * factor->columns) + i;
+    for (size_t k = left_count; k < factor->row_count; k++) {
+      size_t index = (k * factor->column_count) + i;
       double product = factor->items[index] * x[k];
       remainder = remainder - product;
     }
-    int diagonal_index = (i * factor->columns) + i;
+    size_t diagonal_index = (i * factor->column_count) + i;
     x[i] = remainder / factor->items[diagonal_index];
   }
 }
 
 /** {@inheritdoc} */
-int matrix_cholesky_dest(const struct matrix *a, struct matrix *dest) {
-  if (!matrix_internal_can_take_result(dest, a) || a->rows != a->columns) {
-    return 1;
+enum matrix_status matrix_cholesky_dest(const struct matrix *matrix, struct matrix *factor_out) {
+  if (!matrix_internal_can_take_results(factor_out, matrix) || matrix->row_count != matrix->column_count) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  for (int i = 0; i < a->rows; i++) {
-    if (factor_row(a, dest, i) != 0) {
-      return 1;
+  for (size_t i = 0; i < matrix->row_count; i++) {
+    enum matrix_status status = factor_row(matrix, factor_out, i);
+    if (status != MATRIX_OK) {
+      return status;
     }
   }
-  clear_above_diagonal(dest);
-  return 0;
+  clear_above_diagonal(factor_out);
+  return MATRIX_OK;
+}
+
+/**
+ * Tell whether a vector can take the solution of a system.
+ *
+ * @param const struct matrix *factor
+ *   The factor L, or NULL.
+ * @param const struct vector *right_side
+ *   The right-hand side b, or NULL.
+ * @param const struct vector *solution
+ *   The vector for the solution, or NULL.
+ *
+ * @return bool
+ *   True when all have values, the sizes fit, and the solution shares no memory with the factor,
+ *   whose values are needed until the end. It may be b itself.
+ */
+static bool can_take_solution(const struct matrix *factor, const struct vector *right_side, const struct vector *solution) {
+  if (!matrix_has_values(factor) || !vector_internal_can_take_results(solution, right_side)) {
+    return false;
+  }
+  size_t factor_size = matrix_internal_count_values(factor) * sizeof(double);
+  size_t solution_size = solution->count * sizeof(double);
+  return right_side->count == factor->row_count && !allocator_are_overlapping(factor->items, factor_size, solution->items, solution_size);
 }
 
 /** {@inheritdoc} */
-int matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *b, struct vector *dest) {
-  if (!matrix_has_values(factor) || !vector_internal_can_take_result(dest, b)) {
-    return 1;
+enum matrix_status matrix_cholesky_solve_dest(const struct matrix *factor, const struct vector *right_side, struct vector *solution_out) {
+  if (!can_take_solution(factor, right_side, solution_out) || !is_factor(factor)) {
+    return MATRIX_BAD_ARGUMENT;
   }
-
-  // The solution would take the place of values of the factor that are still needed.
-  if (matrix_internal_shares_memory(factor, dest->items, (size_t)dest->count)) {
-    return 1;
-  }
-  if (b->count != factor->rows || !is_factor(factor)) {
-    return 1;
-  }
-  substitute_forward(factor, b->items, dest->items);
-  substitute_backward(factor, dest->items);
+  substitute_forward(factor, right_side->items, solution_out->items);
+  substitute_backward(factor, solution_out->items);
 
   // A NaN or an infinity in the factor or in b always reaches the solution, but
   // for an infinity on the diagonal, which is_factor() refuses.
-  if (!num_are_finite(dest->items, (size_t)dest->count)) {
-    return 1;
-  }
-  return 0;
+  return num_are_finite(solution_out->items, solution_out->count) ? MATRIX_OK : MATRIX_NOT_FINITE;
 }

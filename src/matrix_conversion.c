@@ -26,17 +26,14 @@
 
 /** {@inheritdoc} */
 struct vector* matrix_to_vector(const struct matrix *matrix) {
-  if (!matrix_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
+  if (!matrix_has_values(matrix) || (matrix->row_count > 1 && matrix->column_count > 1)) {
     return NULL;
   }
-
-  // One of the two is 1.
-  int count = matrix->rows * matrix->columns;
+  size_t count = matrix_internal_count_values(matrix);
   struct vector *vector = vector_create(count);
-  if (vector == NULL) {
-    return NULL;
+  if (vector != NULL) {
+    num_copy(matrix->items, vector->items, count);
   }
-  num_copy(matrix->items, vector->items, (size_t)count);
   return vector;
 }
 
