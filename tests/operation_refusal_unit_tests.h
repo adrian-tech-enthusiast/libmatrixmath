@@ -21,12 +21,14 @@
 #ifndef OPERATION_REFUSAL_UNIT_TESTS_H
 #define OPERATION_REFUSAL_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test that a refused call returns NULL or 1, and changes nothing.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_operation_refusal_unit_tests(void);
+size_t run_operation_refusal_unit_tests(void);
 
 #endif // OPERATION_REFUSAL_UNIT_TESTS_H

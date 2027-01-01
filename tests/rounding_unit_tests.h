@@ -14,39 +14,21 @@
 */
 
 /**
- * @file matrix_print.c
- * @brief Print a matrix to the standard output, for a look at its values.
+ * @file rounding_unit_tests.h
+ * @brief The tests with numbers that round: the order of the calculations decides the last bits.
  */
 
-#include <stdio.h>
-#include "../include/matrixmath.h"
-#include "matrix_layout.h"
+#ifndef ROUNDING_UNIT_TESTS_H
+#define ROUNDING_UNIT_TESTS_H
+
+#include <stddef.h>
 
 /**
- * Print one row on a line of its own.
+ * Compare each operation with loops that are written down here, bit for bit.
  *
- * @param const double *values
- *   The values of the row.
- * @param int count
- *   The number of values.
+ * @return size_t
+ *   The number of failures.
  */
-static void print_row(const double *values, int count) {
-  printf(" [");
-  for (int i = 0; i < count; i++) {
-    printf(" %.13f ", values[i]);
-  }
-  printf("]\n");
-}
+size_t run_rounding_unit_tests(void);
 
-/** {@inheritdoc} */
-void matrix_print(const struct matrix *matrix) {
-  if (!matrix_has_values(matrix)) {
-    return;
-  }
-  printf("[\n");
-  for (int row = 0; row < matrix->rows; row++) {
-    const double *values = &matrix->items[row * matrix->columns];
-    print_row(values, matrix->columns);
-  }
-  printf("]\n");
-}
+#endif // ROUNDING_UNIT_TESTS_H

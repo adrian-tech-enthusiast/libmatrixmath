@@ -21,12 +21,14 @@
 #ifndef MATRIX_OPERATION_UNIT_TESTS_H
 #define MATRIX_OPERATION_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test the operations with matrices.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_matrix_operation_unit_tests(void);
+size_t run_matrix_operation_unit_tests(void);
 
 #endif // MATRIX_OPERATION_UNIT_TESTS_H

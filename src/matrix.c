@@ -20,88 +20,96 @@
 
 #include <stddef.h>
 #include <allocator.h>
+#include <allocator_size.h>
 #include <num.h>
 #include "../include/matrixmath.h"
 #include "values.h"
 #include "matrix_layout.h"
 
 /** {@inheritdoc} */
-struct matrix* matrix_create(int rows, int columns) {
-  if (!matrix_internal_size_is_allowed(rows, columns)) {
+struct matrix* matrix_create(size_t row_count, size_t column_count) {
+  size_t count = allocator_size_multiply(row_count, column_count);
+  if (!matrixmath_internal_can_hold(count)) {
     return NULL;
   }
   struct matrix *matrix = allocator_allocate(1, sizeof(*matrix));
   if (matrix == NULL) {
     return NULL;
   }
-  matrix->rows = rows;
-  matrix->columns = columns;
-  size_t value_count = matrix_internal_value_count(matrix);
-  matrix->items = allocator_allocate_zeroed(value_count, sizeof(double));
+  matrix->row_count = row_count;
+  matrix->column_count = column_count;
+  matrix->items = allocator_allocate_zeroed_double(count);
   if (matrix->items == NULL) {
-    matrix_destroy(matrix);
-    return NULL;
+    matrix_destroy(&matrix);
   }
   return matrix;
 }
 
 /** {@inheritdoc} */
-struct matrix* matrix_from_array(const double *array, int rows, int columns) {
-  if (array == NULL) {
+struct matrix* matrix_create_from_array(const double *values, size_t row_count, size_t column_count) {
+  if (values == NULL) {
     return NULL;
   }
-  struct matrix *matrix = matrix_create(rows, columns);
-  if (matrix == NULL) {
-    return NULL;
+  struct matrix *matrix = matrix_create(row_count, column_count);
+  if (matrix != NULL) {
+    size_t count = matrix_count_values(matrix);
+    num_copy(values, matrix->items, count);
   }
-  size_t value_count = matrix_internal_value_count(matrix);
-  num_copy(array, matrix->items, value_count);
   return matrix;
 }
 
 /** {@inheritdoc} */
-int matrix_fill(struct matrix *matrix, double value) {
+enum matrix_status matrix_fill(struct matrix *matrix, double value) {
   if (!matrix_has_values(matrix)) {
-    return 1;
+    return MATRIX_BAD_ARGUMENT;
   }
-  size_t value_count = matrix_internal_value_count(matrix);
-  num_fill(value, matrix->items, value_count);
-  return 0;
+  size_t count = matrix_count_values(matrix);
+  num_fill(value, matrix->items, count);
+  return MATRIX_OK;
 }
 
 /** {@inheritdoc} */
-int matrix_fill_from_array(struct matrix *matrix, const double *array, int rows, int columns) {
-  if (!matrix_has_values(matrix) || array == NULL) {
-    return 1;
+enum matrix_status matrix_copy_array_into(const double *values, struct matrix *copy_out, size_t row_count, size_t column_count) {
+  if (!matrix_has_values(copy_out) || values == NULL) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  if (rows != matrix->rows || columns != matrix->columns) {
-    return 1;
+  if (row_count != copy_out->row_count || column_count != copy_out->column_count) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  size_t value_count = matrix_internal_value_count(matrix);
-  if (!matrixmath_internal_values_can_replace(array, matrix->items, value_count)) {
-    return 1;
+  size_t count = matrix_count_values(copy_out);
+  if (!matrixmath_internal_can_replace(values, copy_out->items, count)) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  num_copy(array, matrix->items, value_count);
-  return 0;
+  num_copy(values, copy_out->items, count);
+  return MATRIX_OK;
 }
 
 /** {@inheritdoc} */
-int matrix_copy(const struct matrix *source, struct matrix *dest) {
-  if (!matrix_internal_can_take_result(dest, source)) {
-    return 1;
+enum matrix_status matrix_copy_into(const struct matrix *source, struct matrix *copy_out) {
+  if (!matrix_internal_can_take_results(copy_out, source)) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  size_t value_count = matrix_internal_value_count(source);
-  num_copy(source->items, dest->items, value_count);
-  return 0;
+  size_t count = matrix_count_values(source);
+  num_copy(source->items, copy_out->items, count);
+  return MATRIX_OK;
 }
 
 /** {@inheritdoc} */
-void matrix_destroy(struct matrix *matrix) {
-  if (matrix == NULL) {
+struct matrix* matrix_create_copy(const struct matrix *source) {
+  if (!matrix_has_values(source)) {
+    return NULL;
+  }
+  return matrix_create_from_array(source->items, source->row_count, source->column_count);
+}
+
+/** {@inheritdoc} */
+void matrix_destroy(struct matrix **matrix) {
+  if (matrix == NULL || *matrix == NULL) {
     return;
   }
 
   // The values are missing when their allocation failed; freeing NULL is fine.
-  allocator_free(matrix->items);
-  allocator_free(matrix);
+  allocator_free((*matrix)->items);
+  allocator_free(*matrix);
+  *matrix = NULL;
 }

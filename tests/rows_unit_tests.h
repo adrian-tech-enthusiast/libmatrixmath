@@ -14,36 +14,22 @@
 */
 
 /**
- * @file matrix_conversion.c
- * @brief Make a vector from a matrix, and a matrix from a vector.
+ * @file rows_unit_tests.h
+ * @brief The tests of the sums over the rows of a table.
  */
 
+#ifndef ROWS_UNIT_TESTS_H
+#define ROWS_UNIT_TESTS_H
+
 #include <stddef.h>
-#include <num.h>
-#include "../include/matrixmath.h"
-#include "matrix_layout.h"
-#include "vector_layout.h"
 
-/** {@inheritdoc} */
-struct vector* matrix_to_vector(const struct matrix *matrix) {
-  if (!matrix_has_values(matrix) || (matrix->rows > 1 && matrix->columns > 1)) {
-    return NULL;
-  }
+/**
+ * Compare the three sums over the rows of a table with plain loops, bit for bit, and make the calls
+ * that they refuse.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+size_t run_rows_unit_tests(void);
 
-  // One of the two is 1.
-  int count = matrix->rows * matrix->columns;
-  struct vector *vector = vector_create(count);
-  if (vector == NULL) {
-    return NULL;
-  }
-  num_copy(matrix->items, vector->items, (size_t)count);
-  return vector;
-}
-
-/** {@inheritdoc} */
-struct matrix* vector_to_matrix(const struct vector *vector) {
-  if (!vector_has_values(vector)) {
-    return NULL;
-  }
-  return matrix_from_array(vector->items, vector->count, 1);
-}
+#endif // ROWS_UNIT_TESTS_H

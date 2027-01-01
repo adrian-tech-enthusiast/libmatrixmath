@@ -14,18 +14,21 @@
 */
 
 /**
- * @file stub_generator.c
- * @brief A generator for the tests that always gives the same numbers.
+ * @file status_unit_tests.h
+ * @brief The tests of the sentences for the statuses.
  */
 
-#include <stddef.h>
-#include "stub_generator.h"
+#ifndef STATUS_UNIT_TESTS_H
+#define STATUS_UNIT_TESTS_H
 
-/** {@inheritdoc} */
-double stub_uniform(void *state) {
-  static const double numbers[] = {0.0, 0.25, 0.5, 0.75};
-  struct stub_generator_state *generator_state = state;
-  size_t position = (size_t)generator_state->index % (sizeof(numbers) / sizeof(numbers[0]));
-  generator_state->index++;
-  return numbers[position];
-}
+#include <stddef.h>
+
+/**
+ * Check the sentence of each status.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+size_t run_status_unit_tests(void);
+
+#endif // STATUS_UNIT_TESTS_H

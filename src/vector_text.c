@@ -14,33 +14,26 @@
 */
 
 /**
- * @file vector_print.c
- * @brief Print a vector to the standard output, for a look at its values.
+ * @file vector_text.c
+ * @brief Write a vector to a stream, for a person who looks at its values.
  */
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include "../include/matrixmath.h"
-#include "vector_layout.h"
 
 /** {@inheritdoc} */
-void vector_print_values(const struct vector *vector) {
-  if (!vector_has_values(vector)) {
-    return;
+enum matrix_status vector_write_text(const struct vector *vector, FILE *stream) {
+  if (!vector_has_values(vector) || stream == NULL) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  printf("[");
+  bool is_written = (fprintf(stream, "[") >= 0);
   const char *separator = "";
-  for (int i = 0; i < vector->count; i++) {
-    printf("%s%.13f", separator, vector->items[i]);
+  for (size_t i = 0; i < vector->count && is_written; i++) {
+    is_written = (fprintf(stream, "%s%.13f", separator, vector->items[i]) >= 0);
     separator = ", ";
   }
-  printf("]");
-}
-
-/** {@inheritdoc} */
-void vector_print(const struct vector *vector) {
-  if (!vector_has_values(vector)) {
-    return;
-  }
-  vector_print_values(vector);
-  printf("\n");
+  is_written = is_written && fprintf(stream, "]") >= 0;
+  return is_written ? MATRIX_OK : MATRIX_WRITE_FAILED;
 }

@@ -14,19 +14,21 @@
 */
 
 /**
- * @file random_fill_unit_tests.h
- * @brief The tests of the four functions that fill with random values.
+ * @file text_unit_tests.h
+ * @brief The tests of the text of a vector and a matrix.
  */
 
-#ifndef RANDOM_FILL_UNIT_TESTS_H
-#define RANDOM_FILL_UNIT_TESTS_H
+#ifndef TEXT_UNIT_TESTS_H
+#define TEXT_UNIT_TESTS_H
+
+#include <stddef.h>
 
 /**
- * Test the values of a random fill, its limits and its generator.
+ * Write vectors and matrices to streams, and compare what they hold.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failures.
  */
-int run_random_fill_unit_tests(void);
+size_t run_text_unit_tests(void);
 
-#endif // RANDOM_FILL_UNIT_TESTS_H
+#endif // TEXT_UNIT_TESTS_H

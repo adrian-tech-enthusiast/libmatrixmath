@@ -10,24 +10,42 @@ Cholesky factorization is the algorithm in
 
 ## Features
 
-- **Vectors:** sums, differences, the dot product, the Hadamard product, scaling, and a function of
-  your own applied to each value.
+- **Vectors:** sums, differences, the dot product, the products of two values each, scaling, and a
+  function of your own for each value.
 - **Matrices:** sums, differences, products, scaling and transposition.
 - **Cholesky factorization:** factor a symmetric positive-definite matrix, and solve A x = b with
   the factor.
-- **Your storage or a new object:** the functions that end in `_dest` write into an object you pass,
-  and allocate nothing for the result. Each calculation that gives a vector or a matrix has both
-  forms. Only the two Cholesky functions don't: they have the form with `_dest`.
-- **Your own random numbers:** a random fill takes your generator and its state in a
-  `struct random_fill`, so the library holds no global state. The generator gives numbers that are
-  0 or more, and less than 1. Each other number is refused.
+- **Rows of a table:** three sums that a fit of weights needs, over a part of any array.
+- **Your storage or a new object:** a function with `_create_` in its name makes a new object, which
+  you destroy. One that ends in `_into` writes into an object that you pass, and allocates nothing.
+  Each calculation that gives a vector or a matrix has both forms. Only the two Cholesky functions
+  don't: they have the form with `_into`.
+- **Plain arrays inside:** the values stand in `items`, one after the other, so every function for
+  an array of `double` works with them. Random values, for example, come from
+  `prng_fill_between()` of [libprng](https://github.com/adrian-tech-enthusiast/libprng).
+
+## Who it is for
+
+**For a program** that calculates with vectors and matrices of its own. An object knows its size, so
+each call can see whether the sizes fit together, and refuses them when they don't.
+
+**A library is better off with plain arrays and a count,** when it takes numbers from a program. So
+the program can give it a part of a longer array, and needs no types of a third library. The array
+of an object fits there too:
+
+```c
+double sum = sum_values(vector->items, vector->count); // a function that takes an array
+```
+
+The sums in [`include/matrixmath_rows.h`](include/matrixmath_rows.h) take plain arrays for the same
+reason, so they are for both.
 
 ## Standards and papers
 
 | Source | What the library takes from it | Where |
 |---|---|---|
-| Nicholas J. Higham, [Cholesky factorization](https://doi.org/10.1002/wics.18) (WIREs Computational Statistics, 2009; also [free to read](https://eprints.maths.manchester.ac.uk/1199/)), the section "Computation" | the first algorithm, which computes the factor | `matrix_cholesky_dest()` |
-| the same, the end of the section | the two triangular systems that solve A x = b | `matrix_cholesky_solve_dest()` |
+| Nicholas J. Higham, [Cholesky factorization](https://doi.org/10.1002/wics.18) (WIREs Computational Statistics, 2009; also [free to read](https://eprints.maths.manchester.ac.uk/1199/)), the section "Computation" | the first algorithm, which computes the factor | `matrix_cholesky_into()` |
+| the same, the end of the section | the two triangular systems that solve A x = b | `matrix_cholesky_solve_into()` |
 
 What is different:
 
@@ -46,14 +64,14 @@ You need a C compiler, such as `gcc` or `clang`. This library comes first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [3.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v3.3.0) or later | gives the memory, and lets your program replace where it comes from |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.0.0) or later | gives the memory, and lets your program replace where it comes from |
 
 The build also needs this one, which is only a header. `.github/build.sh` fetches it. A program that
 uses libmatrixmath doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.9.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.9.0) or later | has the loops over arrays of numbers |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.1.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.1.0) or later | has the loops over arrays of numbers |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -62,14 +80,17 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
-install version 4.4.0:
+install version 5.0.0:
 
-1. Download the library and its header:
+1. Download the library and its three headers:
 
    ```bash
-   VERSION=v4.4.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so -o /usr/local/lib/libmatrixmath.so
-   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/matrixmath.h -o /usr/local/include/matrixmath.h
+   VERSION=v5.0.0
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so.5 -o /usr/local/lib/libmatrixmath.so.5
+   sudo ln -sf libmatrixmath.so.5 /usr/local/lib/libmatrixmath.so
+   for header in matrixmath matrixmath_rows matrixmath_status_codes; do
+     sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libmatrixmath/$VERSION/include/$header.h -o /usr/local/include/$header.h
+   done
    ```
 
 2. Tell the system where it is. The second command prints the path when it is found:
@@ -94,32 +115,34 @@ To build the library yourself, clone the repository, run `.github/build.sh`, and
 ### Multiply two matrices
 
 ```c
+#include <stdio.h>
 #include <stdlib.h>
 #include <matrixmath.h>
 
 /**
- * Multiply two matrices, and print their product.
+ * Multiply two matrices, and write their product.
  *
  * @return int
- *   EXIT_SUCCESS, or EXIT_FAILURE when memory is missing.
+ *   EXIT_SUCCESS, or EXIT_FAILURE when memory is missing or the product can't be written.
  */
 int main(void) {
   // The values of the two matrices, one row after the other.
   double a_values[] = {1, 2, 3, 4};
   double b_values[] = {5, 6, 7, 8};
-  struct matrix *a = matrix_from_array(a_values, 2, 2);
-  struct matrix *b = matrix_from_array(b_values, 2, 2);
+  struct matrix *a = matrix_create_from_array(a_values, 2, 2);
+  struct matrix *b = matrix_create_from_array(b_values, 2, 2);
 
   // The product has the rows of the first matrix, and the columns of the second one.
-  struct matrix *product = matrix_mul(a, b);
-  matrix_print(product);
+  struct matrix *product = matrix_create_product(a, b);
 
-  // A matrix whose memory is missing is NULL. A product with it is NULL too, so one look at the
-  // end is enough: the functions take NULL, and refuse it.
-  int exit_status = (product == NULL) ? EXIT_FAILURE : EXIT_SUCCESS;
-  matrix_destroy(a);
-  matrix_destroy(b);
-  matrix_destroy(product);
+  // A matrix whose memory is missing is NULL. A product with it is NULL too, and has no text. So
+  // one look at the end is enough: the functions take NULL, and refuse it.
+  enum matrix_status status = matrix_write_text(product, stdout);
+  int exit_status = (status == MATRIX_OK) ? EXIT_SUCCESS : EXIT_FAILURE;
+  printf("\n");
+  matrix_destroy(&a);
+  matrix_destroy(&b);
+  matrix_destroy(&product);
   return exit_status;
 }
 ```
@@ -144,6 +167,23 @@ and nothing has to be freed:
 #include <matrixmath.h>
 
 /**
+ * Say why there is no result.
+ *
+ * @param const char *result
+ *   The name of the result.
+ * @param enum matrix_status status
+ *   How the call ended.
+ *
+ * @return int
+ *   EXIT_FAILURE, for main().
+ */
+static int report_missing(const char *result, enum matrix_status status) {
+  const char *reason = matrix_status_text(status);
+  fprintf(stderr, "There is no %s. %s\n", result, reason);
+  return EXIT_FAILURE;
+}
+
+/**
  * Solve a system with two unknowns: 4 x + 2 y = 8, and 2 x + 5 y = 12.
  *
  * @return int
@@ -155,31 +195,31 @@ int main(void) {
   double b_values[] = {8, 12};
   double x_values[2] = {0};
   double product_values[2] = {0};
-  struct matrix a = {.items = a_values, .rows = 2, .columns = 2};
-  struct matrix factor = {.items = factor_values, .rows = 2, .columns = 2};
+  struct matrix a = {.items = a_values, .row_count = 2, .column_count = 2};
+  struct matrix factor = {.items = factor_values, .row_count = 2, .column_count = 2};
   struct vector b = {.items = b_values, .count = 2};
   struct vector x = {.items = x_values, .count = 2};
   struct vector product = {.items = product_values, .count = 2};
 
   // The factor can also take the place of A, but A is needed again below.
-  if (matrix_cholesky_dest(&a, &factor) != 0) {
-    fprintf(stderr, "The matrix isn't positive definite.\n");
-    return EXIT_FAILURE;
+  enum matrix_status status = matrix_cholesky_into(&a, &factor);
+  if (status != MATRIX_OK) {
+    return report_missing("factor", status);
   }
 
   // One factor solves the system for as many b as you like.
-  if (matrix_cholesky_solve_dest(&factor, &b, &x) != 0) {
-    fprintf(stderr, "The solution has a value that isn't finite.\n");
-    return EXIT_FAILURE;
+  status = matrix_cholesky_solve_into(&factor, &b, &x);
+  if (status != MATRIX_OK) {
+    return report_missing("solution", status);
   }
-  vector_print(&x);
+  printf("x = %g, y = %g\n", x_values[0], x_values[1]);
 
   // A times the solution is b again, but for the rounding.
-  if (matrix_mul_vector_dest(&a, &x, &product) != 0) {
-    fprintf(stderr, "The sizes of A and x don't fit.\n");
-    return EXIT_FAILURE;
+  status = matrix_multiply_vector_into(&a, &x, &product);
+  if (status != MATRIX_OK) {
+    return report_missing("product", status);
   }
-  vector_print(&product);
+  printf("The two sums are %g and %g.\n", product_values[0], product_values[1]);
   return EXIT_SUCCESS;
 }
 ```
@@ -187,16 +227,70 @@ int main(void) {
 It prints x and y, and then the two sums:
 
 ```text
-[1.0000000000000, 2.0000000000000]
-[8.0000000000000, 12.0000000000000]
+x = 1, y = 2
+The two sums are 8 and 12.
 ```
 
 Two mistakes look like right calls, and no function can notice them:
 
 - **A in place of its factor,** when A has only zeros above its diagonal: it's a diagonal matrix, or
   only its lower triangle was stored. The solve then gives a wrong solution.
-- **A matrix that is factored twice,** as with a second `matrix_cholesky_dest(&a, &a)`: it gives a
+- **A matrix that is factored twice,** as with a second `matrix_cholesky_into(&a, &a)`: it gives a
   factor of the factor.
+
+### Fit a line
+
+A fit of weights needs sums over the rows of a table. Their functions are in a header of their own,
+and take plain arrays, so a part of a longer table needs no copy. This program looks for the line
+y = a + b x that comes closest to four points:
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <matrixmath.h>
+#include <matrixmath_rows.h>
+
+/**
+ * Find a and b with the method of least squares: X^T X times the two is X^T y.
+ *
+ * @return int
+ *   EXIT_SUCCESS, or EXIT_FAILURE when there is no such line.
+ */
+int main(void) {
+  // One row for each point: a 1 for a, and its x for b.
+  const double points[] = {1, 1, 1, 2, 1, 3, 1, 4};
+  const double y_values[] = {3.1, 4.9, 7.2, 8.8};
+  const double weights[] = {1, 1, 1, 1};
+  const struct matrix_rows rows = {.values = points, .row_count = 4, .column_count = 2};
+
+  // Both functions add to what stands in the sums. So these begin with 0, and a second table could
+  // follow the first one.
+  double square_values[4] = {0};
+  double line_values[2] = {0};
+  enum matrix_status squares_status = matrix_rows_add_squares(&rows, weights, square_values);
+  enum matrix_status products_status = matrix_rows_add_multiples(&rows, y_values, line_values);
+  if (squares_status != MATRIX_OK || products_status != MATRIX_OK) {
+    return EXIT_FAILURE;
+  }
+
+  // The factor takes the place of X^T X, and the solution that of X^T y.
+  struct matrix squares = {.items = square_values, .row_count = 2, .column_count = 2};
+  struct vector line = {.items = line_values, .count = 2};
+  enum matrix_status factor_status = matrix_cholesky_into(&squares, &squares);
+  enum matrix_status line_status = matrix_cholesky_solve_into(&squares, &line, &line);
+  if (factor_status != MATRIX_OK || line_status != MATRIX_OK) {
+    return EXIT_FAILURE;
+  }
+  printf("y = %g + %g x\n", line_values[0], line_values[1]);
+  return EXIT_SUCCESS;
+}
+```
+
+It prints the line:
+
+```text
+y = 1.15 + 1.94 x
+```
 
 ### Compiling
 
@@ -214,52 +308,88 @@ on:
 
 | Function | What it does |
 |---|---|
-| `vector_create()`, `vector_create_with_value()`, `vector_create_random()` | make vectors |
-| `matrix_create()`, `matrix_create_random()`, `matrix_from_array()` | make matrices |
+| `vector_create()`, `vector_create_with_value()`, `vector_create_from_array()`, `vector_create_copy()` | make vectors |
+| `matrix_create()`, `matrix_create_from_array()`, `matrix_create_copy()` | make matrices |
 | `vector_has_values()`, `matrix_has_values()` | tell whether an object is there, with its array and its size. Ask it before your program reads `items` itself |
-| `vector_get()`, `vector_set()`, `matrix_get()`, `matrix_set()` | read and write one value, inside the bounds only |
-| `vector_fill()`, `vector_fill_random()`, `matrix_fill()`, `matrix_fill_random()`, `matrix_fill_from_array()` | set every value |
-| `vector_copy()`, `vector_clone()`, `vector_concatenate()`, `matrix_copy()` | copy and join |
-| `vector_add()`, `vector_sub()`, `vector_dot_product()`, `vector_hadamard_product()`, `vector_scalar_mul()`, `vector_scalar_sub()`, `vector_walk()` | calculate with vectors |
-| `matrix_add()`, `matrix_sub()`, `matrix_mul()`, `matrix_scalar_mul()`, `matrix_mul_vector()`, `matrix_transpose()` | calculate with matrices |
-| `matrix_cholesky_dest()`, `matrix_cholesky_solve_dest()` | factor a matrix, and solve with the factor |
-| `matrix_to_vector()`, `vector_to_matrix()` | convert one into the other |
-| `vector_print()`, `vector_print_values()`, `matrix_print()` | print, for a look at the values |
-| `vector_destroy()`, `matrix_destroy()` | free |
+| `matrix_count_values()` | give the number of values, for a loop or a call that takes all of them as one array |
+| `vector_read()`, `vector_set()`, `matrix_read()`, `matrix_set()` | read and set one value, and refuse a place that isn't there |
+| `matrix_view_row()`, `matrix_get_row()` | give a row as an array: the first one to read it, the second one to change it too |
+| `vector_fill()`, `matrix_fill()` | set every value to one number |
+| `vector_copy_into()`, `vector_copy_array_into()`, `matrix_copy_into()`, `matrix_copy_array_into()` | copy an object or an array |
+| `vector_join_into()` and `vector_create_joined()` | put the values of two vectors behind each other |
+| `vector_add_into()` and `vector_create_sum()` | add two vectors |
+| `vector_subtract_into()` and `vector_create_difference()` | subtract one vector from another |
+| `vector_multiply_values_into()` and `vector_create_value_products()` | multiply each value of a vector by the one at the same place in another, which is also called the Hadamard product |
+| `vector_scale_into()` and `vector_create_scaled()` | multiply a vector by a number |
+| `vector_dot_product()` | add the products of two vectors |
+| `vector_change_each()` | replace each value by the answer of your function |
+| `matrix_add_into()` and `matrix_create_sum()` | add two matrices |
+| `matrix_subtract_into()` and `matrix_create_difference()` | subtract one matrix from another |
+| `matrix_multiply_into()` and `matrix_create_product()` | multiply two matrices |
+| `matrix_multiply_vector_into()` and `vector_create_matrix_product()` | multiply a matrix by a vector |
+| `matrix_scale_into()` and `matrix_create_scaled()` | multiply a matrix by a number |
+| `matrix_transpose_into()` and `matrix_create_transposed()` | swap the rows and the columns |
+| `matrix_cholesky_into()`, `matrix_cholesky_solve_into()` | factor a matrix, and solve with the factor |
+| `vector_write_text()`, `matrix_write_text()` | write the values to a stream, such as `stdout` or a file, for a person who looks at them |
+| `vector_destroy()`, `matrix_destroy()` | free an object, and set your pointer to it to NULL |
+| `matrix_status_text()` | give the sentence for a status |
 
-Each function of the two rows that calculate has a second form when it returns a new object:
-`vector_add_dest()` for `vector_add()`, `matrix_mul_dest()` for `matrix_mul()`, and so on. It takes
-your object as its last argument, and returns 0 or 1.
+Three more functions are in [`include/matrixmath_rows.h`](include/matrixmath_rows.h). They take the
+rows of a table as a plain array, and give the same bits as a plain loop:
+
+| Function | What it does |
+|---|---|
+| `matrix_rows_multiply_vector_into()` | multiply each row by a vector, such as the weights of a model |
+| `matrix_rows_add_multiples()` | add up the rows, each times a factor of its own, such as for a gradient |
+| `matrix_rows_add_squares()` | add up the products of each row with itself, each times a factor of its own: the lower triangle that `matrix_cholesky_into()` reads |
+
+The first word of a name is the kind of object that it makes or changes. So
+`vector_create_matrix_product()` gives a vector. Where a row has two functions, both calculate the
+same: the first one writes into your object, which is its last argument, and returns a status. The
+second one returns a new object, or NULL for everything that the first one refuses.
+
+The type of an answer says which kind it is. A `bool` is the answer to a question. A pointer is a
+new object or a place, or NULL. An `enum matrix_status` says how a call ended, and is in
+[`include/matrixmath_status_codes.h`](include/matrixmath_status_codes.h):
+
+| Status | What it means |
+|---|---|
+| `MATRIX_OK` | it worked; the only one that is 0 |
+| `MATRIX_BAD_ARGUMENT` | an object is missing or has no values, the sizes don't fit, there is no such place, or the result would overwrite a value that is still needed |
+| `MATRIX_NOT_FINITE` | a number of a factor or of a solution is infinite or NaN |
+| `MATRIX_NOT_POSITIVE_DEFINITE` | the matrix has no Cholesky factor, or is too close to one that has none |
+| `MATRIX_WRITE_FAILED` | the stream didn't take the text |
 
 ## How it is built
 
 A vector and a matrix hold their values in one array each, a matrix row after row, which is called
 row-major order. So the same loops work for both. They come from
 [libnum](https://github.com/adrian-tech-enthusiast/libnum), one header with small functions for
-numbers, which is compiled into this library. Four loops with a calculation are its own: the walk
-with your function, a number minus a vector, the transposed matrix, and the second half of the
-solution with a factor. Each file calls only those above it in this table:
+numbers, which is compiled into this library. Four loops are its own: the one that calls your
+function, the one that multiplies four rows by a vector side by side, the transposed matrix, and the
+second half of the solution with a factor. Each file calls only those above it in this table:
 
 | File in `src/` | Its part |
 |---|---|
-| `values.c` | whether two arrays share memory, whether a result may take the place of an operand, and what the library assumes about a `double` and an `int` |
+| `status_codes.c` | the sentence for each status |
+| `values.c` | whether memory can hold so many values, whether a result may take the place of an operand, and what the library assumes about a `double` |
 | `vector_layout.c`, `matrix_layout.c` | the size of an object and the place of each value, and the questions that an operation asks first: has it values, and do the sizes fit? |
 | `vector.c`, `matrix.c` | create, fill, copy and free the objects |
-| `random_fill.c` | fill them with the numbers of your generator |
-| `vector_operations.c`, `matrix_operations.c` | calculate with them |
-| `matrix_conversion.c` | make a vector from a matrix, and a matrix from a vector |
+| `matrix_rows.c` | the three sums over the rows of a table; the product of a matrix and a vector is one of them |
+| `vector_operations.c`, `matrix_operations.c` | calculate with them, and join two vectors |
 | `matrix_cholesky.c` | factor a matrix, and solve A x = b with the factor |
-| `vector_print.c`, `matrix_print.c` | print them |
+| `vector_text.c`, `matrix_text.c` | write them to a stream |
 
-This is the way of `matrix_add(a, b)`, and of most other operations:
+This is the way of `matrix_create_sum(a, b)`, and of most other operations:
 
-1. `matrix_operations.c` lets `matrix.c` create a matrix `dest` for the sums, with the size of `a`.
-2. It calls `matrix_add_dest(a, b, dest)`, which your program can also call with its own matrix.
-3. That asks `matrix_layout.c` whether the three have the same size, and whether `dest` can take the
+1. `matrix_operations.c` lets `matrix.c` create a matrix for the sums, with the size of `a`.
+2. It calls `matrix_add_into(a, b, sums)`, which your program can also call with its own matrix.
+3. That asks `matrix_layout.c` whether the three have the same size, and whether `sums` can take the
    result: it may be an operand, but not overlap a part of one.
 4. It hands the three arrays to `num_add()`, which adds them.
 
-When the third step refuses the call, `matrix_add()` frees its matrix again, and returns NULL.
+When the third step refuses the call, `matrix_create_sum()` frees its matrix again, and returns
+NULL.
 
 ## Upgrading
 

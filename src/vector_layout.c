@@ -15,64 +15,67 @@
 
 /**
  * @file vector_layout.c
- * @brief The size of a vector, and its values one by one.
- *
- * vector_get() and vector_set() stand here, and not beside vector_fill(): a program calls them for
- * each value, and the compiler can place the question about the size in them only when both are in
- * one file. On one machine, a call took about 12 cycles so, and 18 with the question in a file of
- * its own.
+ * @brief The size of a vector and the place of each value.
  */
 
+#include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <allocator_overlap.h>
 #include "values.h"
 #include "vector_layout.h"
 
 /** {@inheritdoc} */
-int vector_has_values(const struct vector *vector) {
-  return vector != NULL && vector->items != NULL && vector->count > 0;
+bool vector_has_values(const struct vector *vector) {
+  return vector != NULL && vector->items != NULL && matrixmath_internal_can_hold(vector->count);
 }
 
 /** {@inheritdoc} */
-int vector_internal_has_same_size(const struct vector *a, const struct vector *b) {
-  return vector_has_values(a) && vector_has_values(b) && a->count == b->count;
+bool vector_internal_has_same_size(const struct vector *first, const struct vector *second) {
+  return vector_has_values(first) && vector_has_values(second) && first->count == second->count;
 }
 
 /** {@inheritdoc} */
-int vector_internal_can_take_result(const struct vector *dest, const struct vector *operand) {
-  if (!vector_internal_has_same_size(dest, operand)) {
-    return 0;
+bool vector_internal_can_take_results(const struct vector *results, const struct vector *operand) {
+  return vector_internal_has_same_size(results, operand) && matrixmath_internal_can_replace(operand->items, results->items, results->count);
+}
+
+/** {@inheritdoc} */
+bool vector_internal_can_take_both(const struct vector *first, const struct vector *second, const struct vector *joined) {
+  if (!vector_has_values(first) || !vector_has_values(second) || !vector_has_values(joined)) {
+    return false;
   }
-  return matrixmath_internal_values_can_replace(operand->items, dest->items, (size_t)dest->count);
-}
 
-/**
- * Tell whether a vector is there and has a position.
- *
- * @param const struct vector *vector
- *   The vector, or NULL.
- * @param int index
- *   The position.
- *
- * @return int
- *   1 when it has, otherwise 0.
- */
-static int has_position(const struct vector *vector, int index) {
-  return vector_has_values(vector) && index >= 0 && index < vector->count;
-}
-
-/** {@inheritdoc} */
-double* vector_get(const struct vector *vector, int index) {
-  if (!has_position(vector, index)) {
-    return NULL;
+  // The sum always fits: a count of values has at most an eighth of the largest size_t.
+  if (joined->count != first->count + second->count) {
+    return false;
   }
-  return &vector->items[index];
+  const struct allocator_block blocks[] = {
+    allocator_read_doubles(first->items, first->count),
+    allocator_read_doubles(second->items, second->count),
+    allocator_written_doubles(joined->items, joined->count),
+  };
+  return allocator_are_apart(blocks, sizeof(blocks) / sizeof(blocks[0]));
 }
 
 /** {@inheritdoc} */
-double* vector_set(struct vector *vector, int index, double value) {
-  if (!has_position(vector, index)) {
-    return NULL;
+enum matrix_status vector_read(const struct vector *vector, size_t index, double *value_out) {
+  if (value_out == NULL) {
+    return MATRIX_BAD_ARGUMENT;
+  }
+  if (!vector_has_values(vector) || index >= vector->count) {
+    *value_out = NAN;
+    return MATRIX_BAD_ARGUMENT;
+  }
+  *value_out = vector->items[index];
+  return MATRIX_OK;
+}
+
+/** {@inheritdoc} */
+enum matrix_status vector_set(struct vector *vector, size_t index, double value) {
+  if (!vector_has_values(vector) || index >= vector->count) {
+    return MATRIX_BAD_ARGUMENT;
   }
   vector->items[index] = value;
-  return &vector->items[index];
+  return MATRIX_OK;
 }

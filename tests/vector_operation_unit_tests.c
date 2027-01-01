@@ -19,7 +19,6 @@
  */
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "test_checks.h"
@@ -75,29 +74,29 @@ struct result_case {
  * The operations that return a new vector.
  */
 static const struct result_case result_cases[] = {
-  {"vector_add()", vector_add, {4.0, 3.0}, {1.0, 2.0}, {5.0, 5.0}},
-  {"vector_add() of zeros", vector_add, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
-  {"vector_sub()", vector_sub, {4.0, 3.0}, {1.0, 2.0}, {3.0, 1.0}},
-  {"vector_sub() of zeros", vector_sub, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
-  {"vector_hadamard_product()", vector_hadamard_product, {4.0, 3.0}, {1.0, 2.0}, {4.0, 6.0}},
-  {"vector_hadamard_product() of zeros", vector_hadamard_product, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+  {"vector_create_sum()", vector_create_sum, {4.0, 3.0}, {1.0, 2.0}, {5.0, 5.0}},
+  {"vector_create_sum() of zeros", vector_create_sum, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+  {"vector_create_difference()", vector_create_difference, {4.0, 3.0}, {1.0, 2.0}, {3.0, 1.0}},
+  {"vector_create_difference() of zeros", vector_create_difference, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
+  {"vector_create_value_products()", vector_create_value_products, {4.0, 3.0}, {1.0, 2.0}, {4.0, 6.0}},
+  {"vector_create_value_products() of zeros", vector_create_value_products, {0.0, 0.0}, {0.0, 0.0}, {0.0, 0.0}},
 };
 
 /**
  * Check the operations that return a new vector.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_results(void) {
-  int failure_count = 0;
+static size_t check_results(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(result_cases) / sizeof(result_cases[0]); i++) {
     struct result_case test = result_cases[i];
     const struct vector a = {.items = test.a, .count = VALUE_COUNT};
     const struct vector b = {.items = test.b, .count = VALUE_COUNT};
     struct vector *result = test.operation(&a, &b);
     failure_count += check_vector_values(test.name, result, test.expected, VALUE_COUNT);
-    vector_destroy(result);
+    vector_destroy(&result);
   }
   return failure_count;
 }
@@ -118,9 +117,10 @@ struct destination_case {
   /**
    * The operation.
    *
-   * @var int (*operation)(const struct vector *, const struct vector *, struct vector *).
+   * @var enum matrix_status (*operation)(const struct vector *, const struct vector *,
+   *   struct vector *).
    */
-  int (*operation)(const struct vector *, const struct vector *, struct vector *);
+  enum matrix_status (*operation)(const struct vector *, const struct vector *, struct vector *);
 
   /**
    * The values of the result.
@@ -134,9 +134,9 @@ struct destination_case {
  * The operations that write into a vector of the caller.
  */
 static const struct destination_case destination_cases[] = {
-  {"vector_add_dest()", vector_add_dest, {5.0, 5.0}},
-  {"vector_sub_dest()", vector_sub_dest, {3.0, 1.0}},
-  {"vector_hadamard_product_dest()", vector_hadamard_product_dest, {4.0, 6.0}},
+  {"vector_add_into()", vector_add_into, {5.0, 5.0}},
+  {"vector_subtract_into()", vector_subtract_into, {3.0, 1.0}},
+  {"vector_multiply_values_into()", vector_multiply_values_into, {4.0, 6.0}},
 };
 
 /**
@@ -146,21 +146,21 @@ static const struct destination_case destination_cases[] = {
  * @param const struct destination_case *test
  *   The operation.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_three_destinations(const struct destination_case *test) {
+static size_t check_three_destinations(const struct destination_case *test) {
   static const char *const places[] = {"a vector of its own", "the first operand", "the second operand"};
-  int failure_count = 0;
-  for (int i = 0; i < 3; i++) {
+  size_t failure_count = 0;
+  for (size_t i = 0; i < 3; i++) {
     double values[][VALUE_COUNT] = {{EARLIER_VALUE, EARLIER_VALUE}, {4.0, 3.0}, {1.0, 2.0}};
     const struct vector a = make_vector(values[1], VALUE_COUNT);
     const struct vector b = make_vector(values[2], VALUE_COUNT);
     struct vector dest = make_vector(values[i], VALUE_COUNT);
-    int result = test->operation(&a, &b, &dest);
+    enum matrix_status result = test->operation(&a, &b, &dest);
     char name[NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s into %s", test->name, places[i]); // A name that is cut still names the function.
-    failure_count += unit_test_report(name, result == 0, "returns 0");
+    failure_count += unit_test_report(name, "returns MATRIX_OK", result == MATRIX_OK);
     failure_count += check_vector_values(name, &dest, test->expected, VALUE_COUNT);
   }
   return failure_count;
@@ -169,11 +169,11 @@ static int check_three_destinations(const struct destination_case *test) {
 /**
  * Check the operations that write into a vector of the caller.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_destinations(void) {
-  int failure_count = 0;
+static size_t check_destinations(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(destination_cases) / sizeof(destination_cases[0]); i++) {
     failure_count += check_three_destinations(&destination_cases[i]);
   }
@@ -195,9 +195,9 @@ struct scalar_case {
   /**
    * The operation.
    *
-   * @var struct vector* (*operation)(double, const struct vector *).
+   * @var struct vector* (*operation)(const struct vector *, double).
    */
-  struct vector* (*operation)(double, const struct vector *);
+  struct vector* (*operation)(const struct vector *, double);
 
   /**
    * The values of the vector.
@@ -218,26 +218,24 @@ struct scalar_case {
  * The operations with a number.
  */
 static const struct scalar_case scalar_cases[] = {
-  {"vector_scalar_mul()", vector_scalar_mul, {4.0, 3.0}, {18.0, 13.5}},
-  {"vector_scalar_mul() of zeros", vector_scalar_mul, {0.0, 0.0}, {0.0, 0.0}},
-  {"vector_scalar_sub()", vector_scalar_sub, {4.0, 3.0}, {0.5, 1.5}},
-  {"vector_scalar_sub() of zeros", vector_scalar_sub, {0.0, 0.0}, {4.5, 4.5}},
+  {"vector_create_scaled()", vector_create_scaled, {4.0, 3.0}, {18.0, 13.5}},
+  {"vector_create_scaled() of zeros", vector_create_scaled, {0.0, 0.0}, {0.0, 0.0}},
 };
 
 /**
  * Check the operations with a number that return a new vector.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_scalar_results(void) {
-  int failure_count = 0;
+static size_t check_scalar_results(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(scalar_cases) / sizeof(scalar_cases[0]); i++) {
     struct scalar_case test = scalar_cases[i];
     const struct vector vector = {.items = test.values, .count = VALUE_COUNT};
-    struct vector *result = test.operation(4.5, &vector);
+    struct vector *result = test.operation(&vector, 4.5);
     failure_count += check_vector_values(test.name, result, test.expected, VALUE_COUNT);
-    vector_destroy(result);
+    vector_destroy(&result);
   }
   return failure_count;
 }
@@ -258,9 +256,9 @@ struct scalar_destination_case {
   /**
    * The operation.
    *
-   * @var int (*operation)(double, const struct vector *, struct vector *).
+   * @var enum matrix_status (*operation)(const struct vector *, double, struct vector *).
    */
-  int (*operation)(double, const struct vector *, struct vector *);
+  enum matrix_status (*operation)(const struct vector *, double, struct vector *);
 
   /**
    * The values of the result.
@@ -274,29 +272,28 @@ struct scalar_destination_case {
  * The operations with a number that write into a vector of the caller.
  */
 static const struct scalar_destination_case scalar_destination_cases[] = {
-  {"vector_scalar_mul_dest()", vector_scalar_mul_dest, {18.0, 13.5}},
-  {"vector_scalar_sub_dest()", vector_scalar_sub_dest, {0.5, 1.5}},
+  {"vector_scale_into()", vector_scale_into, {18.0, 13.5}},
 };
 
 /**
  * Check these operations, first into another vector and then into the operand.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_scalar_destinations(void) {
+static size_t check_scalar_destinations(void) {
   static const char *const places[] = {"a vector of its own", "its operand"};
-  int failure_count = 0;
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(scalar_destination_cases) / sizeof(scalar_destination_cases[0]); i++) {
     const struct scalar_destination_case *test = &scalar_destination_cases[i];
     double values[][VALUE_COUNT] = {{EARLIER_VALUE, EARLIER_VALUE}, {4.0, 3.0}};
     const struct vector operand = make_vector(values[1], VALUE_COUNT);
-    for (int k = 0; k < 2; k++) {
+    for (size_t k = 0; k < 2; k++) {
       struct vector dest = make_vector(values[k], VALUE_COUNT);
-      int result = test->operation(4.5, &operand, &dest);
+      enum matrix_status result = test->operation(&operand, 4.5, &dest);
       char name[NAME_SIZE];
       (void)snprintf(name, sizeof(name), "%s into %s", test->name, places[k]); // The room is enough for each name.
-      failure_count += unit_test_report(name, result == 0, "returns 0");
+      failure_count += unit_test_report(name, "returns MATRIX_OK", result == MATRIX_OK);
       failure_count += check_vector_values(name, &dest, test->expected, VALUE_COUNT);
     }
   }
@@ -306,18 +303,18 @@ static int check_scalar_destinations(void) {
 /**
  * Calculate a dot product: 4 * 1 + 3 * 5.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_dot_product(void) {
+static size_t check_dot_product(void) {
   double a_values[] = {4.0, 3.0};
   double b_values[] = {1.0, 5.0};
   const struct vector a = {.items = a_values, .count = VALUE_COUNT};
   const struct vector b = {.items = b_values, .count = VALUE_COUNT};
   double product = EARLIER_VALUE;
-  int result = vector_dot_product(&a, &b, &product);
-  int failure_count = unit_test_report("vector_dot_product()", result == 0, "returns 0");
-  failure_count += unit_test_value("vector_dot_product()", product, 19.0, 0.0);
+  enum matrix_status result = vector_dot_product(&a, &b, &product);
+  size_t failure_count = unit_test_report("vector_dot_product()", "returns MATRIX_OK", result == MATRIX_OK);
+  failure_count += unit_test_value("vector_dot_product()", product, 19.0);
   return failure_count;
 }
 
@@ -325,10 +322,10 @@ static int check_dot_product(void) {
  * Calculate dot products that depend on the order of the additions, because 1e16 + 1 is
  * rounded to 1e16. From the last product to the first, they would be 0 and 1.
  *
- * @return int
+ * @return size_t
  *   The number of failures.
  */
-static int check_order_of_additions(void) {
+static size_t check_order_of_additions(void) {
   double one_last[] = {1e16, -1e16, 1.0};
   double one_first[] = {1.0, 1e16, -1e16};
   double ones[] = {1.0, 1.0, 1.0};
@@ -337,20 +334,20 @@ static int check_order_of_additions(void) {
   const struct vector factors = make_vector(ones, 3);
   double products[] = {EARLIER_VALUE, EARLIER_VALUE};
   const double expected[] = {1.0, 0.0};
-  int a_result = vector_dot_product(&a, &factors, &products[0]);
-  int b_result = vector_dot_product(&b, &factors, &products[1]);
-  int failure_count = unit_test_report("vector_dot_product() of 3 values", a_result == 0 && b_result == 0, "returns 0");
-  failure_count += unit_test_array("the sums of vector_dot_product() from the first product to the last", products, expected, 2, 0.0);
+  enum matrix_status a_result = vector_dot_product(&a, &factors, &products[0]);
+  enum matrix_status b_result = vector_dot_product(&b, &factors, &products[1]);
+  size_t failure_count = unit_test_report("vector_dot_product() of 3 values", "returns MATRIX_OK", a_result == MATRIX_OK && b_result == MATRIX_OK);
+  failure_count += unit_test_array("the sums of vector_dot_product() from the first product to the last", products, expected, 2);
   return failure_count;
 }
 
 /** {@inheritdoc} */
-int run_vector_operation_unit_tests(void) {
-  int failure_count = check_results();
+size_t run_vector_operation_unit_tests(void) {
+  size_t failure_count = check_results();
   failure_count += check_destinations();
   failure_count += check_scalar_results();
   failure_count += check_scalar_destinations();
   failure_count += check_dot_product();
   failure_count += check_order_of_additions();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

@@ -15,93 +15,100 @@
 
 /**
  * @file matrix_layout.c
- * @brief The size of a matrix, and its values one by one: they stand row after row in one array.
- *
- * matrix_get() and matrix_set() stand here, and not beside matrix_fill(): a program calls them for
- * each value, and the compiler can place the questions about the size in them only when both are in
- * one file. On one machine, a call took about 12 cycles so, and 18 with the questions in a file of
- * their own.
+ * @brief The size of a matrix and the place of each value.
  */
 
-#include <limits.h>
+#include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <allocator_size.h>
 #include "values.h"
 #include "matrix_layout.h"
 
 /** {@inheritdoc} */
-int matrix_internal_size_is_allowed(int rows, int columns) {
-  long long value_count = (long long)rows * columns;
-  return rows > 0 && columns > 0 && value_count <= INT_MAX;
-}
-
-/** {@inheritdoc} */
-int matrix_has_values(const struct matrix *matrix) {
-  return matrix != NULL && matrix->items != NULL && matrix_internal_size_is_allowed(matrix->rows, matrix->columns);
-}
-
-/** {@inheritdoc} */
-size_t matrix_internal_value_count(const struct matrix *matrix) {
-  return (size_t)matrix->rows * (size_t)matrix->columns;
-}
-
-/** {@inheritdoc} */
-int matrix_internal_has_same_size(const struct matrix *a, const struct matrix *b) {
-  if (!matrix_has_values(a) || !matrix_has_values(b)) {
-    return 0;
+bool matrix_has_values(const struct matrix *matrix) {
+  if (matrix == NULL || matrix->items == NULL) {
+    return false;
   }
-  return a->rows == b->rows && a->columns == b->columns;
+  size_t count = allocator_size_multiply(matrix->row_count, matrix->column_count);
+  return matrixmath_internal_can_hold(count);
 }
 
 /** {@inheritdoc} */
-int matrix_internal_can_take_result(const struct matrix *dest, const struct matrix *operand) {
-  if (!matrix_internal_has_same_size(dest, operand)) {
-    return 0;
+size_t matrix_count_values(const struct matrix *matrix) {
+  return matrix_has_values(matrix) ? matrix->row_count * matrix->column_count : 0;
+}
+
+/** {@inheritdoc} */
+bool matrix_internal_has_same_size(const struct matrix *first, const struct matrix *second) {
+  if (!matrix_has_values(first) || !matrix_has_values(second)) {
+    return false;
   }
-  size_t value_count = matrix_internal_value_count(dest);
-  return matrixmath_internal_values_can_replace(operand->items, dest->items, value_count);
+  return first->row_count == second->row_count && first->column_count == second->column_count;
 }
 
 /** {@inheritdoc} */
-int matrix_internal_shares_memory(const struct matrix *matrix, const double *values, size_t count) {
-  size_t value_count = matrix_internal_value_count(matrix);
-  return matrixmath_internal_values_overlap(matrix->items, value_count, values, count);
+bool matrix_internal_can_take_results(const struct matrix *results, const struct matrix *operand) {
+  if (!matrix_internal_has_same_size(results, operand)) {
+    return false;
+  }
+  size_t count = matrix_count_values(results);
+  return matrixmath_internal_can_replace(operand->items, results->items, count);
 }
 
 /**
- * Tell whether a matrix is there and has a position.
+ * Tell whether a matrix has a place.
  *
  * @param const struct matrix *matrix
  *   The matrix, or NULL.
- * @param int row
- *   The row.
- * @param int column
- *   The column.
+ * @param size_t row
+ *   The row: 0 for the first one.
+ * @param size_t column
+ *   The column: 0 for the first one.
  *
- * @return int
- *   1 when it has, otherwise 0.
+ * @return bool
+ *   True when it has values, and that row and that column.
  */
-static int has_position(const struct matrix *matrix, int row, int column) {
-  if (!matrix_has_values(matrix) || row < 0 || column < 0) {
-    return 0;
-  }
-  return row < matrix->rows && column < matrix->columns;
+static bool has_place(const struct matrix *matrix, size_t row, size_t column) {
+  return matrix_has_values(matrix) && row < matrix->row_count && column < matrix->column_count;
 }
 
 /** {@inheritdoc} */
-double* matrix_get(const struct matrix *matrix, int row, int column) {
-  if (!has_position(matrix, row, column)) {
-    return NULL;
+enum matrix_status matrix_read(const struct matrix *matrix, size_t row, size_t column, double *value_out) {
+  if (value_out == NULL) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  int index = (row * matrix->columns) + column;
-  return &matrix->items[index];
+  if (!has_place(matrix, row, column)) {
+    *value_out = NAN;
+    return MATRIX_BAD_ARGUMENT;
+  }
+  size_t index = (row * matrix->column_count) + column;
+  *value_out = matrix->items[index];
+  return MATRIX_OK;
 }
 
 /** {@inheritdoc} */
-double* matrix_set(struct matrix *matrix, int row, int column, double value) {
-  if (!has_position(matrix, row, column)) {
-    return NULL;
+enum matrix_status matrix_set(struct matrix *matrix, size_t row, size_t column, double value) {
+  if (!has_place(matrix, row, column)) {
+    return MATRIX_BAD_ARGUMENT;
   }
-  int index = (row * matrix->columns) + column;
+  size_t index = (row * matrix->column_count) + column;
   matrix->items[index] = value;
-  return &matrix->items[index];
+  return MATRIX_OK;
+}
+
+/** {@inheritdoc} */
+const double* matrix_view_row(const struct matrix *matrix, size_t row) {
+  if (!has_place(matrix, row, 0)) {
+    return NULL;
+  }
+  return &matrix->items[row * matrix->column_count];
+}
+
+/** {@inheritdoc} */
+double* matrix_get_row(struct matrix *matrix, size_t row) {
+  if (!has_place(matrix, row, 0)) {
+    return NULL;
+  }
+  return &matrix->items[row * matrix->column_count];
 }

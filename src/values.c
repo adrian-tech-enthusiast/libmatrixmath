@@ -15,32 +15,33 @@
 
 /**
  * @file values.c
- * @brief Whether two arrays share memory, whether a result may take the place of an operand, and
- *   what the library assumes about its values.
+ * @brief What an operation asks about the arrays of its objects.
  */
 
 #include <float.h>
 #include <limits.h>
+#include <stdbool.h>
 #include <stddef.h>
-#include <allocator.h>
+#include <stdint.h>
+#include <allocator_overlap.h>
+#include <allocator_size.h>
 #include "values.h"
 
 /**
- * What the library assumes about the machine. A compiler that has it otherwise
- * stops here with the message.
+ * What the library assumes about the machine. A compiler that has it otherwise stops here with the
+ * message.
  */
 _Static_assert(CHAR_BIT == 8, "libmatrixmath needs bytes of 8 bits: the sizes of its values are counted in them");
-
-_Static_assert(INT_MAX == 2147483647, "libmatrixmath needs an int of 32 bits: it counts the values of a matrix, and a long long holds the product of two");
 
 _Static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024, "libmatrixmath needs the usual double of 64 bits (IEEE 754): its results depend on how that rounds");
 
 /** {@inheritdoc} */
-int matrixmath_internal_values_overlap(const double *first, size_t first_count, const double *second, size_t second_count) {
-  return allocator_blocks_overlap(first, first_count * sizeof(double), second, second_count * sizeof(double));
+bool matrixmath_internal_can_hold(size_t count) {
+  return count > 0 && allocator_size_multiply(count, sizeof(double)) != SIZE_MAX;
 }
 
 /** {@inheritdoc} */
-int matrixmath_internal_values_can_replace(const double *operand, const double *dest, size_t count) {
-  return dest == operand || !matrixmath_internal_values_overlap(operand, count, dest, count);
+bool matrixmath_internal_can_replace(const double *operand, const double *results, size_t count) {
+  size_t size = count * sizeof(double);
+  return results == operand || !allocator_are_overlapping(operand, size, results, size);
 }

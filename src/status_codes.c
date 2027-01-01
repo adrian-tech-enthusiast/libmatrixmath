@@ -14,36 +14,26 @@
 */
 
 /**
- * @file stub_generator.h
- * @brief A generator for the tests that always gives the same numbers.
+ * @file status_codes.c
+ * @brief The sentences for the statuses.
  */
 
-#ifndef STUB_GENERATOR_H
-#define STUB_GENERATOR_H
+#include "../include/matrixmath_status_codes.h"
 
-/**
- * The state of the generator. Set to 0, it stands before the first number.
- */
-struct stub_generator_state {
-
-  /**
-   * How many numbers it has given so far.
-   *
-   * @var int index.
-   */
-  int index;
-};
-
-/**
- * Give 0, 0.25, 0.5 and 0.75, one after the other, and then from the start
- * again. So the values of a random fill are known.
- *
- * @param void *state
- *   A struct stub_generator_state.
- *
- * @return double
- *   The next number.
- */
-double stub_uniform(void *state);
-
-#endif // STUB_GENERATOR_H
+/** {@inheritdoc} */
+const char* matrix_status_text(enum matrix_status status) {
+  switch (status) {
+    case MATRIX_OK:
+      return "It worked.";
+    case MATRIX_BAD_ARGUMENT:
+      return "The call is wrong: an object is missing or has no values, the sizes don't fit, there is no such place, or two objects share a part.";
+    case MATRIX_NOT_FINITE:
+      return "A number is infinite or NaN, or too large for a double.";
+    case MATRIX_NOT_POSITIVE_DEFINITE:
+      return "The matrix is not positive-definite, or too close to one that isn't.";
+    case MATRIX_WRITE_FAILED:
+      return "The text can't be written: the stream didn't take it.";
+    default:
+      return "This number is no status of libmatrixmath.";
+  }
+}

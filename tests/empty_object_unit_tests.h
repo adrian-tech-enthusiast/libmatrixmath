@@ -21,13 +21,15 @@
 #ifndef EMPTY_OBJECT_UNIT_TESTS_H
 #define EMPTY_OBJECT_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Give every function an object without values, and some of them one whose array
  * is missing or whose size is too large: each of them has to refuse it.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_empty_object_unit_tests(void);
+size_t run_empty_object_unit_tests(void);
 
 #endif // EMPTY_OBJECT_UNIT_TESTS_H

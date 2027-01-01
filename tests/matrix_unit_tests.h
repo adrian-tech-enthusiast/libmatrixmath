@@ -15,18 +15,20 @@
 
 /**
  * @file matrix_unit_tests.h
- * @brief The tests of matrices: how they are made, read, filled, copied and converted.
+ * @brief The tests of matrices: how they are made, read, filled and copied.
  */
 
 #ifndef MATRIX_UNIT_TESTS_H
 #define MATRIX_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Test the functions of a matrix that don't calculate.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_matrix_unit_tests(void);
+size_t run_matrix_unit_tests(void);
 
 #endif // MATRIX_UNIT_TESTS_H
