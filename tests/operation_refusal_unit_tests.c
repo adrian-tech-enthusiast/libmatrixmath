@@ -281,6 +281,7 @@ static size_t check_matrix_results(void) {
     {"vector_create_matrix_product() without a matrix", vector_create_matrix_product(NULL, &three)},
     {"vector_create_matrix_product() without a vector", vector_create_matrix_product(&wide, NULL)},
     {"vector_create_matrix_product() of 2x3 and 2 values", vector_create_matrix_product(&wide, &two)},
+    {"vector_create_matrix_product() of 2x2 and 3 values", vector_create_matrix_product(&narrow, &three)},
   };
   return check_refused_results(results, sizeof(results) / sizeof(results[0]));
 }
@@ -347,6 +348,7 @@ static size_t check_product_destinations(void) {
     {"matrix_multiply_into() without the second matrix", matrix_multiply_into(&wide, NULL, &wide_dest)},
     {"matrix_multiply_into() without a destination", matrix_multiply_into(&wide, &square, NULL)},
     {"matrix_multiply_into() of 2x3 and 2x3", matrix_multiply_into(&wide, &wide, &wide_dest)},
+    {"matrix_multiply_into() of 2x2 and 3x3", matrix_multiply_into(&narrow, &square, &wide_dest)},
     {"matrix_multiply_into() of 2x3 and 3x3 into 3x3", matrix_multiply_into(&wide, &square, &square_dest)},
     {"matrix_multiply_into() of 2x3 and 3x3 into 2x2", matrix_multiply_into(&wide, &square, &narrow_dest)},
     {"matrix_multiply_into() of 2x3 and 3x3 into 3x2", matrix_multiply_into(&wide, &square, &high_dest)},
@@ -354,6 +356,7 @@ static size_t check_product_destinations(void) {
     {"matrix_multiply_vector_into() without a vector", matrix_multiply_vector_into(&wide, NULL, &two_dest)},
     {"matrix_multiply_vector_into() without a destination", matrix_multiply_vector_into(&wide, &three, NULL)},
     {"matrix_multiply_vector_into() of 2x3 and 2 values", matrix_multiply_vector_into(&wide, &two, &two_dest)},
+    {"matrix_multiply_vector_into() of 2x2 and 3 values", matrix_multiply_vector_into(&narrow, &three, &two_dest)},
     {"matrix_multiply_vector_into() of 2x3 and 3 values into 3", matrix_multiply_vector_into(&wide, &three, &three_dest)},
     {"matrix_transpose_into() without a matrix", matrix_transpose_into(NULL, &high_dest)},
     {"matrix_transpose_into() without a destination", matrix_transpose_into(&wide, NULL)},
