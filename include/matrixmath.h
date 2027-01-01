@@ -52,61 +52,6 @@
 #define MATRIXMATH_H
 
 /**
- * A generator of random numbers, which the caller brings. The library has none
- * of its own.
- *
- * @param void *state
- *   The generator's state, as the caller gave it in struct random_fill.
- *
- * @return double
- *   The next number: 0 or more, and less than 1.
- */
-typedef double (*vector_uniform_function)(void *state);
-
-/**
- * How to fill a vector or a matrix with random values.
- *
- * Each value is minimum + u * (maximum - minimum), where u is the generator's
- * next number. So it is minimum or more, and less than maximum: a value that is
- * rounded up to maximum becomes the largest double below it.
- *
- * A fill is refused when the generator is missing, when a limit isn't finite,
- * when minimum isn't less than maximum, and when their difference is too large
- * for a double. So a struct whose limits are left out is refused too.
- */
-struct random_fill {
-
-  /**
-   * The smallest value.
-   *
-   * @var double minimum.
-   */
-  double minimum;
-
-  /**
-   * The limit that every value stays below.
-   *
-   * @var double maximum.
-   */
-  double maximum;
-
-  /**
-   * The caller's generator.
-   *
-   * @var vector_uniform_function uniform.
-   */
-  vector_uniform_function uniform;
-
-  /**
-   * What the generator gets with each call. It may be NULL when the generator
-   * needs nothing.
-   *
-   * @var void *state.
-   */
-  void *state;
-};
-
-/**
  * What vector_walk() does with each value.
  *
  * @param double value
@@ -165,21 +110,6 @@ struct vector* vector_create(int count);
 struct vector* vector_create_with_value(int count, double value);
 
 /**
- * Create a vector of random values.
- *
- * @param int count
- *   The number of values.
- * @param const struct random_fill *fill
- *   The limits of the values, and the generator.
- *
- * @return struct vector*
- *   The vector. NULL when count is less than 1, when there is no memory, when
- *   fill is NULL or refused, or when the generator gives a number outside of its
- *   range.
- */
-struct vector* vector_create_random(int count, const struct random_fill *fill);
-
-/**
  * Tell whether a vector is there and has values.
  *
  * A count alone doesn't say that the array is there. So ask this before your
@@ -236,21 +166,6 @@ double* vector_set(struct vector *vector, int index, double value);
  *   0, or 1 when vector is NULL.
  */
 int vector_fill(struct vector *vector, double value);
-
-/**
- * Fill a vector with random values.
- *
- * @param struct vector *vector
- *   The vector.
- * @param const struct random_fill *fill
- *   The limits of the values, and the generator.
- *
- * @return int
- *   0. 1 when vector is NULL, or when fill is NULL or refused: no value changes
- *   then. Also 1 when the generator gives a number outside of its range: the
- *   values before it are new then, and the others are as they were.
- */
-int vector_fill_random(struct vector *vector, const struct random_fill *fill);
 
 /**
  * Copy the values of a vector into another one of the same size.
@@ -553,24 +468,6 @@ struct matrix {
 struct matrix* matrix_create(int rows, int columns);
 
 /**
- * Create a matrix of random values.
- *
- * @param int rows
- *   The number of rows.
- * @param int columns
- *   The number of columns.
- * @param const struct random_fill *fill
- *   The limits of the values, and the generator. The values are drawn row after
- *   row.
- *
- * @return struct matrix*
- *   The matrix. NULL when matrix_create() refuses the size, when there is no
- *   memory, when fill is NULL or refused, or when the generator gives a number
- *   outside of its range.
- */
-struct matrix* matrix_create_random(int rows, int columns, const struct random_fill *fill);
-
-/**
  * Create a matrix from an array of values.
  *
  * @param const double *array
@@ -646,22 +543,6 @@ double* matrix_set(struct matrix *matrix, int row, int column, double value);
  *   0, or 1 when matrix is NULL.
  */
 int matrix_fill(struct matrix *matrix, double value);
-
-/**
- * Fill a matrix with random values.
- *
- * @param struct matrix *matrix
- *   The matrix.
- * @param const struct random_fill *fill
- *   The limits of the values, and the generator. The values are drawn row after
- *   row.
- *
- * @return int
- *   0. 1 when matrix is NULL, or when fill is NULL or refused: no value changes
- *   then. Also 1 when the generator gives a number outside of its range: the
- *   values before it are new then, and the others are as they were.
- */
-int matrix_fill_random(struct matrix *matrix, const struct random_fill *fill);
 
 /**
  * Set the values of a matrix from an array.

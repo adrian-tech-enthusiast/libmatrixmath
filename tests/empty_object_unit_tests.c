@@ -24,7 +24,6 @@
 #include <test.h>
 #include "../include/matrixmath.h"
 #include "empty_object_unit_tests.h"
-#include "stub_generator.h"
 #include "test_checks.h"
 
 /**
@@ -76,12 +75,9 @@ static double keep_value(double value) {
 static int check_vector_statuses(void) {
   struct vector empty = {.count = 0};
   struct vector dest = {.count = 0};
-  struct stub_generator_state state = {0};
-  const struct random_fill fill = {.minimum = 0.0, .maximum = 1.0, .uniform = stub_uniform, .state = &state};
   double product = EARLIER_VALUE;
   const struct refused_call calls[] = {
     {"vector_fill() without values", vector_fill(&empty, 1.0)},
-    {"vector_fill_random() without values", vector_fill_random(&empty, &fill)},
     {"vector_copy() without values", vector_copy(&empty, &dest)},
     {"vector_walk() without values", vector_walk(&empty, keep_value)},
     {"vector_dot_product() without values", vector_dot_product(&empty, &dest, &product)},
@@ -137,14 +133,11 @@ static int check_matrix_statuses(void) {
   struct matrix without_rows = {.columns = 2};
   const struct vector b = {.count = 0};
   struct vector solution = {.count = 0};
-  struct stub_generator_state state = {0};
-  const struct random_fill fill = {.minimum = 0.0, .maximum = 1.0, .uniform = stub_uniform, .state = &state};
   double value = 1.0;
   const struct refused_call calls[] = {
     {"matrix_fill() without values", matrix_fill(&empty, 1.0)},
     {"matrix_fill() with rows and no columns", matrix_fill(&without_columns, 1.0)},
     {"matrix_fill() with columns and no rows", matrix_fill(&without_rows, 1.0)},
-    {"matrix_fill_random() without values", matrix_fill_random(&empty, &fill)},
     {"matrix_fill_from_array() without values", matrix_fill_from_array(&empty, &value, 0, 0)},
     {"matrix_copy() without values", matrix_copy(&empty, &dest)},
     {"matrix_add_dest() without values", matrix_add_dest(&empty, &empty, &dest)},

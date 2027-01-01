@@ -2,6 +2,29 @@
 
 What a program has to change for each new major version of libmatrixmath, with the newest first.
 
+## From version 4 to version 5
+
+The compiler reports each use of a name that is gone.
+
+### Random values
+
+They come from [libprng](https://github.com/adrian-tech-enthusiast/libprng) 4 or later, and the
+numbers are the same. Its function takes the array, so it fills a vector, a matrix or a part of one:
+
+```c
+// Version 4
+struct random_fill fill = {.minimum = -0.1, .maximum = 0.1, .uniform = uniform, .state = &state};
+if (matrix_fill_random(matrix, &fill) != 0) {
+
+// Version 5
+size_t count = (size_t)matrix->rows * (size_t)matrix->columns;
+if (prng_fill_between(uniform, &state, -0.1, 0.1, matrix->items, count) != PRNG_OK) {
+```
+
+`uniform` is your own generator as before, or `prng_uniform` with the address of a `struct prng`.
+`vector_create_random()` and `matrix_create_random()` are two calls now: create the object, and then
+fill it. `struct random_fill` and `vector_uniform_function` are gone with the four functions.
+
 ## From version 3 to version 4
 
 The compiler reports each use of a name that is gone, and each call with other arguments.
