@@ -80,12 +80,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libmatrixmath/releases). These commands
-install version 5.1.1:
+install version 5.1.2:
 
 1. Download the library and its three headers:
 
    ```bash
-   VERSION=v5.1.1
+   VERSION=v5.1.2
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libmatrixmath/releases/download/$VERSION/libmatrixmath.so.5 -o /usr/local/lib/libmatrixmath.so.5
    sudo ln -sf libmatrixmath.so.5 /usr/local/lib/libmatrixmath.so
    for header in matrixmath matrixmath_rows matrixmath_status_codes; do
