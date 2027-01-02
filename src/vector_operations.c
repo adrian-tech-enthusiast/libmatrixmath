@@ -71,10 +71,12 @@ enum matrix_status vector_dot_product(const struct vector *first, const struct v
   if (product_out == NULL) {
     return MATRIX_BAD_ARGUMENT;
   }
-  *product_out = NAN;
   if (!vector_internal_has_same_size(first, second)) {
+    *product_out = NAN;
     return MATRIX_BAD_ARGUMENT;
   }
+
+  // The place may be one of the values, so nothing is written before they are read.
   *product_out = num_dot_product(first->items, second->items, first->count);
   return MATRIX_OK;
 }

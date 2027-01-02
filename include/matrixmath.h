@@ -419,7 +419,8 @@ struct vector* vector_create_scaled(const struct vector *vector, double factor);
  * @param const struct vector *second
  *   The second vector, of the same size.
  * @param double *product_out
- *   Receives the sum, and NaN after a refusal.
+ *   Receives the sum, and NaN after a refusal. It may be one of the values of the two vectors,
+ *   because it is written last.
  *
  * @return enum matrix_status
  *   MATRIX_OK, or MATRIX_BAD_ARGUMENT when one of them is missing or when the sizes differ.
