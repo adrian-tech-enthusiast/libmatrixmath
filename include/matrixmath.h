@@ -44,6 +44,8 @@
  * - Large results: the functions calculate as IEEE 754 says. A result that is too large for a
  *   double is an infinity, a NaN stays a NaN, and neither is a failure. Only the Cholesky functions
  *   refuse them, and say so.
+ * - Threads: the library keeps nothing between two calls, so several threads can use it at the same
+ *   time, each with places of its own for the results.
  *
  * @see https://doi.org/10.1002/wics.18
  *   Nicholas J. Higham, "Cholesky factorization", 2009. Also at
@@ -466,7 +468,8 @@ enum matrix_status vector_write_text(const struct vector *vector, FILE *stream);
  * Free a vector and its values, and set the pointer of the program to NULL.
  *
  * @param struct vector **vector
- *   The address of the pointer. NULL, and a pointer that is NULL already, change nothing.
+ *   The address of the pointer. NULL is allowed, and so is a pointer that is NULL: nothing happens
+ *   then.
  */
 void vector_destroy(struct vector **vector);
 
@@ -904,7 +907,8 @@ enum matrix_status matrix_write_text(const struct matrix *matrix, FILE *stream);
  * Free a matrix and its values, and set the pointer of the program to NULL.
  *
  * @param struct matrix **matrix
- *   The address of the pointer. NULL, and a pointer that is NULL already, change nothing.
+ *   The address of the pointer. NULL is allowed, and so is a pointer that is NULL: nothing happens
+ *   then.
  */
 void matrix_destroy(struct matrix **matrix);
 

@@ -23,6 +23,8 @@ Cholesky factorization is the algorithm in
 - **Plain arrays inside:** the values stand in `items`, one after the other, so every function for
   an array of `double` works with them. Random values, for example, come from
   `prng_fill_between()` of [libprng](https://github.com/adrian-tech-enthusiast/libprng).
+- **Several threads** can use it at the same time, each with places of its own for the results: the
+  library keeps nothing between two calls.
 
 ## Who it is for
 
