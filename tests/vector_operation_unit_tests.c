@@ -319,6 +319,30 @@ static size_t check_dot_product(void) {
 }
 
 /**
+ * Write a dot product into the place of a value that it needs: 4 * 1 + 3 * 5.
+ *
+ * @param size_t place
+ *   Which of the four values gives its place: the first vector has 0 and 1, and the second one 2
+ *   and 3.
+ *
+ * @return size_t
+ *   The number of failures.
+ */
+static size_t check_dot_product_place(size_t place) {
+  double values[] = {4.0, 3.0, 1.0, 5.0};
+  double expected[] = {4.0, 3.0, 1.0, 5.0};
+  const struct vector a = make_vector(values, VALUE_COUNT);
+  const struct vector b = make_vector(&values[VALUE_COUNT], VALUE_COUNT);
+  enum matrix_status result = vector_dot_product(&a, &b, &values[place]);
+  expected[place] = 19.0;
+  char name[NAME_SIZE];
+  (void)snprintf(name, sizeof(name), "vector_dot_product() into the place of value %zu", place); // The room is enough for each name.
+  size_t failure_count = unit_test_report(name, "returns MATRIX_OK", result == MATRIX_OK);
+  failure_count += unit_test_array(name, values, expected, sizeof(values) / sizeof(values[0]));
+  return failure_count;
+}
+
+/**
  * Calculate dot products that depend on the order of the additions, because 1e16 + 1 is
  * rounded to 1e16. From the last product to the first, they would be 0 and 1.
  *
@@ -348,6 +372,9 @@ size_t run_vector_operation_unit_tests(void) {
   failure_count += check_scalar_results();
   failure_count += check_scalar_destinations();
   failure_count += check_dot_product();
+  for (size_t place = 0; place < 2 * VALUE_COUNT; place++) {
+    failure_count += check_dot_product_place(place);
+  }
   failure_count += check_order_of_additions();
   return failure_count;
 }
