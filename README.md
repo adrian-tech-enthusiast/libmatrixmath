@@ -140,6 +140,10 @@ int main(void) {
   enum matrix_status status = matrix_write_text(product, stdout);
   int exit_status = (status == MATRIX_OK) ? EXIT_SUCCESS : EXIT_FAILURE;
   printf("\n");
+  if (status != MATRIX_OK) {
+    const char *reason = matrix_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
+  }
   matrix_destroy(&a);
   matrix_destroy(&b);
   matrix_destroy(&product);
@@ -267,18 +271,32 @@ int main(void) {
   // follow the first one.
   double square_values[4] = {0};
   double line_values[2] = {0};
-  enum matrix_status squares_status = matrix_rows_add_squares(&rows, weights, square_values);
-  enum matrix_status products_status = matrix_rows_add_multiples(&rows, y_values, line_values);
-  if (squares_status != MATRIX_OK || products_status != MATRIX_OK) {
+  enum matrix_status status = matrix_rows_add_squares(&rows, weights, square_values);
+  if (status != MATRIX_OK) {
+    const char *reason = matrix_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
+    return EXIT_FAILURE;
+  }
+  status = matrix_rows_add_multiples(&rows, y_values, line_values);
+  if (status != MATRIX_OK) {
+    const char *reason = matrix_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
 
   // The factor takes the place of X^T X, and the solution that of X^T y.
   struct matrix squares = {.items = square_values, .row_count = 2, .column_count = 2};
   struct vector line = {.items = line_values, .count = 2};
-  enum matrix_status factor_status = matrix_cholesky_into(&squares, &squares);
-  enum matrix_status line_status = matrix_cholesky_solve_into(&squares, &line, &line);
-  if (factor_status != MATRIX_OK || line_status != MATRIX_OK) {
+  status = matrix_cholesky_into(&squares, &squares);
+  if (status != MATRIX_OK) {
+    const char *reason = matrix_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
+    return EXIT_FAILURE;
+  }
+  status = matrix_cholesky_solve_into(&squares, &line, &line);
+  if (status != MATRIX_OK) {
+    const char *reason = matrix_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   printf("y = %g + %g x\n", line_values[0], line_values[1]);
