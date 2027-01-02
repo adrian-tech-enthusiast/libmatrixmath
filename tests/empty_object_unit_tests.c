@@ -48,7 +48,7 @@ struct question {
   bool answer;
 
   /**
-   * What it should answer: 1 for yes, 0 for no.
+   * What it should answer.
    *
    * @var bool expected.
    */
