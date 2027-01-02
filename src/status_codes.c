@@ -30,7 +30,7 @@ const char* matrix_status_text(enum matrix_status status) {
     case MATRIX_NOT_FINITE:
       return "A number is infinite or NaN, or too large for a double.";
     case MATRIX_NOT_POSITIVE_DEFINITE:
-      return "The matrix is not positive-definite, or too close to one that isn't.";
+      return "The matrix isn't positive-definite, or is too close to one that isn't.";
     case MATRIX_WRITE_FAILED:
       return "The text can't be written: the stream didn't take it.";
     default:
